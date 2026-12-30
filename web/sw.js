@@ -1,4 +1,4 @@
-const CACHE_NAME = "d450bt-pwa-v7";
+const CACHE_NAME = "d450bt-pwa-v8";
 const SHARE_CACHE = "d450bt-share-v1";
 const ASSETS = [
   "./",
@@ -16,7 +16,6 @@ const ASSETS = [
   "./icon.svg",
   "./thumbs/style_thumb_comic.png",
   "./thumbs/style_thumb_engraving.png",
-  "./thumbs/style_thumb_pixel.png",
   "./thumbs/style_thumb_stencil.png",
   "./thumbs/style_thumb_stippling.png"
 ];

@@ -30,13 +30,6 @@
       thumb: "./thumbs/style_thumb_engraving.png"
     },
     {
-      id: "pixel-art",
-      name: "8-Bit Pixel Art",
-      description: "Retro Game Boy 1-bits pixelgrafik",
-      prompt: "Transform this portrait into a retro 1-bit Game Boy pixel art graphic. Use only black and white pixel clusters to build textures and shading. Blocky, low-resolution grid aesthetic.",
-      thumb: "./thumbs/style_thumb_pixel.png"
-    },
-    {
       id: "cyberpunk-stencil",
       name: "Cyberpunk Stencil",
       description: "Minimalistisk gatukonst-schablon i hög kontrast",
