@@ -97,6 +97,7 @@
       <button class="tab-btn active" data-mode="Address" role="tab" aria-selected="true" type="button">Adressetikett</button>
       <button class="tab-btn" data-mode="Freetext" role="tab" aria-selected="false" type="button">Fritext</button>
       <button class="tab-btn" data-mode="Image" role="tab" aria-selected="false" type="button">Bild</button>
+      <button class="tab-btn" data-mode="Templates" role="tab" aria-selected="false" type="button">Mallar</button>
     </nav>
 
     <!-- MAIN PANELS -->
@@ -347,6 +348,43 @@
           </div>
         </div>
       </section>
+
+      <!-- PANEL 4: MALLAR (LABELIFE-STIL) -->
+      <section id="panelTemplates" class="mode-panel">
+        <div class="tpl-toolbar">
+          <input id="txtTplSearch" class="tpl-search" type="search" placeholder="Sök mall (t.ex. WiFi, frys, bräckligt, krydda, QR)..." autocomplete="off">
+          <div id="tplCategoryPills" class="tpl-cats" role="group" aria-label="Mallkategorier"></div>
+        </div>
+
+        <div class="panel-grid tpl-grid-layout">
+          <div class="col-left">
+            <div id="tplGallery" class="tpl-gallery" aria-label="Mallgalleri"></div>
+          </div>
+
+          <div class="col-right">
+            <div class="tpl-editor-head">
+              <div>
+                <div id="tplActiveName" class="tpl-active-name">Förvaringslåda</div>
+                <div id="tplActiveDesc" class="preview-hint"></div>
+              </div>
+              <button id="btnTplSaveMine" class="btn btn-sm btn-secondary" type="button" title="Spara ifylld mall i Mina mallar">💾 Spara mall</button>
+            </div>
+
+            <div id="tplFields" class="tpl-fields"></div>
+
+            <div class="preview-block">
+              <div class="preview-header">
+                <span class="preview-size-label">Förhandsvisning (104 × 54 mm)</span>
+                <span class="preview-res">800 × 400 px</span>
+              </div>
+              <div class="preview-frame">
+                <canvas id="canvasTemplate" width="800" height="400"></canvas>
+              </div>
+              <div class="preview-hint">Skalar automatiskt till vald etikettstorlek · QR-koder är 100 % skannbara.</div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- COMMON BOTTOM CONTROLS -->
@@ -416,6 +454,8 @@
   </div>
 
   <script src="./profiles.js"></script>
+  <script src="./qrcode.js"></script>
+  <script src="./templates.js"></script>
   <script src="./tspl.js"></script>
   <script src="./transport.js"></script>
   <script src="./app.js"></script>

@@ -21,8 +21,12 @@ Den utskriftsbara pixelarean på etiketten vid 203 DPI (8 punkter per millimeter
 _Avoid_: Canvas, duk, bildruta
 
 **Utskriftsläge**:
-En av applikationens tre etikettvyer: **Adress**, **Fritext** eller **Bild**.
+En av applikationens fyra etikettvyer: **Adress**, **Fritext**, **Bild** eller **Mallar**.
 _Avoid_: Flik, modul, vy
+
+**Etikettmall**:
+En fördesignad, vektorbaserad etikettlayout med ifyllbara fält, ikoner, ramar och eventuellt inbäddad QR-kod som kan stjärnmarkeras eller sparas som egen mall.
+_Avoid_: Template, färdig bild, klistermärke
 
 **Adressetikett**:
 En frakt- eller mottagaretikett med valfri avsändarrad och upp till fyra mottagarrader.

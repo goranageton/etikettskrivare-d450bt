@@ -63,7 +63,13 @@
     imgZoom: 100,
     imgOffsetX: 0,
     imgOffsetY: 0,
-    sourceCanvases: {}
+    sourceCanvases: {},
+    tplCategory: "Alla",
+    tplSearch: "",
+    tplActiveId: "storage-box",
+    tplValuesById: {},
+    tplFavorites: [],
+    tplSaved: []
   };
 
   function getSourceCanvas(key) {
@@ -103,6 +109,7 @@
     panelAddress: $("panelAddress"),
     panelFreetext: $("panelFreetext"),
     panelImage: $("panelImage"),
+    panelTemplates: $("panelTemplates"),
 
     // Address
     txtAddrName: $("txtAddrName"),
@@ -156,6 +163,16 @@
     valContrast: $("valContrast"),
     trkBright: $("trkBright"),
     valBright: $("valBright"),
+
+    // Templates
+    txtTplSearch: $("txtTplSearch"),
+    tplCategoryPills: $("tplCategoryPills"),
+    tplGallery: $("tplGallery"),
+    tplActiveName: $("tplActiveName"),
+    tplActiveDesc: $("tplActiveDesc"),
+    btnTplSaveMine: $("btnTplSaveMine"),
+    tplFields: $("tplFields"),
+    canvasTemplate: $("canvasTemplate"),
 
     // Bottom bar
     numCopies: $("numCopies"),
@@ -404,6 +421,7 @@
     if (state.mode === "Address") updateAddressPreview();
     else if (state.mode === "Freetext") updateFreetextPreview();
     else if (state.mode === "Image") updateImagePreview();
+    else if (state.mode === "Templates") updateTemplatePreview();
   }
 
   function openZoomModal(modeKey, titleText) {
@@ -942,6 +960,288 @@
   }
 
   // =========================================================================
+  // TEMPLATES / MALLAR ENGINE
+  // =========================================================================
+  const TPL_FAV_KEY = "d450bt_fav_templates_v1";
+  const TPL_SAVED_KEY = "d450bt_saved_templates_v1";
+
+  function loadTemplateMeta() {
+    try {
+      const favs = JSON.parse(localStorage.getItem(TPL_FAV_KEY) || "[]");
+      if (Array.isArray(favs)) state.tplFavorites = favs;
+    } catch {}
+    try {
+      const saved = JSON.parse(localStorage.getItem(TPL_SAVED_KEY) || "[]");
+      if (Array.isArray(saved)) state.tplSaved = saved;
+    } catch {}
+  }
+
+  function saveTemplateMeta() {
+    try {
+      localStorage.setItem(TPL_FAV_KEY, JSON.stringify(state.tplFavorites));
+      localStorage.setItem(TPL_SAVED_KEY, JSON.stringify(state.tplSaved));
+    } catch {}
+  }
+
+  function getActiveTemplateDef() {
+    const lib = window.LabelTemplates;
+    if (!lib) return null;
+    if (state.tplActiveId && state.tplActiveId.startsWith("saved:")) {
+      const saved = state.tplSaved.find((s) => s.savedId === state.tplActiveId);
+      if (saved) {
+        const base = lib.getById(saved.templateId);
+        return { ...base, savedEntry: saved };
+      }
+    }
+    return lib.getById(state.tplActiveId);
+  }
+
+  function getTemplateValues(def) {
+    if (!def) return {};
+    const key = def.savedEntry ? def.savedEntry.savedId : def.id;
+    if (!state.tplValuesById[key]) {
+      const defaults = {};
+      for (const f of def.fields) {
+        defaults[f.key] = (def.savedEntry && def.savedEntry.values && def.savedEntry.values[f.key] !== undefined)
+          ? def.savedEntry.values[f.key]
+          : (f.defaultValue || "");
+      }
+      state.tplValuesById[key] = defaults;
+    }
+    return state.tplValuesById[key];
+  }
+
+  function renderTemplateToCanvas(canvas, def, values) {
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (def && typeof def.render === "function") {
+      ctx.save();
+      def.render(ctx, canvas.width, canvas.height, values || {});
+      ctx.restore();
+    }
+  }
+
+  function updateTemplatePreview() {
+    const def = getActiveTemplateDef();
+    if (!def || !el.canvasTemplate) return;
+    const src = getSourceCanvas("Templates");
+    const vals = getTemplateValues(def);
+    renderTemplateToCanvas(src, def, vals);
+    presentPreview(src, el.canvasTemplate);
+  }
+
+  function renderTemplateEditorFields() {
+    const def = getActiveTemplateDef();
+    if (!def || !el.tplFields) return;
+    const vals = getTemplateValues(def);
+    el.tplActiveName.textContent = def.savedEntry ? `${def.savedEntry.customName} (${def.name})` : def.name;
+    el.tplActiveDesc.textContent = def.desc || "";
+    el.tplFields.innerHTML = "";
+
+    for (const f of def.fields) {
+      const wrap = document.createElement("div");
+      wrap.className = "field";
+      const lbl = document.createElement("label");
+      lbl.textContent = f.label;
+      const inputId = `tplField_${f.key}`;
+      lbl.setAttribute("for", inputId);
+      wrap.appendChild(lbl);
+
+      let ctrl;
+      if (f.type === "select" && Array.isArray(f.options)) {
+        ctrl = document.createElement("select");
+        for (const optVal of f.options) {
+          const o = document.createElement("option");
+          o.value = optVal;
+          o.textContent = optVal;
+          ctrl.appendChild(o);
+        }
+        ctrl.value = vals[f.key] ?? f.defaultValue ?? "";
+      } else {
+        ctrl = document.createElement("input");
+        ctrl.type = "text";
+        ctrl.autocomplete = "off";
+        ctrl.placeholder = f.placeholder || f.defaultValue || "";
+        ctrl.value = vals[f.key] ?? "";
+      }
+      ctrl.id = inputId;
+      ctrl.addEventListener("input", () => {
+        vals[f.key] = ctrl.value;
+        updateTemplatePreview();
+      });
+      ctrl.addEventListener("change", () => {
+        vals[f.key] = ctrl.value;
+        updateTemplatePreview();
+      });
+      wrap.appendChild(ctrl);
+      el.tplFields.appendChild(wrap);
+    }
+  }
+
+  function renderTemplateCategoryPills() {
+    if (!window.LabelTemplates || !el.tplCategoryPills) return;
+    el.tplCategoryPills.innerHTML = "";
+    for (const cat of window.LabelTemplates.CATEGORIES) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tpl-cat-pill" + (state.tplCategory === cat ? " active" : "");
+      if (cat === "Favoriter") btn.textContent = `★ Favoriter (${state.tplFavorites.length})`;
+      else if (cat === "Mina mallar") btn.textContent = `💾 Mina mallar (${state.tplSaved.length})`;
+      else btn.textContent = cat;
+      btn.addEventListener("click", () => {
+        state.tplCategory = cat;
+        renderTemplateCategoryPills();
+        renderTemplateGallery();
+      });
+      el.tplCategoryPills.appendChild(btn);
+    }
+  }
+
+  function renderTemplateGallery() {
+    if (!window.LabelTemplates || !el.tplGallery) return;
+    const lib = window.LabelTemplates;
+    const q = (state.tplSearch || "").trim().toLowerCase();
+    const items = [];
+
+    if (state.tplCategory === "Mina mallar") {
+      for (const s of state.tplSaved) {
+        const base = lib.getById(s.templateId);
+        if (!base) continue;
+        if (q && !`${s.customName} ${base.name} ${base.category}`.toLowerCase().includes(q)) continue;
+        items.push({ key: s.savedId, title: s.customName, def: base, values: s.values, isSaved: true, savedEntry: s });
+      }
+    } else {
+      const list = lib.TEMPLATES.filter((t) => {
+        if (state.tplCategory === "Favoriter" && !state.tplFavorites.includes(t.id)) return false;
+        if (state.tplCategory !== "Alla" && state.tplCategory !== "Favoriter" && t.category !== state.tplCategory) return false;
+        if (q && !`${t.name} ${t.category} ${t.desc}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (state.tplCategory === "Alla") {
+        list.sort((a, b) => (state.tplFavorites.includes(b.id) ? 1 : 0) - (state.tplFavorites.includes(a.id) ? 1 : 0));
+      }
+      for (const t of list) {
+        const defaults = {};
+        for (const f of t.fields) defaults[f.key] = f.defaultValue || "";
+        items.push({ key: t.id, title: t.name, def: t, values: defaults, isSaved: false });
+      }
+    }
+
+    el.tplGallery.innerHTML = "";
+    if (items.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "tpl-empty";
+      empty.textContent = state.tplCategory === "Mina mallar"
+        ? "Inga sparade mallar ännu. Fyll i valfri mall och klicka på 'Spara mall'."
+        : state.tplCategory === "Favoriter"
+          ? "Inga favoriter ännu. Klicka på ☆ på en mall för att stjärnmarkera den."
+          : "Inga mallar matchade sökningen.";
+      el.tplGallery.appendChild(empty);
+      return;
+    }
+
+    for (const item of items) {
+      const card = document.createElement("div");
+      card.className = "tpl-card" + (state.tplActiveId === item.key ? " active" : "");
+
+      const thumb = document.createElement("canvas");
+      thumb.className = "tpl-thumb";
+      thumb.width = 240;
+      thumb.height = 120;
+      renderTemplateToCanvas(thumb, item.def, item.values);
+      card.appendChild(thumb);
+
+      const foot = document.createElement("div");
+      foot.className = "tpl-card-foot";
+      const titleSpan = document.createElement("span");
+      titleSpan.className = "tpl-card-title";
+      titleSpan.textContent = item.title;
+      titleSpan.title = item.title;
+      foot.appendChild(titleSpan);
+
+      const actions = document.createElement("div");
+      actions.className = "tpl-card-actions";
+
+      if (item.isSaved) {
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "tpl-mini-btn";
+        delBtn.title = "Ta bort sparad mall";
+        delBtn.textContent = "✕";
+        delBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          state.tplSaved = state.tplSaved.filter((s) => s.savedId !== item.key);
+          saveTemplateMeta();
+          if (state.tplActiveId === item.key) state.tplActiveId = "storage-box";
+          renderTemplateCategoryPills();
+          renderTemplateGallery();
+          renderTemplateEditorFields();
+          updateTemplatePreview();
+        });
+        actions.appendChild(delBtn);
+      } else {
+        const isFav = state.tplFavorites.includes(item.def.id);
+        const favBtn = document.createElement("button");
+        favBtn.type = "button";
+        favBtn.className = "tpl-mini-btn" + (isFav ? " is-fav" : "");
+        favBtn.title = isFav ? "Ta bort favorit" : "Lägg till favorit";
+        favBtn.textContent = isFav ? "★" : "☆";
+        favBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (state.tplFavorites.includes(item.def.id)) {
+            state.tplFavorites = state.tplFavorites.filter((id) => id !== item.def.id);
+          } else {
+            state.tplFavorites.push(item.def.id);
+          }
+          saveTemplateMeta();
+          renderTemplateCategoryPills();
+          renderTemplateGallery();
+        });
+        actions.appendChild(favBtn);
+      }
+
+      foot.appendChild(actions);
+      card.appendChild(foot);
+
+      card.addEventListener("click", () => {
+        state.tplActiveId = item.key;
+        if (item.isSaved) {
+          state.tplValuesById[item.key] = { ...item.values };
+        }
+        renderTemplateGallery();
+        renderTemplateEditorFields();
+        updateTemplatePreview();
+      });
+
+      el.tplGallery.appendChild(card);
+    }
+  }
+
+  function handleSaveCustomTemplate() {
+    const def = getActiveTemplateDef();
+    if (!def) return;
+    const defaultName = def.savedEntry ? def.savedEntry.customName : `${def.name} (Min)`;
+    const chosen = window.prompt("Namn på din sparade mall:", defaultName);
+    if (!chosen || !chosen.trim()) return;
+    const vals = { ...getTemplateValues(def) };
+    const savedId = `saved:${Date.now()}`;
+    state.tplSaved.unshift({
+      savedId,
+      customName: chosen.trim(),
+      templateId: def.id,
+      values: vals
+    });
+    saveTemplateMeta();
+    state.tplActiveId = savedId;
+    state.tplValuesById[savedId] = vals;
+    renderTemplateCategoryPills();
+    renderTemplateGallery();
+    renderTemplateEditorFields();
+    setStatus(`Sparade mallen "${chosen.trim()}" i Mina mallar.`, "ok");
+  }
+
+  // =========================================================================
   // CONFIG & SERVER API
   // =========================================================================
   function applyTheme(theme) {
@@ -1143,6 +1443,7 @@
     el.panelAddress.classList.toggle("active", mode === "Address");
     el.panelFreetext.classList.toggle("active", mode === "Freetext");
     el.panelImage.classList.toggle("active", mode === "Image");
+    if (el.panelTemplates) el.panelTemplates.classList.toggle("active", mode === "Templates");
 
     if (mode === "Address") {
       updateAddressPreview();
@@ -1150,6 +1451,11 @@
     } else if (mode === "Freetext") {
       updateFreetextPreview();
       el.txtFreetext.focus();
+    } else if (mode === "Templates") {
+      renderTemplateCategoryPills();
+      renderTemplateGallery();
+      renderTemplateEditorFields();
+      updateTemplatePreview();
     } else {
       updateImagePreview();
     }
@@ -1196,6 +1502,15 @@
         renderFreetextToCanvas(off);
         monoBytes = packBlackWhite(off);
         speed = 3;
+      } else if (state.mode === "Templates") {
+        const def = getActiveTemplateDef();
+        if (!def) throw new Error("Ingen mall vald.");
+        const off = document.createElement("canvas");
+        off.width = LABEL_W;
+        off.height = LABEL_H;
+        renderTemplateToCanvas(off, def, getTemplateValues(def));
+        monoBytes = packBlackWhite(off);
+        speed = 4;
       } else {
         if (!state.originalImage) {
           throw new Error("Ingen bild vald. Välj en bildfil, släpp en fil eller klistra in först.");
@@ -1267,6 +1582,14 @@
       el.txtFreetext.value = "";
       updateFreetextPreview();
       el.txtFreetext.focus();
+    } else if (state.mode === "Templates") {
+      const def = getActiveTemplateDef();
+      if (def) {
+        const key = def.savedEntry ? def.savedEntry.savedId : def.id;
+        delete state.tplValuesById[key];
+        renderTemplateEditorFields();
+        updateTemplatePreview();
+      }
     } else {
       state.suppressImageUpdate = true;
       try {
@@ -1455,6 +1778,18 @@
     let suppressNextImgZoom = false;
     el.canvasAddress.parentElement.addEventListener("click", () => openZoomModal("Address", "Adressetikett"));
     el.canvasFreetext.parentElement.addEventListener("click", () => openZoomModal("Freetext", "Fritext"));
+    if (el.canvasTemplate) {
+      el.canvasTemplate.parentElement.addEventListener("click", () => openZoomModal("Templates", "Mall"));
+    }
+    if (el.txtTplSearch) {
+      el.txtTplSearch.addEventListener("input", () => {
+        state.tplSearch = el.txtTplSearch.value;
+        renderTemplateGallery();
+      });
+    }
+    if (el.btnTplSaveMine) {
+      el.btnTplSaveMine.addEventListener("click", handleSaveCustomTemplate);
+    }
     el.imgPreviewFrame.addEventListener("click", () => {
       if (suppressNextImgZoom) {
         suppressNextImgZoom = false;
@@ -1773,6 +2108,7 @@
       }
     }
 
+    loadTemplateMeta();
     wireEvents();
     try {
       const cfg = await window.PrintTransport.loadConfig();
