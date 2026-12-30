@@ -152,8 +152,10 @@
     lblFreetextHint: $("lblFreetextHint"),
 
     // Image
+    btnCameraImg: $("btnCameraImg"),
     btnBrowseImg: $("btnBrowseImg"),
     btnPasteImg: $("btnPasteImg"),
+    fileCameraInput: $("fileCameraInput"),
     fileImgInput: $("fileImgInput"),
     imgPreviewFrame: $("imgPreviewFrame"),
     canvasImage: $("canvasImage"),
@@ -405,7 +407,8 @@
     const resText = `${LABEL_W} × ${LABEL_H} px`;
 
     if (el.brandSub) {
-      el.brandSub.textContent = `${sizeText} · Gap ${formatMm(safeGap)} mm · 203 DPI · USB TSPL2`;
+      const connLabel = window.PrintTransport && window.PrintTransport.isBle ? "Bluetooth BLE" : "USB TSPL2";
+      el.brandSub.textContent = `${sizeText} · Gap ${formatMm(safeGap)} mm · 203 DPI · ${connLabel}`;
     }
     el.previewSizeLabels.forEach((n) => {
       n.textContent = `Förhandsvisning (${sizeText})`;
@@ -1256,12 +1259,19 @@
     syncLabelSizeDropdown();
   }
 
+  async function saveConfigNow() {
+    const payload = collectConfigFromUi();
+    state.config = payload;
+    try {
+      await window.PrintTransport.saveConfig(payload);
+    } catch {
+      // Tyst fel vid autosparning
+    }
+  }
+
   async function loadPrintersAndProfiles(printerName) {
     try {
-      const q = printerName ? `?printer=${encodeURIComponent(printerName)}` : "";
-      const res = await fetch(`/api/printers${q}`);
-      if (!res.ok) return;
-      const data = await res.json();
+      const data = await window.PrintTransport.loadPrintersAndProfiles(printerName);
       if (Array.isArray(data.printers)) {
         state.printers = data.printers;
       }
@@ -1273,42 +1283,67 @@
     }
   }
 
-  async function saveConfigNow() {
-    const payload = collectConfigFromUi();
-    state.config = payload;
-    try {
-      await fetch("/api/config", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-    } catch {
-      // Tyst fel vid autosparning
+  const saveConfigDebounced = debounce(saveConfigNow, 400);
+
+  function renderConnectionStatus(data) {
+    const isBle = Boolean(window.PrintTransport && window.PrintTransport.isBle);
+    if (isBle) {
+      if (data && data.connected) {
+        el.btnConnStatus.className = "status-pill status-online";
+        el.connStatusText.textContent = `Bluetooth: ${data.printer}`;
+      } else {
+        el.btnConnStatus.className = "status-pill status-offline";
+        el.connStatusText.textContent = "Anslut Bluetooth (D450BT)";
+      }
+      return;
+    }
+
+    const pName = state.config.PrinterName || "D450 Printer";
+    const labelName = (data && (data.printer || data.host)) || pName;
+    if (data && data.connected) {
+      el.btnConnStatus.className = "status-pill status-online";
+      const portSuffix = data.port ? ` · ${data.port}` : "";
+      el.connStatusText.textContent = `Redo (${labelName}${portSuffix})`;
+    } else {
+      el.btnConnStatus.className = "status-pill status-offline";
+      el.connStatusText.textContent = `Ej redo (${labelName}) – klicka för test`;
     }
   }
 
-  const saveConfigDebounced = debounce(saveConfigNow, 400);
-
   async function checkPrinterStatus() {
+    if (window.PrintTransport && window.PrintTransport.isBle) {
+      const data = await window.PrintTransport.getStatus();
+      renderConnectionStatus(data);
+      return;
+    }
     const pName = state.config.PrinterName || "D450 Printer";
     el.btnConnStatus.className = "status-pill status-checking";
     el.connStatusText.textContent = `Kontrollerar ${pName}...`;
     try {
-      const res = await fetch("/api/status");
-      const data = await res.json();
-      const labelName = data.printer || data.host || pName;
-      if (data.connected) {
-        el.btnConnStatus.className = "status-pill status-online";
-        const portSuffix = data.port ? ` · ${data.port}` : "";
-        el.connStatusText.textContent = `Redo (${labelName}${portSuffix})`;
-      } else {
-        el.btnConnStatus.className = "status-pill status-offline";
-        el.connStatusText.textContent = `Ej redo (${labelName}) – klicka för test`;
-      }
+      const data = await window.PrintTransport.getStatus();
+      renderConnectionStatus(data);
     } catch {
       el.btnConnStatus.className = "status-pill status-offline";
       el.connStatusText.textContent = "Servern svarar inte";
     }
+  }
+
+  async function handleStatusPillClick() {
+    if (window.PrintTransport && window.PrintTransport.isBle) {
+      el.btnConnStatus.className = "status-pill status-checking";
+      el.connStatusText.textContent = "Ansluter Bluetooth...";
+      try {
+        const data = await window.PrintTransport.connect();
+        renderConnectionStatus(data);
+        setStatus(`Ansluten till ${data.printer} via Bluetooth.`, "ok");
+      } catch (err) {
+        const data = await window.PrintTransport.getStatus();
+        renderConnectionStatus(data);
+        setStatus(`Bluetooth: ${err.message}`, "error");
+      }
+      return;
+    }
+    await checkPrinterStatus();
   }
 
   // =========================================================================
@@ -1433,11 +1468,10 @@
         speed = 5;
       }
 
-      const res = await fetch("/api/print", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          monoBase64: bytesToBase64(monoBytes),
+      const isBle = Boolean(window.PrintTransport && window.PrintTransport.isBle);
+      const data = await window.PrintTransport.print(
+        {
+          monoBytes,
           widthBytes: WIDTH_BYTES,
           height: LABEL_H,
           offsetX: OFFSET_X,
@@ -1450,17 +1484,12 @@
           speed,
           density,
           extraCommands
-        })
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        throw new Error(data.error || "Okänt fel vid utskrift.");
-      }
+        },
+        isBle ? (pct) => setStatus(`Skickar via Bluetooth... ${pct}%`, "warn") : null
+      );
 
       setStatus(`Utskrift klar! (${data.time})`, "ok");
-      el.btnConnStatus.className = "status-pill status-online";
-      el.connStatusText.textContent = `Redo (${state.config.PrinterName || "D450 Printer"})`;
+      renderConnectionStatus(await window.PrintTransport.getStatus());
 
       if (state.mode === "Rekond") {
         el.txtIndivid.select();
@@ -1477,20 +1506,12 @@
   async function handleFeed() {
     el.btnFeed.disabled = true;
     try {
-      const res = await fetch("/api/feed", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          labelWidthMm: state.config.LabelWidthMm,
-          labelHeightMm: state.config.LabelHeightMm,
-          gapMm: state.config.GapMm,
-          gapOffsetMm: state.config.GapOffsetMm || 0
-        })
+      const data = await window.PrintTransport.feed({
+        labelWidthMm: state.config.LabelWidthMm,
+        labelHeightMm: state.config.LabelHeightMm,
+        gapMm: state.config.GapMm,
+        gapOffsetMm: state.config.GapOffsetMm || 0
       });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        throw new Error(data.error || "Kunde inte mata fram etikett.");
-      }
       setStatus(`Matade fram en etikett (${data.time}).`, "ok");
     } catch (err) {
       setStatus(`Fel vid frammatning: ${err.message}`, "error");
@@ -1644,7 +1665,7 @@
     });
 
     // Header actions
-    el.btnConnStatus.addEventListener("click", checkPrinterStatus);
+    el.btnConnStatus.addEventListener("click", handleStatusPillClick);
     el.btnTheme.addEventListener("click", () => {
       applyTheme(state.config.Theme === "dark" ? "light" : "dark");
       saveConfigDebounced();
@@ -1857,6 +1878,15 @@
     });
 
     // Image controls
+    if (el.btnCameraImg && el.fileCameraInput) {
+      el.btnCameraImg.addEventListener("click", () => el.fileCameraInput.click());
+      el.fileCameraInput.addEventListener("change", () => {
+        const file = el.fileCameraInput.files && el.fileCameraInput.files[0];
+        if (file) {
+          loadImageFromBlob(file, `Kamera: ${file.name || "Foto"}`);
+        }
+      });
+    }
     el.btnBrowseImg.addEventListener("click", () => el.fileImgInput.click());
     el.fileImgInput.addEventListener("change", () => {
       const file = el.fileImgInput.files && el.fileImgInput.files[0];
@@ -1996,33 +2026,66 @@
     el.btnFeed.addEventListener("click", handleFeed);
     el.btnClear.addEventListener("click", handleClear);
 
-    // Snygg automatisk nedstängning av PowerShell-servern när fönstret stängs
-    window.addEventListener("pagehide", () => {
-      if (navigator.sendBeacon) {
-        navigator.sendBeacon("/api/closing", "");
+    // Snygg automatisk nedstängning av PowerShell-servern när fönstret stängs (endast PC USB-läge)
+    if (window.PrintTransport && window.PrintTransport.isUsb) {
+      window.addEventListener("pagehide", () => {
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon("/api/closing", "");
+        }
+      });
+    }
+  }
+
+  async function loadSharedImageIfPresent() {
+    if (!location.search.includes("shared=1") || !("caches" in window)) return;
+    try {
+      const cache = await caches.open("d450bt-share-v1");
+      const res = await cache.match("./shared-image");
+      if (res) {
+        const blob = await res.blob();
+        const rawName = res.headers.get("X-Shared-Name");
+        const name = rawName ? decodeURIComponent(rawName) : "Delad bild";
+        await cache.delete("./shared-image");
+        switchMode("Image");
+        loadImageFromBlob(blob, `Delad: ${name}`);
       }
-    });
+      history.replaceState(null, "", "./");
+    } catch {
+      // Ignorera om cache saknas
+    }
   }
 
   // =========================================================================
   // INIT
   // =========================================================================
   async function init() {
+    const isBle = Boolean(window.PrintTransport && window.PrintTransport.isBle);
+    if (isBle) {
+      document.body.classList.add("is-ble");
+      window.PrintTransport.onConnectionChange(renderConnectionStatus);
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+    }
+
     wireEvents();
     try {
-      const res = await fetch("/api/config");
-      if (res.ok) {
-        const cfg = await res.json();
-        applyConfigToUi(cfg);
-      }
+      const cfg = await window.PrintTransport.loadConfig();
+      applyConfigToUi(cfg);
     } catch {
-      setStatus("Kunde inte läsa konfiguration från servern.", "error");
+      applyConfigToUi({});
+      if (!isBle) {
+        setStatus("Kunde inte läsa konfiguration från servern.", "error");
+      }
     }
     await loadPrintersAndProfiles(state.config.PrinterName);
     syncLabelSizeDropdown();
     updateRekondPreview();
     checkPrinterStatus();
-    el.txtIndivid.focus();
+    await loadSharedImageIfPresent();
+    if (!isBle) {
+      el.txtIndivid.focus();
+    }
   }
 
   init();

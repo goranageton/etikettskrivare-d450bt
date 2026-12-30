@@ -1,0 +1,75 @@
+const CACHE_NAME = "d450bt-pwa-v1";
+const SHARE_CACHE = "d450bt-share-v1";
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./style.css",
+  "./profiles.js",
+  "./tspl.js",
+  "./transport.js",
+  "./app.js",
+  "./manifest.json",
+  "./icon.svg"
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== SHARE_CACHE).map((k) => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url);
+
+  // Android Dela-menyn (Web Share Target): spara delad bild och öppna Bild-läget
+  if (event.request.method === "POST" && url.pathname.endsWith("/share-target")) {
+    event.respondWith((async () => {
+      try {
+        const formData = await event.request.formData();
+        const file = formData.get("image");
+        if (file) {
+          const cache = await caches.open(SHARE_CACHE);
+          const res = new Response(file, {
+            headers: {
+              "Content-Type": file.type || "image/png",
+              "X-Shared-Name": encodeURIComponent(file.name || "Delad bild")
+            }
+          });
+          await cache.put("./shared-image", res);
+        }
+      } catch {
+        // Ignorera och fortsätt till appen
+      }
+      return Response.redirect("./?shared=1", 303);
+    })());
+    return;
+  }
+
+  // Hoppa över lokalt PC-API
+  if (url.pathname.startsWith("/api/")) {
+    return;
+  }
+
+  // Network-first med offline-fallback för statiska filer
+  if (event.request.method === "GET") {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res && res.ok && url.origin === self.location.origin) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(event.request).then((cached) => cached || caches.match("./index.html")))
+    );
+  }
+});

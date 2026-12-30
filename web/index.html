@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a84ff">
   <title>Etikettskrivare – Phomemo D450BT</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -337,8 +340,10 @@
         <div class="panel-grid panel-grid-image">
           <div class="col-left">
             <div class="img-actions">
-              <button id="btnBrowseImg" class="btn btn-secondary" type="button">Välj bildfil...</button>
+              <button id="btnCameraImg" class="btn btn-primary btn-camera-only" type="button">📷 Ta foto</button>
+              <button id="btnBrowseImg" class="btn btn-secondary" type="button">Välj bild / Galleri</button>
               <button id="btnPasteImg" class="btn btn-secondary" type="button">Klistra in (Ctrl+V)</button>
+              <input id="fileCameraInput" type="file" accept="image/*" capture="environment" class="hidden">
               <input id="fileImgInput" type="file" accept="image/*" class="hidden">
             </div>
 
@@ -494,6 +499,9 @@
     </div>
   </div>
 
+  <script src="./profiles.js"></script>
+  <script src="./tspl.js"></script>
+  <script src="./transport.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

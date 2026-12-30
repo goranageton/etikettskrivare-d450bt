@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0a84ff"/>
+  <g fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="144 192 144 96 368 96 368 192"/>
+    <path d="M144 336H112a48 48 0 0 1-48-48v-48a48 48 0 0 1 48-48h288a48 48 0 0 1 48 48v48a48 48 0 0 1-48 48h-32"/>
+    <rect x="144" y="280" width="224" height="136" rx="16" fill="#ffffff" stroke="#ffffff"/>
+  </g>
+  <rect x="184" y="316" width="144" height="18" rx="9" fill="#0a84ff"/>
+  <rect x="184" y="356" width="96" height="18" rx="9" fill="#0a84ff"/>
+</svg>

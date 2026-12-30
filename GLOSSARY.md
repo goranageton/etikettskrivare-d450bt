@@ -5,7 +5,7 @@ En lokal webbapplikation och utskriftsbrygga för att utforma och skriva ut term
 ## Language
 
 **Skrivare**:
-Den lokalt installerade Windows-skrivaren som tar emot färdiga utskriftsjobb, normalt `D450 Printer` via USB.
+Den anslutna Phomemo D450BT-skrivaren som tar emot färdiga utskriftsjobb — antingen lokalt installerad över USB i Windows (`D450 Printer`) eller direkt ansluten över Bluetooth BLE från mobilen (`D450BT-Z`).
 _Avoid_: Skrivarvärd, TCP-skrivare, nätverksskrivare
 
 **Etikettprofil**:
