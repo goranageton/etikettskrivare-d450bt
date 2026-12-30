@@ -49,6 +49,34 @@
       description: "Japansk manga-bläckteckning med rastertoner",
       prompt: "Stylize this portrait as a crisp black-and-white Japanese manga ink illustration. Use bold expressive ink line art, dramatic hair highlights, and clean halftone screentone shading on a pure white background. Pure black and white, optimized for 1-bit thermal printing.",
       thumb: "./thumbs/style_thumb_manga.png"
+    },
+    {
+      id: "charcoal-sketch",
+      name: "Charcoal Sketch",
+      description: "Expressiv kol- och blyertsskiss på vitt papper",
+      prompt: "Stylize this portrait as an expressive black-and-white charcoal and graphite pencil sketch on pure white paper. Use textured hand-drawn shading strokes, deep black shadow accents, and crisp facial features. Pure monochrome, optimized for thermal printing.",
+      thumb: "./thumbs/style_thumb_charcoal.png"
+    },
+    {
+      id: "pop-art-halftone",
+      name: "Pop Art Halftone",
+      description: "Roy Lichtenstein-stil med halvtonspunkter & feta konturer",
+      prompt: "Stylize this portrait as a bold black-and-white Roy Lichtenstein Pop Art comic illustration. Use thick black ink outlines, crisp large Ben-Day halftone dot patterns for shading, and stark pure white highlights. High contrast monochrome, no color, optimized for thermal printing.",
+      thumb: "./thumbs/style_thumb_popart.png"
+    },
+    {
+      id: "linocut-print",
+      name: "Linocut Print",
+      description: "Djärvt handskuret linoleum- & träsnitt",
+      prompt: "Stylize this portrait as a bold high-contrast black-and-white linocut relief block print. Use expressive white gouge carving lines emerging from solid black ink areas on a pure white background. Pure black and white only, no gray gradients, optimized for 1-bit thermal printing.",
+      thumb: "./thumbs/style_thumb_linocut.png"
+    },
+    {
+      id: "caricature",
+      name: "Caricature",
+      description: "Lekfull gatuporträtt-karikatyr i skarp tusch",
+      prompt: "Stylize this portrait as a fun, playful black-and-white street artist cartoon caricature. Gently exaggerate facial expressions and features with clean bold black ink pen outlines and light crosshatching on a pure white background. High contrast monochrome, optimized for thermal printing.",
+      thumb: "./thumbs/style_thumb_caricature.png"
     }
   ];
 
