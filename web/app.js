@@ -1,0 +1,2029 @@
+(() => {
+  "use strict";
+
+  let LABEL_W = 800;
+  let LABEL_H = 400;
+  let WIDTH_BYTES = LABEL_W / 8; // 100
+  let OFFSET_X = 16;
+  let OFFSET_Y = 16;
+
+  const BAYER4 = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5]
+  ];
+
+  const BAYER8 = [
+    [0, 32, 8, 40, 2, 34, 10, 42],
+    [48, 16, 56, 24, 50, 18, 58, 26],
+    [12, 44, 4, 36, 14, 46, 6, 38],
+    [60, 28, 52, 20, 62, 30, 54, 22],
+    [3, 35, 11, 43, 1, 33, 9, 41],
+    [51, 19, 59, 27, 49, 17, 57, 25],
+    [15, 47, 7, 39, 13, 45, 5, 37],
+    [63, 31, 55, 23, 61, 29, 53, 21]
+  ];
+
+  const state = {
+    mode: "Rekond",
+    config: {
+      PrinterName: "D450 Printer",
+      LabelPreset: "Standard (104 × 54 mm)",
+      LabelWidthMm: 104,
+      LabelHeightMm: 54,
+      GapMm: 4,
+      GapOffsetMm: 0,
+      Density: 6,
+      DefaultSender: "",
+      RekondFont: "Arial",
+      RekondFontSize: 36,
+      RekondBold: true,
+      RekondAutoFit: true,
+      RekondCodeType: "QR-kod",
+      RekondAutoPrintOnEnter: true,
+      AddressFont: "Arial",
+      AddressFontSize: 42,
+      AddressBold: true,
+      AddressAutoFit: true,
+      AddressShowAvsPrefix: true,
+      FreetextFont: "Arial",
+      FreetextFontSize: 56,
+      FreetextBold: true,
+      FreetextAutoFit: true,
+      FreetextAlign: "center",
+      FreetextCenterVertical: true,
+      FreetextBorder: false,
+      Theme: "dark"
+    },
+    printers: [],
+    profiles: [
+      { id: "standard-104x54", name: "Standard (104 × 54 mm)", widthMm: 104, heightMm: 54, gapMm: 4, gapOffsetMm: 0, isDefault: true }
+    ],
+    originalImage: null,
+    cachedMonoBytes: null,
+    suppressImageUpdate: false,
+    isPrinting: false,
+    imgRotation: 0,
+    imgFit: "contain",
+    imgZoom: 100,
+    imgOffsetX: 0,
+    imgOffsetY: 0,
+    sourceCanvases: {}
+  };
+
+  function getSourceCanvas(key) {
+    if (!state.sourceCanvases[key]) {
+      const c = document.createElement("canvas");
+      c.width = LABEL_W;
+      c.height = LABEL_H;
+      state.sourceCanvases[key] = c;
+    } else if (state.sourceCanvases[key].width !== LABEL_W || state.sourceCanvases[key].height !== LABEL_H) {
+      state.sourceCanvases[key].width = LABEL_W;
+      state.sourceCanvases[key].height = LABEL_H;
+    }
+    return state.sourceCanvases[key];
+  }
+
+  // DOM helpers
+  const $ = (id) => document.getElementById(id);
+
+  const el = {
+    dropOverlay: $("dropOverlay"),
+    brandSub: $("brandSub"),
+    btnConnStatus: $("btnConnStatus"),
+    connStatusText: $("connStatusText"),
+    btnTheme: $("btnTheme"),
+    iconSun: $("iconSun"),
+    iconMoon: $("iconMoon"),
+    btnSettings: $("btnSettings"),
+
+    cmbLabelSize: $("cmbLabelSize"),
+    numLabelWidth: $("numLabelWidth"),
+    numLabelHeight: $("numLabelHeight"),
+    numLabelGap: $("numLabelGap"),
+    previewSizeLabels: Array.from(document.querySelectorAll(".preview-size-label")),
+    previewResLabels: Array.from(document.querySelectorAll(".preview-res")),
+
+    tabButtons: Array.from(document.querySelectorAll(".tab-btn")),
+    panelRekond: $("panelRekond"),
+    panelAddress: $("panelAddress"),
+    panelFreetext: $("panelFreetext"),
+    panelImage: $("panelImage"),
+
+    // Rekond
+    txtTitle: $("txtTitle"),
+    txtIndivid: $("txtIndivid"),
+    txtComment: $("txtComment"),
+    cmbRekondCode: $("cmbRekondCode"),
+    chkDate: $("chkDate"),
+    chkRekondEnter: $("chkRekondEnter"),
+    cmbRekondFont: $("cmbRekondFont"),
+    numRekondSize: $("numRekondSize"),
+    chkRekondBold: $("chkRekondBold"),
+    chkRekondAutoFit: $("chkRekondAutoFit"),
+    canvasRekond: $("canvasRekond"),
+    lblRekondHint: $("lblRekondHint"),
+
+    // Address
+    txtAddrName: $("txtAddrName"),
+    txtAddrCo: $("txtAddrCo"),
+    txtAddrStreet: $("txtAddrStreet"),
+    txtAddrCity: $("txtAddrCity"),
+    txtSender: $("txtSender"),
+    chkAddrShowAvs: $("chkAddrShowAvs"),
+    cmbAddrFont: $("cmbAddrFont"),
+    numAddrSize: $("numAddrSize"),
+    chkAddrBold: $("chkAddrBold"),
+    chkAddrAutoFit: $("chkAddrAutoFit"),
+    canvasAddress: $("canvasAddress"),
+    lblAddrHint: $("lblAddrHint"),
+
+    // Freetext
+    txtFreetext: $("txtFreetext"),
+    alignButtons: Array.from(document.querySelectorAll(".align-btn")),
+    chkFreetextCenterV: $("chkFreetextCenterV"),
+    chkFreetextBorder: $("chkFreetextBorder"),
+    cmbFreetextFont: $("cmbFreetextFont"),
+    numFreetextSize: $("numFreetextSize"),
+    chkFreetextBold: $("chkFreetextBold"),
+    chkFreetextAutoFit: $("chkFreetextAutoFit"),
+    canvasFreetext: $("canvasFreetext"),
+    lblFreetextHint: $("lblFreetextHint"),
+
+    // Image
+    btnBrowseImg: $("btnBrowseImg"),
+    btnPasteImg: $("btnPasteImg"),
+    fileImgInput: $("fileImgInput"),
+    imgPreviewFrame: $("imgPreviewFrame"),
+    canvasImage: $("canvasImage"),
+    imgPlaceholder: $("imgPlaceholder"),
+    chkInvert: $("chkInvert"),
+    chkThermalComp: $("chkThermalComp"),
+    btnRotLeft: $("btnRotLeft"),
+    btnRotRight: $("btnRotRight"),
+    btnResetPan: $("btnResetPan"),
+    valRotation: $("valRotation"),
+    lblImgHint: $("lblImgHint"),
+    fitButtons: Array.from(document.querySelectorAll(".fit-btn")),
+    trkZoom: $("trkZoom"),
+    valZoom: $("valZoom"),
+    cmbAlgo: $("cmbAlgo"),
+    trkCell: $("trkCell"),
+    valCell: $("valCell"),
+    trkContrast: $("trkContrast"),
+    valContrast: $("valContrast"),
+    trkBright: $("trkBright"),
+    valBright: $("valBright"),
+
+    // Bottom bar
+    numCopies: $("numCopies"),
+    numDensity: $("numDensity"),
+    btnPrint: $("btnPrint"),
+    btnFeed: $("btnFeed"),
+    btnClear: $("btnClear"),
+    statusBar: $("statusBar"),
+
+    // Settings modal
+    settingsModal: $("settingsModal"),
+    btnCloseSettings: $("btnCloseSettings"),
+    btnCancelSettings: $("btnCancelSettings"),
+    btnSaveSettings: $("btnSaveSettings"),
+    btnTestConn: $("btnTestConn"),
+    cmbSettingPrinter: $("cmbSettingPrinter"),
+    settingsPrinterMeta: $("settingsPrinterMeta"),
+    settingsTestResult: $("settingsTestResult"),
+
+    // Zoom modal
+    zoomModal: $("zoomModal"),
+    zoomTitle: $("zoomTitle"),
+    zoomSub: $("zoomSub"),
+    btnCloseZoom: $("btnCloseZoom"),
+    canvasZoom: $("canvasZoom")
+  };
+
+  // =========================================================================
+  // UTILITIES
+  // =========================================================================
+  function debounce(fn, ms) {
+    let timer = null;
+    return (...args) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn(...args), ms);
+    };
+  }
+
+  function clamp(val, min, max) {
+    return Math.max(min, Math.min(max, val));
+  }
+
+  function setStatus(msg, level = "") {
+    el.statusBar.textContent = msg;
+    el.statusBar.className = "status-bar" + (level ? ` ${level}` : "");
+  }
+
+  function getTodayString() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function escapeTspl(text) {
+    if (!text) return "";
+    return text.replace(/[\r\n]+/g, " ").trim().replace(/"/g, '\\["]');
+  }
+
+  function bytesToBase64(bytes) {
+    let binary = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  }
+
+  function buildFontSpec(fontName, sizePx, isBold) {
+    return `${isBold ? "bold " : ""}${sizePx}px "${fontName}", Arial, sans-serif`;
+  }
+
+  function lineHeightFor(sizePx) {
+    return Math.round(sizePx * 1.18);
+  }
+
+  function wrapTextByWidth(ctx, text, maxWidth, maxLines = 3) {
+    const cleaned = (text || "").replace(/[\r\n]+/g, " ").trim();
+    if (!cleaned) return [];
+    const words = cleaned.split(/\s+/);
+    const lines = [];
+    let current = "";
+
+    for (const word of words) {
+      const candidate = current ? `${current} ${word}` : word;
+      if (ctx.measureText(candidate).width <= maxWidth) {
+        current = candidate;
+      } else {
+        if (current) {
+          lines.push(current);
+          if (lines.length >= maxLines) return lines;
+        }
+        current = word;
+      }
+    }
+    if (current && lines.length < maxLines) {
+      lines.push(current);
+    }
+    return lines;
+  }
+
+  // Exakt ytviktad (area-averaging) nedskalning för 800x400 -> displayCanvas
+  // Ger mjuk, helt moiré-fri förhandsvisning av både 1-bits rastrering och text
+  function presentPreview(srcCanvas, displayCanvas) {
+    const rect = displayCanvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dstW = rect.width > 20 ? Math.round(rect.width * dpr) : LABEL_W;
+    const dstH = rect.height > 10 ? Math.round(rect.height * dpr) : LABEL_H;
+
+    if (displayCanvas.width !== dstW || displayCanvas.height !== dstH) {
+      displayCanvas.width = dstW;
+      displayCanvas.height = dstH;
+    }
+
+    const dctx = displayCanvas.getContext("2d");
+
+    if (dstW >= LABEL_W && dstH >= LABEL_H) {
+      dctx.imageSmoothingEnabled = true;
+      dctx.imageSmoothingQuality = "high";
+      dctx.clearRect(0, 0, dstW, dstH);
+      dctx.drawImage(srcCanvas, 0, 0, dstW, dstH);
+      return;
+    }
+
+    // Area-averaging box filter (summerar exakt alla källpixlar i varje målpixel)
+    const sctx = srcCanvas.getContext("2d", { willReadFrequently: true });
+    const srcData = sctx.getImageData(0, 0, LABEL_W, LABEL_H).data;
+    const dstImg = dctx.createImageData(dstW, dstH);
+    const dstData = dstImg.data;
+
+    const scaleX = LABEL_W / dstW;
+    const scaleY = LABEL_H / dstH;
+
+    for (let dy = 0; dy < dstH; dy++) {
+      const sy0 = dy * scaleY;
+      const sy1 = sy0 + scaleY;
+      const iy0 = Math.floor(sy0);
+      const iy1 = Math.min(LABEL_H - 1, Math.floor(sy1));
+
+      for (let dx = 0; dx < dstW; dx++) {
+        const sx0 = dx * scaleX;
+        const sx1 = sx0 + scaleX;
+        const ix0 = Math.floor(sx0);
+        const ix1 = Math.min(LABEL_W - 1, Math.floor(sx1));
+
+        let r = 0, g = 0, b = 0, totalWeight = 0;
+
+        for (let sy = iy0; sy <= iy1; sy++) {
+          const wy = Math.min(sy + 1, sy1) - Math.max(sy, sy0);
+          if (wy <= 0) continue;
+          const rowOff = sy * LABEL_W * 4;
+
+          for (let sx = ix0; sx <= ix1; sx++) {
+            const wx = Math.min(sx + 1, sx1) - Math.max(sx, sx0);
+            if (wx <= 0) continue;
+            const w = wx * wy;
+            const p = rowOff + (sx << 2);
+            r += srcData[p] * w;
+            g += srcData[p + 1] * w;
+            b += srcData[p + 2] * w;
+            totalWeight += w;
+          }
+        }
+
+        const outP = (dy * dstW + dx) << 2;
+        if (totalWeight > 0) {
+          dstData[outP] = Math.round(r / totalWeight);
+          dstData[outP + 1] = Math.round(g / totalWeight);
+          dstData[outP + 2] = Math.round(b / totalWeight);
+        } else {
+          dstData[outP] = 255;
+          dstData[outP + 1] = 255;
+          dstData[outP + 2] = 255;
+        }
+        dstData[outP + 3] = 255;
+      }
+    }
+
+    dctx.putImageData(dstImg, 0, 0);
+  }
+
+  function formatMm(val) {
+    const n = Math.round(Number(val) * 10) / 10;
+    return Number.isInteger(n) ? String(n) : String(n).replace(".", ",");
+  }
+
+  function computeLabelGeometry(widthMm, heightMm) {
+    const wMm = clamp(Math.round(Number(widthMm) * 10) / 10 || 104, 15, 108);
+    const hMm = clamp(Math.round(Number(heightMm) * 10) / 10 || 54, 10, 381);
+
+    if (Math.abs(wMm - 104) < 0.05 && Math.abs(hMm - 54) < 0.05) {
+      return { wMm: 104, hMm: 54, labelW: 800, labelH: 400, widthBytes: 100, offsetX: 16, offsetY: 16 };
+    }
+
+    const totalW = Math.round(wMm * 8);
+    const totalH = Math.round(hMm * 8);
+    const marginX = Math.min(16, Math.max(4, Math.floor(totalW * 0.04)));
+    const marginY = Math.min(16, Math.max(4, Math.floor(totalH * 0.06)));
+    const labelW = Math.max(32, Math.floor((totalW - marginX * 2) / 8) * 8);
+    const labelH = Math.max(32, totalH - marginY * 2);
+    const offsetX = Math.max(0, Math.floor((totalW - labelW) / 2));
+    const offsetY = Math.max(0, Math.floor((totalH - labelH) / 2));
+    return { wMm, hMm, labelW, labelH, widthBytes: labelW / 8, offsetX, offsetY };
+  }
+
+  function applyLabelDimensions(widthMm, heightMm, gapMm) {
+    const geom = computeLabelGeometry(widthMm, heightMm);
+    const gMm = clamp(Math.round(Number(gapMm) * 10) / 10, 0, 20);
+    const safeGap = Number.isFinite(gMm) ? gMm : 4;
+
+    LABEL_W = geom.labelW;
+    LABEL_H = geom.labelH;
+    WIDTH_BYTES = geom.widthBytes;
+    OFFSET_X = geom.offsetX;
+    OFFSET_Y = geom.offsetY;
+
+    state.config.LabelWidthMm = geom.wMm;
+    state.config.LabelHeightMm = geom.hMm;
+    state.config.GapMm = safeGap;
+    state.cachedMonoBytes = null;
+
+    const aspectNum = LABEL_W / LABEL_H;
+    document.documentElement.style.setProperty("--label-aspect", `${LABEL_W} / ${LABEL_H}`);
+    document.documentElement.style.setProperty("--label-aspect-num", String(aspectNum));
+
+    const sizeText = `${formatMm(geom.wMm)} × ${formatMm(geom.hMm)} mm`;
+    const resText = `${LABEL_W} × ${LABEL_H} px`;
+
+    if (el.brandSub) {
+      el.brandSub.textContent = `${sizeText} · Gap ${formatMm(safeGap)} mm · 203 DPI · USB TSPL2`;
+    }
+    el.previewSizeLabels.forEach((n) => {
+      n.textContent = `Förhandsvisning (${sizeText})`;
+    });
+    el.previewResLabels.forEach((n) => {
+      n.textContent = resText;
+    });
+    if (el.zoomSub) {
+      el.zoomSub.textContent = `${sizeText} vid 203 DPI · Exakt utskriftsstorlek`;
+    }
+  }
+
+  function updateActivePreview() {
+    if (state.mode === "Rekond") updateRekondPreview();
+    else if (state.mode === "Address") updateAddressPreview();
+    else if (state.mode === "Freetext") updateFreetextPreview();
+    else if (state.mode === "Image") updateImagePreview();
+  }
+
+  function openZoomModal(modeKey, titleText) {
+    if (modeKey === "Image" && !state.originalImage) return;
+    const src = getSourceCanvas(modeKey);
+    el.zoomTitle.textContent = `${titleText} – 1:1 (${LABEL_W} × ${LABEL_H} px)`;
+    el.canvasZoom.width = LABEL_W;
+    el.canvasZoom.height = LABEL_H;
+    const zctx = el.canvasZoom.getContext("2d");
+    zctx.imageSmoothingEnabled = false;
+    zctx.clearRect(0, 0, LABEL_W, LABEL_H);
+    zctx.drawImage(src, 0, 0, LABEL_W, LABEL_H);
+    el.zoomModal.classList.remove("hidden");
+  }
+
+  function closeZoomModal() {
+    el.zoomModal.classList.add("hidden");
+  }
+
+  // Packar en 800x400 canvas till TSPL 1-bitsdata (1 = vit, 0 = svart, MSB först)
+  function packBlackWhite(canvas) {
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const imgData = ctx.getImageData(0, 0, LABEL_W, LABEL_H).data;
+    const mono = new Uint8Array(WIDTH_BYTES * LABEL_H);
+
+    let outIdx = 0;
+    for (let y = 0; y < LABEL_H; y++) {
+      const rowOffset = y * LABEL_W * 4;
+      for (let bx = 0; bx < WIDTH_BYTES; bx++) {
+        let packed = 0;
+        const baseX = bx << 3;
+        for (let bit = 0; bit < 8; bit++) {
+          const p = rowOffset + ((baseX + bit) << 2);
+          // Grön kanal räcker för gråskala/svartvitt, exakt som i C#-motorn
+          if (imgData[p + 1] >= 128) {
+            packed |= (1 << (7 - bit));
+          }
+        }
+        mono[outIdx++] = packed;
+      }
+    }
+    return mono;
+  }
+
+  // =========================================================================
+  // REKOND RENDERING
+  // =========================================================================
+  function renderRekondToCanvas(canvas, showCodePlaceholder) {
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, LABEL_W, LABEL_H);
+
+    const fontName = el.cmbRekondFont.value || "Arial";
+    let baseSize = clamp(parseInt(el.numRekondSize.value, 10) || 36, 18, 72);
+    const isBold = el.chkRekondBold.checked;
+
+    const tTitle = el.txtTitle.value.replace(/[\r\n]+/g, " ").trim();
+    const tIndivid = el.txtIndivid.value.replace(/[\r\n]+/g, " ").trim();
+    const tComment = el.txtComment.value.replace(/[\r\n]+/g, " ").trim();
+    const dateStr = getTodayString();
+    const showDate = el.chkDate.checked;
+
+    const codeType = el.cmbRekondCode.value || "QR-kod";
+    const showQr = tIndivid !== "" && (codeType === "QR-kod" || codeType === "Både QR + Streckkod");
+    const showBar = tIndivid !== "" && (codeType === "Streckkod (Code 128)" || codeType === "Både QR + Streckkod");
+    const showAnyCode = showQr || showBar;
+
+    const pad = clamp(Math.round(Math.min(LABEL_W, LABEL_H) * 0.055), 8, 22);
+    const maxInnerW = Math.max(40, LABEL_W - pad * 2 - 4);
+    const codeReserveH = showAnyCode ? Math.min(145, Math.round(LABEL_H * 0.36)) : 0;
+
+    if (el.chkRekondAutoFit.checked) {
+      while (baseSize > 12) {
+        const tSize = baseSize;
+        const bSize = Math.max(10, Math.round(baseSize * 0.78));
+        const dSize = Math.max(10, Math.round(baseSize * 0.68));
+
+        ctx.font = buildFontSpec(fontName, tSize, isBold);
+        const titleW = tTitle ? ctx.measureText(tTitle).width : 0;
+
+        ctx.font = buildFontSpec(fontName, dSize, false);
+        const dateW = showDate ? ctx.measureText(dateStr).width + 14 : 0;
+        const headerFits = (titleW + dateW) <= maxInnerW;
+
+        ctx.font = buildFontSpec(fontName, bSize, isBold);
+        const individLine = tIndivid ? `Individnr: ${tIndivid}` : "";
+        const individFits = !individLine || ctx.measureText(individLine).width <= maxInnerW;
+
+        const headerH = Math.max(lineHeightFor(tSize), lineHeightFor(dSize));
+        const bodyStartY = pad + headerH + 14;
+        let bodyLinesCount = 0;
+        if (individLine) bodyLinesCount++;
+        if (tComment) {
+          bodyLinesCount += wrapTextByWidth(ctx, tComment, maxInnerW, 3).length;
+        }
+        const bodyBottomY = bodyStartY + bodyLinesCount * (lineHeightFor(bSize) + 5);
+        const maxAllowedY = LABEL_H - pad - codeReserveH;
+
+        if (headerFits && individFits && bodyBottomY <= maxAllowedY) {
+          break;
+        }
+        baseSize -= 2;
+      }
+    }
+
+    const titleSize = baseSize;
+    const bodySize = Math.max(10, Math.round(baseSize * 0.78));
+    const dateSize = Math.max(10, Math.round(baseSize * 0.68));
+
+    // Yttre ram
+    ctx.strokeStyle = "#000000";
+    ctx.lineWidth = Math.min(4, Math.max(2, Math.round(Math.min(LABEL_W, LABEL_H) * 0.01)));
+    ctx.strokeRect(2, 2, LABEL_W - 5, LABEL_H - 5);
+
+    ctx.fillStyle = "#000000";
+    ctx.textBaseline = "top";
+
+    const topPad = Math.max(8, Math.round(pad * 0.75));
+    const headerH = Math.max(lineHeightFor(titleSize), lineHeightFor(dateSize));
+    if (tTitle) {
+      ctx.font = buildFontSpec(fontName, titleSize, isBold);
+      ctx.fillText(tTitle, pad, topPad);
+    }
+
+    if (showDate) {
+      ctx.font = buildFontSpec(fontName, dateSize, false);
+      const dateW = ctx.measureText(dateStr).width;
+      const dateY = topPad + Math.max(0, (headerH - lineHeightFor(dateSize)) / 2);
+      ctx.fillText(dateStr, LABEL_W - pad - dateW, dateY);
+    }
+
+    // Avdelningslinje under rubriken
+    const barY = Math.round(topPad + headerH + 6);
+    ctx.fillRect(pad, barY, Math.max(20, LABEL_W - pad * 2), 3);
+
+    let y = barY + 12;
+    const lineStep = lineHeightFor(bodySize) + 5;
+    ctx.font = buildFontSpec(fontName, bodySize, isBold);
+
+    if (tIndivid) {
+      ctx.fillText(`Individnr: ${tIndivid}`, pad, y);
+      y += lineStep;
+    }
+
+    if (tComment) {
+      const commentLines = wrapTextByWidth(ctx, tComment, maxInnerW, 3);
+      for (const cLine of commentLines) {
+        ctx.fillText(cLine, pad, y);
+        y += lineStep;
+      }
+    }
+
+    const minCodeY = Math.round(LABEL_H * 0.48);
+    const maxCodeY = Math.max(minCodeY, LABEL_H - Math.min(158, Math.round(LABEL_H * 0.39)));
+    const codeLocalY = Math.round(Math.min(maxCodeY, Math.max(y + 8, minCodeY)));
+
+    if (showAnyCode && showCodePlaceholder) {
+      const availH = Math.round(Math.min(160, LABEL_H - pad - codeLocalY));
+      if (availH >= 44) {
+        if (showQr) {
+          const qrSize = Math.min(availH, Math.round(LABEL_W * 0.35));
+          ctx.strokeStyle = "#000000";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(pad, codeLocalY, qrSize, qrSize);
+
+          const sq = Math.max(10, Math.round(qrSize * 0.22));
+          ctx.fillStyle = "#000000";
+          ctx.fillRect(pad + 6, codeLocalY + 6, sq, sq);
+          ctx.fillRect(pad + qrSize - sq - 6, codeLocalY + 6, sq, sq);
+          ctx.fillRect(pad + 6, codeLocalY + qrSize - sq - 6, sq, sq);
+
+          ctx.font = buildFontSpec(fontName, Math.max(12, Math.round(qrSize * 0.22)), isBold);
+          ctx.fillText("QR", pad + qrSize / 2 - 14, codeLocalY + qrSize / 2 - 10);
+
+          if (!showBar && LABEL_W - (pad + qrSize + 24) > 220) {
+            ctx.fillStyle = "#666666";
+            ctx.font = '16px Consolas, monospace';
+            ctx.fillText("(QR-kod genereras av skrivaren)", pad + qrSize + 16, codeLocalY + qrSize / 2 - 10);
+          }
+        }
+
+        if (showBar) {
+          const qrSpan = showQr ? Math.min(availH, Math.round(LABEL_W * 0.35)) + 24 : 0;
+          const barStartX = pad + qrSpan;
+          const barMaxW = Math.max(80, LABEL_W - barStartX - pad);
+          const barDrawW = Math.round(Math.min(barMaxW, Math.max(140, tIndivid.length * 24 + 60)));
+          const barsH = Math.max(28, availH - 26);
+
+          const pattern = [4, 2, 2, 4, 2, 6, 2, 2, 4, 2, 2, 2, 6, 2, 4, 2, 2, 4, 2, 2, 6, 4, 2, 2, 4, 2];
+          let bx = barStartX;
+          let pIdx = 0;
+          ctx.fillStyle = "#000000";
+          while (bx < barStartX + barDrawW - 6) {
+            const wBar = pattern[pIdx % pattern.length];
+            if ((pIdx % 2) === 0) {
+              ctx.fillRect(bx, codeLocalY + 4, wBar, barsH);
+            }
+            bx += wBar;
+            pIdx++;
+          }
+
+          ctx.font = '16px Consolas, monospace';
+          const txtW = ctx.measureText(tIndivid).width;
+          const txtX = barStartX + Math.max(0, (barDrawW - txtW) / 2);
+          ctx.fillText(tIndivid, txtX, codeLocalY + barsH + 6);
+        }
+      }
+    }
+
+    return { effectiveFontSize: baseSize, codeLocalY, pad };
+  }
+
+  function updateRekondPreview() {
+    const requested = clamp(parseInt(el.numRekondSize.value, 10) || 36, 18, 72);
+    const src = getSourceCanvas("Rekond");
+    const { effectiveFontSize } = renderRekondToCanvas(src, true);
+    presentPreview(src, el.canvasRekond);
+    if (el.chkRekondAutoFit.checked && effectiveFontSize < requested) {
+      el.lblRekondHint.textContent = `Auto-fit anpassade textstorleken till ${effectiveFontSize} px.`;
+      el.lblRekondHint.className = "preview-hint hint-active";
+    } else {
+      el.lblRekondHint.textContent = "Auto-fit förhindrar att text klipps eller krockar.";
+      el.lblRekondHint.className = "preview-hint";
+    }
+  }
+
+  // =========================================================================
+  // ADDRESS RENDERING
+  // =========================================================================
+  function renderAddressToCanvas(canvas) {
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, LABEL_W, LABEL_H);
+
+    const fontName = el.cmbAddrFont.value || "Arial";
+    let fontSize = clamp(parseInt(el.numAddrSize.value, 10) || 42, 18, 72);
+    const isBold = el.chkAddrBold.checked;
+
+    ctx.fillStyle = "#000000";
+    ctx.strokeStyle = "#000000";
+    ctx.textBaseline = "top";
+
+    let startY = 25;
+    const senderText = el.txtSender.value.trim();
+    if (senderText) {
+      const headerText = el.chkAddrShowAvs.checked ? `Avs: ${senderText}` : senderText;
+      let senderSize = 20;
+      const maxSenderW = LABEL_W - 40;
+      while (senderSize > 13) {
+        ctx.font = buildFontSpec(fontName, senderSize, false);
+        if (ctx.measureText(headerText).width <= maxSenderW) break;
+        senderSize -= 1;
+      }
+      ctx.font = buildFontSpec(fontName, senderSize, false);
+      const senderY = Math.round(12 + (20 - senderSize) / 2);
+      ctx.fillText(headerText, 20, senderY);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(20, 44);
+      ctx.lineTo(Math.max(40, LABEL_W - 20), 44);
+      ctx.stroke();
+      startY = 60;
+    }
+
+    const lines = [
+      el.txtAddrName.value.trim(),
+      el.txtAddrCo.value.trim(),
+      el.txtAddrStreet.value.trim(),
+      el.txtAddrCity.value.trim()
+    ].filter(Boolean);
+
+    const maxWidth = LABEL_W - 44;
+    const maxHeight = LABEL_H - startY - 12;
+
+    if (el.chkAddrAutoFit.checked && lines.length > 0) {
+      while (fontSize > 16) {
+        ctx.font = buildFontSpec(fontName, fontSize, isBold);
+        let fitsWidth = true;
+        for (const line of lines) {
+          if (ctx.measureText(line).width > maxWidth) {
+            fitsWidth = false;
+            break;
+          }
+        }
+        const totalH = (lineHeightFor(fontSize) + 6) * lines.length;
+        if (fitsWidth && totalH <= maxHeight) {
+          break;
+        }
+        fontSize -= 2;
+      }
+    }
+
+    ctx.font = buildFontSpec(fontName, fontSize, isBold);
+    const lineStep = lineHeightFor(fontSize) + 6;
+    let y = startY;
+    for (const line of lines) {
+      ctx.fillText(line, 22, y);
+      y += lineStep;
+    }
+
+    return { effectiveFontSize: fontSize };
+  }
+
+  function updateAddressPreview() {
+    const requested = clamp(parseInt(el.numAddrSize.value, 10) || 42, 18, 72);
+    const src = getSourceCanvas("Address");
+    const { effectiveFontSize } = renderAddressToCanvas(src);
+    presentPreview(src, el.canvasAddress);
+    if (el.chkAddrAutoFit.checked && effectiveFontSize < requested) {
+      el.lblAddrHint.textContent = `Auto-fit anpassade textstorleken till ${effectiveFontSize} px.`;
+      el.lblAddrHint.className = "preview-hint hint-active";
+    } else {
+      el.lblAddrHint.textContent = "Auto-fit förhindrar att långa rader klipps.";
+      el.lblAddrHint.className = "preview-hint";
+    }
+  }
+
+  // =========================================================================
+  // FREETEXT RENDERING
+  // =========================================================================
+  function wrapFreetextParagraphs(ctx, rawText, maxWidth) {
+    const paragraphs = rawText.replace(/\r\n/g, "\n").split("\n");
+    const lines = [];
+    let anyWordTooWide = false;
+
+    for (const para of paragraphs) {
+      const trimmedEnd = para.replace(/\s+$/, "");
+      if (trimmedEnd.trim() === "") {
+        lines.push("");
+        continue;
+      }
+      const words = trimmedEnd.trim().split(/\s+/);
+      let current = "";
+      for (const word of words) {
+        if (ctx.measureText(word).width > maxWidth) {
+          anyWordTooWide = true;
+        }
+        const candidate = current ? `${current} ${word}` : word;
+        if (ctx.measureText(candidate).width <= maxWidth) {
+          current = candidate;
+        } else {
+          if (current) lines.push(current);
+          current = word;
+        }
+      }
+      if (current) lines.push(current);
+    }
+
+    return { lines, anyWordTooWide };
+  }
+
+  function renderFreetextToCanvas(canvas) {
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, LABEL_W, LABEL_H);
+
+    const hasBorder = el.chkFreetextBorder.checked;
+    if (hasBorder) {
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, LABEL_W - 5, LABEL_H - 5);
+    }
+
+    const rawText = el.txtFreetext.value;
+    const requestedSize = clamp(parseInt(el.numFreetextSize.value, 10) || 56, 18, 120);
+    if (!rawText || rawText.trim() === "") {
+      return { effectiveFontSize: requestedSize };
+    }
+
+    const fontName = el.cmbFreetextFont.value || "Arial";
+    let fontSize = requestedSize;
+    const isBold = el.chkFreetextBold.checked;
+    const align = state.config.FreetextAlign || "center";
+    const centerV = el.chkFreetextCenterV.checked;
+
+    const padX = hasBorder ? 26 : 22;
+    const padY = hasBorder ? 22 : 18;
+    const maxWidth = LABEL_W - padX * 2;
+    const maxHeight = LABEL_H - padY * 2;
+
+    let wrapped = null;
+
+    if (el.chkFreetextAutoFit.checked) {
+      while (fontSize > 16) {
+        ctx.font = buildFontSpec(fontName, fontSize, isBold);
+        const res = wrapFreetextParagraphs(ctx, rawText, maxWidth);
+        const lineStep = lineHeightFor(fontSize) + 4;
+        const totalH = res.lines.length * lineStep - 4;
+        if (!res.anyWordTooWide && totalH <= maxHeight) {
+          wrapped = res;
+          break;
+        }
+        fontSize -= 2;
+      }
+    }
+
+    ctx.font = buildFontSpec(fontName, fontSize, isBold);
+    if (!wrapped) {
+      wrapped = wrapFreetextParagraphs(ctx, rawText, maxWidth);
+    }
+
+    const lineStep = lineHeightFor(fontSize) + 4;
+    const totalH = wrapped.lines.length * lineStep - 4;
+    let y = centerV ? Math.max(padY, Math.round((LABEL_H - totalH) / 2)) : padY;
+
+    ctx.fillStyle = "#000000";
+    ctx.textBaseline = "top";
+
+    for (const line of wrapped.lines) {
+      if (line !== "") {
+        const w = ctx.measureText(line).width;
+        let x = padX;
+        if (align === "center") {
+          x = Math.round((LABEL_W - w) / 2);
+        } else if (align === "right") {
+          x = Math.round(LABEL_W - padX - w);
+        }
+        ctx.fillText(line, x, y);
+      }
+      y += lineStep;
+    }
+
+    return { effectiveFontSize: fontSize };
+  }
+
+  function updateFreetextPreview() {
+    const requested = clamp(parseInt(el.numFreetextSize.value, 10) || 56, 18, 120);
+    const src = getSourceCanvas("Freetext");
+    const { effectiveFontSize } = renderFreetextToCanvas(src);
+    presentPreview(src, el.canvasFreetext);
+    if (el.chkFreetextAutoFit.checked && effectiveFontSize < requested) {
+      el.lblFreetextHint.textContent = `Auto-fit anpassade textstorleken till ${effectiveFontSize} px.`;
+      el.lblFreetextHint.className = "preview-hint hint-active";
+    } else {
+      el.lblFreetextHint.textContent = "Auto-fit skalar ner texten så att alla rader ryms.";
+      el.lblFreetextHint.className = "preview-hint";
+    }
+  }
+
+  function setFreetextAlign(align) {
+    const normalized = (align === "left" || align === "right") ? align : "center";
+    state.config.FreetextAlign = normalized;
+    el.alignButtons.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.align === normalized);
+    });
+  }
+
+  // =========================================================================
+  // IMAGE DITHERING ENGINE (Exakt port av ThermalLabelEngine.RenderMono)
+  // =========================================================================
+  function getCoverZoomPercent(img) {
+    if (!img) return 100;
+    const rot = ((state.imgRotation % 360) + 360) % 360;
+    const isSwapped = rot === 90 || rot === 270;
+    const rotW = isSwapped ? img.naturalHeight : img.naturalWidth;
+    const rotH = isSwapped ? img.naturalWidth : img.naturalHeight;
+    const containRatio = Math.min(LABEL_W / rotW, LABEL_H / rotH);
+    const coverRatio = Math.max(LABEL_W / rotW, LABEL_H / rotH);
+    return Math.round((coverRatio / containRatio) * 100);
+  }
+
+  function getImageLayout(img, targetW, targetH) {
+    const rot = ((state.imgRotation % 360) + 360) % 360;
+    const isSwapped = rot === 90 || rot === 270;
+    const rotW = isSwapped ? img.naturalHeight : img.naturalWidth;
+    const rotH = isSwapped ? img.naturalWidth : img.naturalHeight;
+
+    let drawW, drawH, posX, posY;
+
+    if (state.imgFit === "stretch") {
+      drawW = targetW;
+      drawH = targetH;
+      posX = 0;
+      posY = 0;
+    } else {
+      const containRatio = Math.min(targetW / rotW, targetH / rotH);
+      const scale = containRatio * (state.imgZoom / 100);
+      drawW = Math.round(rotW * scale);
+      drawH = Math.round(rotH * scale);
+      const scaleFromLabel = targetW / LABEL_W;
+      posX = Math.round((targetW - drawW) / 2 + state.imgOffsetX * scaleFromLabel);
+      posY = Math.round((targetH - drawH) / 2 + state.imgOffsetY * scaleFromLabel);
+    }
+
+    return { rot, isSwapped, drawW, drawH, posX, posY };
+  }
+
+  function syncImageUiState() {
+    el.valRotation.textContent = `${state.imgRotation}°`;
+    el.trkZoom.max = String(Math.max(250, getCoverZoomPercent(state.originalImage)));
+    el.trkZoom.value = String(state.imgZoom);
+    el.trkZoom.disabled = state.imgFit === "stretch";
+    el.valZoom.textContent = state.imgFit === "stretch" ? "Sträckt" : `${state.imgZoom}%`;
+
+    el.fitButtons.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.fit === state.imgFit);
+    });
+
+    const canPan = Boolean(state.originalImage && state.imgFit !== "stretch");
+    el.imgPreviewFrame.classList.toggle("is-pannable", canPan);
+    if (canPan) {
+      el.lblImgHint.textContent = "Dra bilden i förhandsvisningen för att flytta · Mushjul för att zooma.";
+    } else {
+      el.lblImgHint.textContent = "Tips: Dra och släpp en bildfil var som helst i fönstret.";
+    }
+  }
+
+  function ditherImageToMono(img, cellSize, contrast, brightness, algorithm, invert, thermalGamma) {
+    const gridW = Math.floor(LABEL_W / cellSize);
+    const gridH = Math.floor(LABEL_H / cellSize);
+
+    const gridCanvas = document.createElement("canvas");
+    gridCanvas.width = gridW;
+    gridCanvas.height = gridH;
+    const gctx = gridCanvas.getContext("2d", { willReadFrequently: true });
+    gctx.fillStyle = "#ffffff";
+    gctx.fillRect(0, 0, gridW, gridH);
+    gctx.imageSmoothingEnabled = true;
+    gctx.imageSmoothingQuality = "high";
+
+    const layout = getImageLayout(img, gridW, gridH);
+    gctx.save();
+    gctx.translate(layout.posX + layout.drawW / 2, layout.posY + layout.drawH / 2);
+    gctx.rotate((layout.rot * Math.PI) / 180);
+    if (layout.isSwapped) {
+      gctx.drawImage(img, -layout.drawH / 2, -layout.drawW / 2, layout.drawH, layout.drawW);
+    } else {
+      gctx.drawImage(img, -layout.drawW / 2, -layout.drawH / 2, layout.drawW, layout.drawH);
+    }
+    gctx.restore();
+
+    const rgba = gctx.getImageData(0, 0, gridW, gridH).data;
+    const gray = new Float32Array(gridW * gridH);
+    const cFactor = contrast / 100.0;
+
+    for (let y = 0; y < gridH; y++) {
+      const gRow = y * gridW;
+      const pRow = gRow * 4;
+      for (let x = 0; x < gridW; x++) {
+        const p = pRow + x * 4;
+        let luma = 0.299 * rgba[p] + 0.587 * rgba[p + 1] + 0.114 * rgba[p + 2];
+        if (invert) luma = 255.0 - luma;
+        let val = (luma - 128.0) * cFactor + 128.0 + brightness;
+        if (val < 0) val = 0;
+        else if (val > 255) val = 255;
+        if (thermalGamma && thermalGamma !== 1.0 && val > 0 && val < 255) {
+          val = 255.0 * Math.pow(val / 255.0, thermalGamma);
+        }
+        gray[gRow + x] = val;
+      }
+    }
+
+    const isWhite = new Uint8Array(gridW * gridH);
+    const isAtkinson = algorithm === "Atkinson";
+    const isFS = algorithm === "Floyd-Steinberg";
+    const isBayer4 = algorithm === "Bayer 4x4";
+    const isBayer8 = algorithm === "Bayer 8x8";
+
+    for (let y = 0; y < gridH; y++) {
+      const gRow = y * gridW;
+      const reverse = (isAtkinson || isFS) && ((y & 1) === 1);
+      const start = reverse ? gridW - 1 : 0;
+      const end = reverse ? -1 : gridW;
+      const step = reverse ? -1 : 1;
+
+      for (let x = start; x !== end; x += step) {
+        const idx = gRow + x;
+        const oldVal = gray[idx];
+
+        let thresh = 128.0;
+        if (isBayer4) thresh = (BAYER4[y & 3][x & 3] + 0.5) * 16.0;
+        else if (isBayer8) thresh = (BAYER8[y & 7][x & 7] + 0.5) * 4.0;
+
+        const w = oldVal >= thresh ? 1 : 0;
+        isWhite[idx] = w;
+        const err = oldVal - (w ? 255.0 : 0.0);
+
+        if (isAtkinson) {
+          const e = err * 0.125;
+          const x1 = x + step;
+          const x2 = x + step * 2;
+          if (x1 >= 0 && x1 < gridW) gray[idx + step] += e;
+          if (x2 >= 0 && x2 < gridW) gray[idx + step * 2] += e;
+          if (y + 1 < gridH) {
+            const r1 = idx + gridW;
+            const xm1 = x - step;
+            if (xm1 >= 0 && xm1 < gridW) gray[r1 - step] += e;
+            gray[r1] += e;
+            if (x1 >= 0 && x1 < gridW) gray[r1 + step] += e;
+          }
+          if (y + 2 < gridH) {
+            gray[idx + gridW * 2] += e;
+          }
+        } else if (isFS) {
+          const x1 = x + step;
+          if (x1 >= 0 && x1 < gridW) gray[idx + step] += err * 0.4375;
+          if (y + 1 < gridH) {
+            const r1 = idx + gridW;
+            const xm1 = x - step;
+            if (xm1 >= 0 && xm1 < gridW) gray[r1 - step] += err * 0.1875;
+            gray[r1] += err * 0.3125;
+            if (x1 >= 0 && x1 < gridW) gray[r1 + step] += err * 0.0625;
+          }
+        }
+      }
+    }
+
+    return { isWhite, gridW, gridH };
+  }
+
+  function packDitherGrid(isWhite, gridW, gridH, cellSize, outData) {
+    const mono = new Uint8Array(WIDTH_BYTES * LABEL_H);
+    let outIdx = 0;
+    for (let y = 0; y < LABEL_H; y++) {
+      let gy = Math.floor(y / cellSize);
+      if (gy >= gridH) gy = gridH - 1;
+      const gRow = gy * gridW;
+      const pRow = y * LABEL_W * 4;
+
+      for (let bx = 0; bx < WIDTH_BYTES; bx++) {
+        let packed = 0;
+        const baseX = bx << 3;
+        for (let bit = 0; bit < 8; bit++) {
+          const x = baseX + bit;
+          let gx = Math.floor(x / cellSize);
+          if (gx >= gridW) gx = gridW - 1;
+
+          const w = isWhite[gRow + gx];
+          if (w) packed |= (1 << (7 - bit));
+
+          if (outData) {
+            const c = w ? 255 : 0;
+            const po = pRow + (x << 2);
+            outData[po] = c;
+            outData[po + 1] = c;
+            outData[po + 2] = c;
+            outData[po + 3] = 255;
+          }
+        }
+        mono[outIdx++] = packed;
+      }
+    }
+    return mono;
+  }
+
+  function renderMonoImage() {
+    const cellSize = clamp(parseInt(el.trkCell.value, 10) || 1, 1, 4);
+    const contrast = clamp(parseInt(el.trkContrast.value, 10) || 100, 50, 200);
+    const brightness = clamp(parseInt(el.trkBright.value, 10) || 0, -100, 100);
+    const algorithm = el.cmbAlgo.value;
+    const invert = el.chkInvert.checked;
+    const useThermalComp = Boolean(el.chkThermalComp && el.chkThermalComp.checked);
+
+    el.valCell.textContent = String(cellSize);
+    el.valContrast.textContent = `${contrast}%`;
+    el.valBright.textContent = String(brightness);
+    syncImageUiState();
+
+    if (!state.originalImage) {
+      state.cachedMonoBytes = null;
+      el.imgPlaceholder.classList.remove("hidden");
+      const ctx = el.canvasImage.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, el.canvasImage.width, el.canvasImage.height);
+      return;
+    }
+
+    el.imgPlaceholder.classList.add("hidden");
+
+    const img = state.originalImage;
+    const previewRes = ditherImageToMono(img, cellSize, contrast, brightness, algorithm, invert, 1.0);
+    const srcCanvas = getSourceCanvas("Image");
+    const outCtx = srcCanvas.getContext("2d", { willReadFrequently: true });
+    const outImg = outCtx.createImageData(LABEL_W, LABEL_H);
+    const previewMono = packDitherGrid(previewRes.isWhite, previewRes.gridW, previewRes.gridH, cellSize, outImg.data);
+
+    outCtx.putImageData(outImg, 0, 0);
+    presentPreview(srcCanvas, el.canvasImage);
+
+    if (useThermalComp && algorithm !== "Ingen (Skarp text)") {
+      // Kompensera termisk punktspridning på Phomemo D450BT (lyfter skuggor/mellantoner)
+      const printRes = ditherImageToMono(img, cellSize, contrast, brightness, algorithm, invert, 0.72);
+      state.cachedMonoBytes = packDitherGrid(printRes.isWhite, printRes.gridW, printRes.gridH, cellSize, null);
+    } else {
+      state.cachedMonoBytes = previewMono;
+    }
+  }
+
+  function updateImagePreview() {
+    if (state.suppressImageUpdate) return;
+    renderMonoImage();
+  }
+
+  function loadImageFromBlob(blob, sourceLabel) {
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      state.suppressImageUpdate = true;
+      try {
+        state.originalImage = img;
+        state.imgRotation = img.naturalHeight > img.naturalWidth ? 90 : 0;
+        state.imgFit = "contain";
+        state.imgZoom = 100;
+        state.imgOffsetX = 0;
+        state.imgOffsetY = 0;
+      } finally {
+        state.suppressImageUpdate = false;
+      }
+      updateImagePreview();
+      setStatus(`${sourceLabel} (${img.naturalWidth}×${img.naturalHeight} px).`);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      setStatus("Kunde inte läsa bilden. Kontrollera att det är en giltig bildfil.", "error");
+    };
+    img.src = url;
+  }
+
+  // =========================================================================
+  // CONFIG & SERVER API
+  // =========================================================================
+  function applyTheme(theme) {
+    const isLight = theme === "light";
+    document.documentElement.setAttribute("data-theme", isLight ? "light" : "dark");
+    el.iconSun.classList.toggle("hidden", !isLight);
+    el.iconMoon.classList.toggle("hidden", isLight);
+    state.config.Theme = isLight ? "light" : "dark";
+  }
+
+  function applyConfigToUi(cfg) {
+    state.config = { ...state.config, ...cfg };
+    el.numDensity.value = clamp(parseInt(state.config.Density, 10) || 9, 1, 15);
+    el.txtSender.value = state.config.DefaultSender || "";
+
+    el.cmbRekondFont.value = state.config.RekondFont || "Arial";
+    el.numRekondSize.value = clamp(parseInt(state.config.RekondFontSize, 10) || 36, 18, 72);
+    el.chkRekondBold.checked = Boolean(state.config.RekondBold);
+    el.chkRekondAutoFit.checked = Boolean(state.config.RekondAutoFit);
+    el.cmbRekondCode.value = state.config.RekondCodeType || "QR-kod";
+    el.chkRekondEnter.checked = Boolean(state.config.RekondAutoPrintOnEnter);
+
+    el.cmbAddrFont.value = state.config.AddressFont || "Arial";
+    el.numAddrSize.value = clamp(parseInt(state.config.AddressFontSize, 10) || 42, 18, 72);
+    el.chkAddrBold.checked = Boolean(state.config.AddressBold);
+    el.chkAddrAutoFit.checked = Boolean(state.config.AddressAutoFit);
+    el.chkAddrShowAvs.checked = state.config.AddressShowAvsPrefix !== false;
+
+    el.cmbFreetextFont.value = state.config.FreetextFont || "Arial";
+    el.numFreetextSize.value = clamp(parseInt(state.config.FreetextFontSize, 10) || 56, 18, 120);
+    el.chkFreetextBold.checked = Boolean(state.config.FreetextBold);
+    el.chkFreetextAutoFit.checked = Boolean(state.config.FreetextAutoFit);
+    setFreetextAlign(state.config.FreetextAlign || "center");
+    el.chkFreetextCenterV.checked = Boolean(state.config.FreetextCenterVertical);
+    el.chkFreetextBorder.checked = Boolean(state.config.FreetextBorder);
+
+    applyTheme(state.config.Theme || "dark");
+
+    el.numLabelWidth.value = String(state.config.LabelWidthMm || 104);
+    el.numLabelHeight.value = String(state.config.LabelHeightMm || 54);
+    el.numLabelGap.value = String(state.config.GapMm ?? 4);
+    applyLabelDimensions(state.config.LabelWidthMm || 104, state.config.LabelHeightMm || 54, state.config.GapMm ?? 4);
+    syncLabelSizeDropdown();
+
+    const pName = state.config.PrinterName || "D450 Printer";
+    document.title = `Etikettskrivare – Phomemo D450BT (${pName})`;
+    setStatus(`Redo att skriva ut till ${pName}.`);
+  }
+
+  function collectConfigFromUi() {
+    return {
+      PrinterName: state.config.PrinterName || "D450 Printer",
+      LabelPreset: state.config.LabelPreset || "Standard (104 × 54 mm)",
+      LabelWidthMm: clamp(Math.round(parseFloat(el.numLabelWidth.value) * 10) / 10 || 104, 15, 108),
+      LabelHeightMm: clamp(Math.round(parseFloat(el.numLabelHeight.value) * 10) / 10 || 54, 10, 381),
+      GapMm: clamp(Math.round(parseFloat(el.numLabelGap.value) * 10) / 10, 0, 20),
+      GapOffsetMm: state.config.GapOffsetMm || 0,
+      Density: clamp(parseInt(el.numDensity.value, 10) || 9, 1, 15),
+      DefaultSender: el.txtSender.value.trim(),
+      RekondFont: el.cmbRekondFont.value,
+      RekondFontSize: clamp(parseInt(el.numRekondSize.value, 10) || 36, 18, 72),
+      RekondBold: el.chkRekondBold.checked,
+      RekondAutoFit: el.chkRekondAutoFit.checked,
+      RekondCodeType: el.cmbRekondCode.value,
+      RekondAutoPrintOnEnter: el.chkRekondEnter.checked,
+      AddressFont: el.cmbAddrFont.value,
+      AddressFontSize: clamp(parseInt(el.numAddrSize.value, 10) || 42, 18, 72),
+      AddressBold: el.chkAddrBold.checked,
+      AddressAutoFit: el.chkAddrAutoFit.checked,
+      AddressShowAvsPrefix: el.chkAddrShowAvs.checked,
+      FreetextFont: el.cmbFreetextFont.value,
+      FreetextFontSize: clamp(parseInt(el.numFreetextSize.value, 10) || 56, 18, 120),
+      FreetextBold: el.chkFreetextBold.checked,
+      FreetextAutoFit: el.chkFreetextAutoFit.checked,
+      FreetextAlign: state.config.FreetextAlign || "center",
+      FreetextCenterVertical: el.chkFreetextCenterV.checked,
+      FreetextBorder: el.chkFreetextBorder.checked,
+      Theme: state.config.Theme || "dark"
+    };
+  }
+
+  function syncLabelSizeDropdown() {
+    if (!el.cmbLabelSize) return;
+    const w = Number(state.config.LabelWidthMm || 104);
+    const h = Number(state.config.LabelHeightMm || 54);
+    const presetName = state.config.LabelPreset || "";
+
+    let matched = state.profiles.find((p) => p.name === presetName && Math.abs(p.widthMm - w) < 0.15 && Math.abs(p.heightMm - h) < 0.15);
+    if (!matched) {
+      matched = state.profiles.find((p) => Math.abs(p.widthMm - w) < 0.15 && Math.abs(p.heightMm - h) < 0.15);
+    }
+    el.cmbLabelSize.value = matched ? matched.id : "custom";
+  }
+
+  function populateLabelProfiles(profiles) {
+    if (Array.isArray(profiles) && profiles.length > 0) {
+      state.profiles = profiles;
+    }
+    el.cmbLabelSize.innerHTML = "";
+    for (const p of state.profiles) {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      const dimLabel = `${formatMm(p.widthMm)} × ${formatMm(p.heightMm)} mm`;
+      opt.textContent = p.isDefault ? p.name : `${p.name} — ${dimLabel}`;
+      el.cmbLabelSize.appendChild(opt);
+    }
+    const customOpt = document.createElement("option");
+    customOpt.value = "custom";
+    customOpt.textContent = "Egen storlek...";
+    el.cmbLabelSize.appendChild(customOpt);
+    syncLabelSizeDropdown();
+  }
+
+  async function loadPrintersAndProfiles(printerName) {
+    try {
+      const q = printerName ? `?printer=${encodeURIComponent(printerName)}` : "";
+      const res = await fetch(`/api/printers${q}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.printers)) {
+        state.printers = data.printers;
+      }
+      if (Array.isArray(data.profiles) && data.profiles.length > 0) {
+        populateLabelProfiles(data.profiles);
+      }
+    } catch {
+      // Behåll standardprofilen om anropet misslyckas
+    }
+  }
+
+  async function saveConfigNow() {
+    const payload = collectConfigFromUi();
+    state.config = payload;
+    try {
+      await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+    } catch {
+      // Tyst fel vid autosparning
+    }
+  }
+
+  const saveConfigDebounced = debounce(saveConfigNow, 400);
+
+  async function checkPrinterStatus() {
+    const pName = state.config.PrinterName || "D450 Printer";
+    el.btnConnStatus.className = "status-pill status-checking";
+    el.connStatusText.textContent = `Kontrollerar ${pName}...`;
+    try {
+      const res = await fetch("/api/status");
+      const data = await res.json();
+      const labelName = data.printer || data.host || pName;
+      if (data.connected) {
+        el.btnConnStatus.className = "status-pill status-online";
+        const portSuffix = data.port ? ` · ${data.port}` : "";
+        el.connStatusText.textContent = `Redo (${labelName}${portSuffix})`;
+      } else {
+        el.btnConnStatus.className = "status-pill status-offline";
+        el.connStatusText.textContent = `Ej redo (${labelName}) – klicka för test`;
+      }
+    } catch {
+      el.btnConnStatus.className = "status-pill status-offline";
+      el.connStatusText.textContent = "Servern svarar inte";
+    }
+  }
+
+  // =========================================================================
+  // PRINT, FEED, CLEAR & MODE SWITCH
+  // =========================================================================
+  function switchMode(mode) {
+    state.mode = mode;
+    el.tabButtons.forEach((btn) => {
+      const active = btn.dataset.mode === mode;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+
+    el.panelRekond.classList.toggle("active", mode === "Rekond");
+    el.panelAddress.classList.toggle("active", mode === "Address");
+    el.panelFreetext.classList.toggle("active", mode === "Freetext");
+    el.panelImage.classList.toggle("active", mode === "Image");
+
+    if (mode === "Rekond") {
+      updateRekondPreview();
+      el.txtIndivid.focus();
+    } else if (mode === "Address") {
+      updateAddressPreview();
+      el.txtAddrName.focus();
+    } else if (mode === "Freetext") {
+      updateFreetextPreview();
+      el.txtFreetext.focus();
+    } else {
+      updateImagePreview();
+    }
+  }
+
+  async function handlePrint() {
+    if (state.isPrinting) return;
+    state.isPrinting = true;
+    el.btnPrint.disabled = true;
+
+    try {
+      setStatus(`Skickar till ${state.config.PrinterName || "D450 Printer"}...`, "warn");
+
+      const copies = clamp(parseInt(el.numCopies.value, 10) || 1, 1, 50);
+      const density = clamp(parseInt(el.numDensity.value, 10) || 9, 1, 15);
+      let monoBytes = null;
+      let speed = 3;
+      let extraCommands = "";
+
+      if (state.mode === "Rekond") {
+        const hasContent =
+          el.txtTitle.value.trim() !== "" ||
+          el.txtIndivid.value.trim() !== "" ||
+          el.txtComment.value.trim() !== "";
+        if (!hasContent) {
+          throw new Error("Fyll i minst ett fält innan du skriver ut Rekond-etiketten.");
+        }
+
+        const off = document.createElement("canvas");
+        off.width = LABEL_W;
+        off.height = LABEL_H;
+        const { codeLocalY, pad } = renderRekondToCanvas(off, false);
+        monoBytes = packBlackWhite(off);
+
+        const extraLines = [];
+        const tIndivid = escapeTspl(el.txtIndivid.value);
+        const codeType = el.cmbRekondCode.value || "QR-kod";
+
+        if (tIndivid) {
+          const codePrinterX = OFFSET_X + pad;
+          const codePrinterY = OFFSET_Y + codeLocalY;
+          const availH = Math.max(40, LABEL_H - pad - codeLocalY);
+          const wantQr = codeType === "QR-kod" || codeType === "Både QR + Streckkod";
+          const wantBar = codeType === "Streckkod (Code 128)" || codeType === "Både QR + Streckkod";
+
+          if (wantQr) {
+            const qrCell = clamp(Math.floor(availH / 24), 3, 6);
+            extraLines.push(`QRCODE ${codePrinterX},${codePrinterY},L,${qrCell},A,0,"${tIndivid}"`);
+          }
+          if (wantBar) {
+            const qrOffset = wantQr ? Math.min(availH, Math.round(LABEL_W * 0.35)) + 24 : 0;
+            const barPrinterX = codePrinterX + qrOffset;
+            const barHeight = Math.round(clamp(availH - 26, 36, 95));
+            const narrow = (!wantQr && tIndivid.length <= 12 && LABEL_W >= 500) ? 3 : 2;
+            extraLines.push(`BARCODE ${barPrinterX},${codePrinterY},"128",${barHeight},1,0,${narrow},${narrow},"${tIndivid}"`);
+          }
+        }
+        extraCommands = extraLines.join("\r\n");
+        speed = 3;
+      } else if (state.mode === "Address") {
+        const hasRecipient =
+          el.txtAddrName.value.trim() !== "" ||
+          el.txtAddrCo.value.trim() !== "" ||
+          el.txtAddrStreet.value.trim() !== "" ||
+          el.txtAddrCity.value.trim() !== "";
+        if (!hasRecipient) {
+          throw new Error("Fyll i minst ett mottagarfält innan du skriver ut adressetiketten.");
+        }
+
+        const off = document.createElement("canvas");
+        off.width = LABEL_W;
+        off.height = LABEL_H;
+        renderAddressToCanvas(off);
+        monoBytes = packBlackWhite(off);
+        speed = 3;
+      } else if (state.mode === "Freetext") {
+        if (el.txtFreetext.value.trim() === "") {
+          throw new Error("Skriv in text innan du skriver ut fritext-etiketten.");
+        }
+
+        const off = document.createElement("canvas");
+        off.width = LABEL_W;
+        off.height = LABEL_H;
+        renderFreetextToCanvas(off);
+        monoBytes = packBlackWhite(off);
+        speed = 3;
+      } else {
+        if (!state.originalImage) {
+          throw new Error("Ingen bild vald. Välj en bildfil, släpp en fil eller klistra in först.");
+        }
+        if (!state.cachedMonoBytes) {
+          updateImagePreview();
+        }
+        monoBytes = state.cachedMonoBytes;
+        speed = 5;
+      }
+
+      const res = await fetch("/api/print", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          monoBase64: bytesToBase64(monoBytes),
+          widthBytes: WIDTH_BYTES,
+          height: LABEL_H,
+          offsetX: OFFSET_X,
+          offsetY: OFFSET_Y,
+          labelWidthMm: state.config.LabelWidthMm,
+          labelHeightMm: state.config.LabelHeightMm,
+          gapMm: state.config.GapMm,
+          gapOffsetMm: state.config.GapOffsetMm || 0,
+          copies,
+          speed,
+          density,
+          extraCommands
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "Okänt fel vid utskrift.");
+      }
+
+      setStatus(`Utskrift klar! (${data.time})`, "ok");
+      el.btnConnStatus.className = "status-pill status-online";
+      el.connStatusText.textContent = `Redo (${state.config.PrinterName || "D450 Printer"})`;
+
+      if (state.mode === "Rekond") {
+        el.txtIndivid.select();
+        el.txtIndivid.focus();
+      }
+    } catch (err) {
+      setStatus(`Fel: ${err.message}`, "error");
+    } finally {
+      state.isPrinting = false;
+      el.btnPrint.disabled = false;
+    }
+  }
+
+  async function handleFeed() {
+    el.btnFeed.disabled = true;
+    try {
+      const res = await fetch("/api/feed", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          labelWidthMm: state.config.LabelWidthMm,
+          labelHeightMm: state.config.LabelHeightMm,
+          gapMm: state.config.GapMm,
+          gapOffsetMm: state.config.GapOffsetMm || 0
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "Kunde inte mata fram etikett.");
+      }
+      setStatus(`Matade fram en etikett (${data.time}).`, "ok");
+    } catch (err) {
+      setStatus(`Fel vid frammatning: ${err.message}`, "error");
+    } finally {
+      el.btnFeed.disabled = false;
+    }
+  }
+
+  function handleClear() {
+    el.numCopies.value = "1";
+    if (state.mode === "Rekond") {
+      el.txtIndivid.value = "";
+      el.txtComment.value = "";
+      updateRekondPreview();
+      el.txtIndivid.focus();
+    } else if (state.mode === "Address") {
+      el.txtAddrName.value = "";
+      el.txtAddrCo.value = "";
+      el.txtAddrStreet.value = "";
+      el.txtAddrCity.value = "";
+      updateAddressPreview();
+      el.txtAddrName.focus();
+    } else if (state.mode === "Freetext") {
+      el.txtFreetext.value = "";
+      updateFreetextPreview();
+      el.txtFreetext.focus();
+    } else {
+      state.suppressImageUpdate = true;
+      try {
+        el.trkCell.value = "1";
+        el.trkContrast.value = "100";
+        el.trkBright.value = "0";
+        el.cmbAlgo.value = "Atkinson";
+        el.chkInvert.checked = false;
+        if (el.chkThermalComp) el.chkThermalComp.checked = true;
+        state.imgRotation = 0;
+        state.imgFit = "contain";
+        state.imgZoom = 100;
+        state.imgOffsetX = 0;
+        state.imgOffsetY = 0;
+        state.originalImage = null;
+        state.cachedMonoBytes = null;
+        el.fileImgInput.value = "";
+      } finally {
+        state.suppressImageUpdate = false;
+      }
+      updateImagePreview();
+    }
+  }
+
+  // =========================================================================
+  // SETTINGS MODAL
+  // =========================================================================
+  function updateSettingsPrinterMeta() {
+    const selected = el.cmbSettingPrinter.value;
+    const match = state.printers.find((p) => p.name === selected);
+    if (match) {
+      el.settingsPrinterMeta.textContent = `Port: ${match.port || "–"} · Drivrutin: ${match.driver || "–"} · Status: ${match.status || "–"}`;
+    } else {
+      el.settingsPrinterMeta.textContent = "Vald skrivare hittades inte i Windows-listan.";
+    }
+  }
+
+  async function openSettingsModal() {
+    await loadPrintersAndProfiles(state.config.PrinterName);
+    el.cmbSettingPrinter.innerHTML = "";
+    const current = state.config.PrinterName || "D450 Printer";
+    let hasCurrent = false;
+    for (const p of state.printers) {
+      const opt = document.createElement("option");
+      opt.value = p.name;
+      opt.textContent = p.port ? `${p.name} (${p.port})` : p.name;
+      if (p.name === current) hasCurrent = true;
+      el.cmbSettingPrinter.appendChild(opt);
+    }
+    if (!hasCurrent) {
+      const opt = document.createElement("option");
+      opt.value = current;
+      opt.textContent = `${current} (ej installerad)`;
+      el.cmbSettingPrinter.insertBefore(opt, el.cmbSettingPrinter.firstChild);
+    }
+    el.cmbSettingPrinter.value = current;
+    updateSettingsPrinterMeta();
+    el.settingsTestResult.textContent = "";
+    el.settingsTestResult.className = "settings-test-result";
+    el.settingsModal.classList.remove("hidden");
+    el.cmbSettingPrinter.focus();
+  }
+
+  function closeSettingsModal() {
+    el.settingsModal.classList.add("hidden");
+  }
+
+  async function testSettingsConnection() {
+    const printer = el.cmbSettingPrinter.value.trim();
+    if (!printer) {
+      el.settingsTestResult.textContent = "Välj en skrivare först.";
+      el.settingsTestResult.className = "settings-test-result error";
+      return;
+    }
+    el.settingsTestResult.textContent = `Kontrollerar ${printer}...`;
+    el.settingsTestResult.className = "settings-test-result";
+    el.btnTestConn.disabled = true;
+    try {
+      const res = await fetch(`/api/status?printer=${encodeURIComponent(printer)}`);
+      const data = await res.json();
+      if (data.connected) {
+        const portInfo = data.port ? ` på ${data.port}` : "";
+        el.settingsTestResult.textContent = `✓ ${data.printer} är installerad och redo${portInfo} (${data.status})`;
+        el.settingsTestResult.className = "settings-test-result ok";
+      } else {
+        el.settingsTestResult.textContent = `✕ Ej redo: ${data.error || "Skrivaren hittades inte"}`;
+        el.settingsTestResult.className = "settings-test-result error";
+      }
+    } catch (err) {
+      el.settingsTestResult.textContent = `✕ Fel: ${err.message}`;
+      el.settingsTestResult.className = "settings-test-result error";
+    } finally {
+      el.btnTestConn.disabled = false;
+    }
+  }
+
+  async function saveSettingsModal() {
+    const printer = el.cmbSettingPrinter.value.trim();
+    if (!printer) {
+      el.settingsTestResult.textContent = "Skrivarnamn kan inte vara tomt.";
+      el.settingsTestResult.className = "settings-test-result error";
+      return;
+    }
+    state.config.PrinterName = printer;
+    await saveConfigNow();
+    await loadPrintersAndProfiles(printer);
+    document.title = `Etikettskrivare – Phomemo D450BT (${printer})`;
+    setStatus(`Inställningar sparade (${printer}).`, "ok");
+    closeSettingsModal();
+    checkPrinterStatus();
+  }
+
+  // =========================================================================
+  // EVENT WIRING
+  // =========================================================================
+  function wireEvents() {
+    const reqRekond = debounce(updateRekondPreview, 40);
+    const reqAddr = debounce(updateAddressPreview, 45);
+    const reqFreetext = debounce(updateFreetextPreview, 40);
+    const reqImg = debounce(updateImagePreview, 25);
+
+    // Tabs
+    el.tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => switchMode(btn.dataset.mode));
+    });
+
+    // Header actions
+    el.btnConnStatus.addEventListener("click", checkPrinterStatus);
+    el.btnTheme.addEventListener("click", () => {
+      applyTheme(state.config.Theme === "dark" ? "light" : "dark");
+      saveConfigDebounced();
+    });
+    el.btnSettings.addEventListener("click", openSettingsModal);
+    el.cmbSettingPrinter.addEventListener("change", updateSettingsPrinterMeta);
+    el.btnCloseSettings.addEventListener("click", closeSettingsModal);
+    el.btnCancelSettings.addEventListener("click", closeSettingsModal);
+    el.btnTestConn.addEventListener("click", testSettingsConnection);
+    el.btnSaveSettings.addEventListener("click", saveSettingsModal);
+
+    // Label size bar
+    el.cmbLabelSize.addEventListener("change", () => {
+      const id = el.cmbLabelSize.value;
+      if (id === "custom") {
+        state.config.LabelPreset = "Egen storlek";
+        el.numLabelWidth.focus();
+        el.numLabelWidth.select();
+        saveConfigDebounced();
+        return;
+      }
+      const profile = state.profiles.find((p) => p.id === id);
+      if (profile) {
+        state.config.LabelPreset = profile.name;
+        el.numLabelWidth.value = String(profile.widthMm);
+        el.numLabelHeight.value = String(profile.heightMm);
+        el.numLabelGap.value = String(profile.gapMm);
+        applyLabelDimensions(profile.widthMm, profile.heightMm, profile.gapMm);
+        updateActivePreview();
+        saveConfigDebounced();
+      }
+    });
+
+    const onCustomDimChange = () => {
+      const w = clamp(Math.round(parseFloat(el.numLabelWidth.value) * 10) / 10 || 104, 15, 108);
+      const h = clamp(Math.round(parseFloat(el.numLabelHeight.value) * 10) / 10 || 54, 10, 381);
+      const g = clamp(Math.round(parseFloat(el.numLabelGap.value) * 10) / 10, 0, 20);
+      const safeG = Number.isFinite(g) ? g : 4;
+      state.config.LabelPreset = "Egen storlek";
+      applyLabelDimensions(w, h, safeG);
+      syncLabelSizeDropdown();
+      updateActivePreview();
+      saveConfigDebounced();
+    };
+    [el.numLabelWidth, el.numLabelHeight, el.numLabelGap].forEach((inp) => {
+      inp.addEventListener("change", onCustomDimChange);
+    });
+    el.settingsModal.addEventListener("click", (e) => {
+      if (e.target === el.settingsModal) closeSettingsModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (!el.settingsModal.classList.contains("hidden")) closeSettingsModal();
+        if (!el.zoomModal.classList.contains("hidden")) closeZoomModal();
+      }
+    });
+
+    // Klick-förstoring på förhandsvisningarna
+    let suppressNextImgZoom = false;
+    el.canvasRekond.parentElement.addEventListener("click", () => openZoomModal("Rekond", "Rekond-etikett"));
+    el.canvasAddress.parentElement.addEventListener("click", () => openZoomModal("Address", "Adressetikett"));
+    el.canvasFreetext.parentElement.addEventListener("click", () => openZoomModal("Freetext", "Fritext"));
+    el.imgPreviewFrame.addEventListener("click", () => {
+      if (suppressNextImgZoom) {
+        suppressNextImgZoom = false;
+        return;
+      }
+      openZoomModal("Image", "Bild");
+    });
+
+    // Dra bilden fritt i förhandsvisningen + zooma med mushjulet
+    let panDrag = null;
+    let panRaf = 0;
+    el.imgPreviewFrame.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || !state.originalImage || state.imgFit === "stretch") return;
+
+      const rect = el.imgPreviewFrame.getBoundingClientRect();
+      panDrag = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        startOffsetX: state.imgOffsetX,
+        startOffsetY: state.imgOffsetY,
+        scaleToLabel: LABEL_W / Math.max(1, rect.width),
+        moved: false
+      };
+      el.imgPreviewFrame.setPointerCapture(e.pointerId);
+      el.imgPreviewFrame.classList.add("is-dragging");
+    });
+
+    el.imgPreviewFrame.addEventListener("pointermove", (e) => {
+      if (!panDrag || e.pointerId !== panDrag.pointerId) return;
+      const dx = e.clientX - panDrag.startX;
+      const dy = e.clientY - panDrag.startY;
+      if (!panDrag.moved && Math.hypot(dx, dy) > 4) {
+        panDrag.moved = true;
+      }
+      if (!panDrag.moved) return;
+
+      state.imgOffsetX = Math.round(clamp(panDrag.startOffsetX + dx * panDrag.scaleToLabel, -LABEL_W, LABEL_W));
+      state.imgOffsetY = Math.round(clamp(panDrag.startOffsetY + dy * panDrag.scaleToLabel, -LABEL_H, LABEL_H));
+
+      if (!panRaf) {
+        panRaf = requestAnimationFrame(() => {
+          panRaf = 0;
+          updateImagePreview();
+        });
+      }
+    });
+
+    const endPanDrag = (e) => {
+      if (!panDrag || e.pointerId !== panDrag.pointerId) return;
+      if (panDrag.moved) {
+        suppressNextImgZoom = true;
+      }
+      panDrag = null;
+      el.imgPreviewFrame.classList.remove("is-dragging");
+      try { el.imgPreviewFrame.releasePointerCapture(e.pointerId); } catch {}
+    };
+    el.imgPreviewFrame.addEventListener("pointerup", endPanDrag);
+    el.imgPreviewFrame.addEventListener("pointercancel", endPanDrag);
+
+    el.imgPreviewFrame.addEventListener("wheel", (e) => {
+      if (!state.originalImage) return;
+      e.preventDefault();
+      const maxZ = Math.max(250, getCoverZoomPercent(state.originalImage));
+      const step = e.deltaY < 0 ? 5 : -5;
+      state.imgFit = "custom";
+      state.imgZoom = clamp(state.imgZoom + step, 50, maxZ);
+      el.valZoom.textContent = `${state.imgZoom}%`;
+      el.trkZoom.value = String(state.imgZoom);
+      reqImg();
+    }, { passive: false });
+
+    el.btnCloseZoom.addEventListener("click", closeZoomModal);
+    el.zoomModal.addEventListener("click", (e) => {
+      if (e.target === el.zoomModal) closeZoomModal();
+    });
+
+    window.addEventListener("resize", debounce(() => {
+      if (state.mode === "Rekond") updateRekondPreview();
+      else if (state.mode === "Address") updateAddressPreview();
+      else if (state.mode === "Freetext") updateFreetextPreview();
+      else if (state.mode === "Image") updateImagePreview();
+    }, 100));
+
+    // Rekond inputs
+    [el.txtTitle, el.txtIndivid, el.txtComment].forEach((inp) => {
+      inp.addEventListener("input", reqRekond);
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && el.chkRekondEnter.checked) {
+          e.preventDefault();
+          handlePrint();
+        }
+      });
+    });
+
+    [el.chkDate, el.cmbRekondCode, el.cmbRekondFont, el.numRekondSize, el.chkRekondBold, el.chkRekondAutoFit].forEach((c) => {
+      c.addEventListener("change", () => {
+        updateRekondPreview();
+        saveConfigDebounced();
+      });
+    });
+    el.chkRekondEnter.addEventListener("change", saveConfigDebounced);
+
+    // Address inputs (Enter hoppar till nästa fält)
+    const addrInputs = [el.txtAddrName, el.txtAddrCo, el.txtAddrStreet, el.txtAddrCity, el.txtSender];
+    addrInputs.forEach((inp, idx) => {
+      inp.addEventListener("input", () => {
+        reqAddr();
+        if (inp === el.txtSender) saveConfigDebounced();
+      });
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          addrInputs[(idx + 1) % addrInputs.length].focus();
+        }
+      });
+    });
+
+    [el.cmbAddrFont, el.numAddrSize, el.chkAddrBold, el.chkAddrAutoFit, el.chkAddrShowAvs].forEach((c) => {
+      c.addEventListener("change", () => {
+        updateAddressPreview();
+        saveConfigDebounced();
+      });
+    });
+
+    // Freetext inputs
+    el.txtFreetext.addEventListener("input", reqFreetext);
+    el.txtFreetext.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.ctrlKey) {
+        e.preventDefault();
+        handlePrint();
+      }
+    });
+
+    el.alignButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setFreetextAlign(btn.dataset.align);
+        updateFreetextPreview();
+        saveConfigDebounced();
+      });
+    });
+
+    [el.cmbFreetextFont, el.numFreetextSize, el.chkFreetextBold, el.chkFreetextAutoFit, el.chkFreetextCenterV, el.chkFreetextBorder].forEach((c) => {
+      c.addEventListener("change", () => {
+        updateFreetextPreview();
+        saveConfigDebounced();
+      });
+    });
+
+    // Image controls
+    el.btnBrowseImg.addEventListener("click", () => el.fileImgInput.click());
+    el.fileImgInput.addEventListener("change", () => {
+      const file = el.fileImgInput.files && el.fileImgInput.files[0];
+      if (file) {
+        loadImageFromBlob(file, `Fil: ${file.name}`);
+      }
+    });
+
+    el.btnPasteImg.addEventListener("click", async () => {
+      if (!navigator.clipboard || !navigator.clipboard.read) {
+        setStatus("Använd Ctrl+V för att klistra in en bild från urklipp.", "warn");
+        return;
+      }
+      try {
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          const imgType = item.types.find((t) => t.startsWith("image/"));
+          if (imgType) {
+            const blob = await item.getType(imgType);
+            loadImageFromBlob(blob, "Urklipp inläst");
+            return;
+          }
+        }
+        setStatus("Det finns ingen bild i urklipp.", "error");
+      } catch {
+        setStatus("Kunde inte läsa urklipp via knapp — tryck Ctrl+V direkt i fönstret.", "warn");
+      }
+    });
+
+    // Global Ctrl+V paste för bilder
+    window.addEventListener("paste", (e) => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith("image/")) {
+          const blob = item.getAsFile();
+          if (blob) {
+            e.preventDefault();
+            if (state.mode !== "Image") switchMode("Image");
+            loadImageFromBlob(blob, "Urklipp inläst");
+            return;
+          }
+        }
+      }
+    });
+
+    // Full-window Drag & Drop
+    let dragDepth = 0;
+    window.addEventListener("dragenter", (e) => {
+      e.preventDefault();
+      dragDepth++;
+      el.dropOverlay.classList.remove("hidden");
+    });
+    window.addEventListener("dragover", (e) => {
+      e.preventDefault();
+    });
+    window.addEventListener("dragleave", (e) => {
+      e.preventDefault();
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) el.dropOverlay.classList.add("hidden");
+    });
+    window.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dragDepth = 0;
+      el.dropOverlay.classList.add("hidden");
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) {
+        switchMode("Image");
+        loadImageFromBlob(file, `Släppt fil: ${file.name}`);
+      }
+    });
+
+    [el.cmbAlgo, el.chkInvert, el.chkThermalComp].forEach((c) => {
+      if (c) c.addEventListener("change", updateImagePreview);
+    });
+
+    el.btnRotLeft.addEventListener("click", () => {
+      state.imgRotation = (state.imgRotation + 270) % 360;
+      state.imgOffsetX = 0;
+      state.imgOffsetY = 0;
+      if (state.imgFit === "cover" && state.originalImage) {
+        state.imgZoom = getCoverZoomPercent(state.originalImage);
+      }
+      updateImagePreview();
+    });
+
+    el.btnRotRight.addEventListener("click", () => {
+      state.imgRotation = (state.imgRotation + 90) % 360;
+      state.imgOffsetX = 0;
+      state.imgOffsetY = 0;
+      if (state.imgFit === "cover" && state.originalImage) {
+        state.imgZoom = getCoverZoomPercent(state.originalImage);
+      }
+      updateImagePreview();
+    });
+
+    el.btnResetPan.addEventListener("click", () => {
+      state.imgOffsetX = 0;
+      state.imgOffsetY = 0;
+      updateImagePreview();
+    });
+
+    el.fitButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.fit;
+        state.imgFit = mode;
+        state.imgOffsetX = 0;
+        state.imgOffsetY = 0;
+        if (mode === "contain") {
+          state.imgZoom = 100;
+        } else if (mode === "cover") {
+          state.imgZoom = getCoverZoomPercent(state.originalImage);
+        }
+        updateImagePreview();
+      });
+    });
+
+    el.trkZoom.addEventListener("input", () => {
+      state.imgFit = "custom";
+      state.imgZoom = parseInt(el.trkZoom.value, 10) || 100;
+      el.valZoom.textContent = `${state.imgZoom}%`;
+      el.fitButtons.forEach((btn) => btn.classList.remove("active"));
+      reqImg();
+    });
+    [el.trkCell, el.trkContrast, el.trkBright].forEach((s) => {
+      s.addEventListener("input", () => {
+        el.valCell.textContent = el.trkCell.value;
+        el.valContrast.textContent = `${el.trkContrast.value}%`;
+        el.valBright.textContent = el.trkBright.value;
+        reqImg();
+      });
+    });
+
+    // Common footer
+    el.numDensity.addEventListener("change", saveConfigDebounced);
+    el.btnPrint.addEventListener("click", handlePrint);
+    el.btnFeed.addEventListener("click", handleFeed);
+    el.btnClear.addEventListener("click", handleClear);
+
+    // Snygg automatisk nedstängning av PowerShell-servern när fönstret stängs
+    window.addEventListener("pagehide", () => {
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon("/api/closing", "");
+      }
+    });
+  }
+
+  // =========================================================================
+  // INIT
+  // =========================================================================
+  async function init() {
+    wireEvents();
+    try {
+      const res = await fetch("/api/config");
+      if (res.ok) {
+        const cfg = await res.json();
+        applyConfigToUi(cfg);
+      }
+    } catch {
+      setStatus("Kunde inte läsa konfiguration från servern.", "error");
+    }
+    await loadPrintersAndProfiles(state.config.PrinterName);
+    syncLabelSizeDropdown();
+    updateRekondPreview();
+    checkPrinterStatus();
+    el.txtIndivid.focus();
+  }
+
+  init();
+})();

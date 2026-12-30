@@ -1,0 +1,8 @@
+# Personlig lokal konfiguration (hålls utanför GitHub)
+config.json
+
+# Temporära och OS-filer
+*.prn
+*.log
+.DS_Store
+Thumbs.db

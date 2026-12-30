@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>D450BT BLE-test (Fas 0)</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #18191d;
+      --card: #22242a;
+      --border: #3d424f;
+      --text: #f1f3f5;
+      --muted: #9ca3b0;
+      --accent: #0a84ff;
+      --green: #28a745;
+      --warn: #e9c46a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+    .wrap {
+      max-width: 560px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    h1 { margin: 0; font-size: 19px; }
+    .sub { color: var(--muted); font-size: 13px; }
+    button {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #2e323c;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-green { background: var(--green); border-color: var(--green); color: #fff; }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    input[type="number"] {
+      height: 40px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #323640;
+      color: var(--text);
+      padding: 0 10px;
+      font-size: 15px;
+    }
+    pre {
+      margin: 0;
+      padding: 10px;
+      background: #121317;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 320px;
+      overflow: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Phomemo D450BT – BLE-test (Fas 0)</h1>
+      <div class="sub">Verifierar Web Bluetooth (BLE GATT) och TSPL2-utskrift direkt från Android Chrome.</div>
+      <button id="btnConnect" class="btn-primary" type="button">1. Anslut D450BT (Bluetooth)</button>
+      <button id="btnFeed" type="button" disabled>2. Testa FORMFEED (TSPL2)</button>
+      <button id="btnBitmap" class="btn-green" type="button" disabled>3. Testa liten BITMAP (TSPL2)</button>
+      <div class="row">
+        <label>
+          Chunk-storlek (byte)
+          <input id="numChunk" type="number" min="20" max="512" value="180">
+        </label>
+        <label>
+          Paus mellan chunks (ms)
+          <input id="numDelay" type="number" min="0" max="200" value="15">
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <button id="btnCopy" type="button">Kopiera logg</button>
+        <button id="btnClearLog" type="button">Rensa logg</button>
+      </div>
+      <pre id="log"></pre>
+    </div>
+  </div>
+
+  <script>
+    const KNOWN_SERVICES = [
+      0xff00,
+      "0000ff00-0000-1000-8000-00805f9b34fb",
+      "0000ffe0-0000-1000-8000-00805f9b34fb",
+      "000018f0-0000-1000-8000-00805f9b34fb",
+      "49535343-fe7d-4ae5-8fa9-9fafd205e455",
+      "e7810a71-73ae-499d-8c15-faa9aef0c3f2"
+    ];
+
+    const logEl = document.getElementById("log");
+    const btnConnect = document.getElementById("btnConnect");
+    const btnFeed = document.getElementById("btnFeed");
+    const btnBitmap = document.getElementById("btnBitmap");
+    const numChunk = document.getElementById("numChunk");
+    const numDelay = document.getElementById("numDelay");
+
+    let bleDevice = null;
+    let writeChar = null;
+    let useWriteWithoutResponse = false;
+
+    function log(msg) {
+      const ts = new Date().toLocaleTimeString("sv-SE");
+      logEl.textContent += `[${ts}] ${msg}\n`;
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function sleep(ms) {
+      return new Promise((r) => setTimeout(r, ms));
+    }
+
+    function asciiBytes(str) {
+      const out = new Uint8Array(str.length);
+      for (let i = 0; i < str.length; i++) out[i] = str.charCodeAt(i) & 0xff;
+      return out;
+    }
+
+    async function sendRaw(bytes, label) {
+      if (!writeChar) throw new Error("Ingen skriv-karakteristik ansluten.");
+      const chunkSize = Math.max(20, Math.min(512, parseInt(numChunk.value, 10) || 180));
+      const delayMs = Math.max(0, Math.min(200, parseInt(numDelay.value, 10) || 15));
+
+      log(`Skickar ${label}: ${bytes.length} byte (chunk=${chunkSize}, delay=${delayMs} ms, noResp=${useWriteWithoutResponse})...`);
+      const t0 = performance.now();
+      let sent = 0;
+      while (sent < bytes.length) {
+        const end = Math.min(sent + chunkSize, bytes.length);
+        const slice = bytes.subarray(sent, end);
+        if (useWriteWithoutResponse && writeChar.writeValueWithoutResponse) {
+          await writeChar.writeValueWithoutResponse(slice);
+        } else {
+          await writeChar.writeValue(slice);
+        }
+        sent = end;
+        if (delayMs > 0 && sent < bytes.length) {
+          await sleep(delayMs);
+        }
+      }
+      const elapsed = Math.round(performance.now() - t0);
+      log(`KLART: ${bytes.length} byte skickade på ${elapsed} ms.`);
+    }
+
+    btnConnect.addEventListener("click", async () => {
+      if (!navigator.bluetooth) {
+        log("FEL: Web Bluetooth saknas i denna webbläsare. Använd Chrome på Android.");
+        return;
+      }
+      try {
+        log("Öppnar Bluetooth-väljare (välj D450 / D450BT)...");
+        bleDevice = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: KNOWN_SERVICES
+        });
+        log(`Vald enhet: "${bleDevice.name || "(namnlös)"}" (id: ${bleDevice.id})`);
+
+        bleDevice.addEventListener("gattserverdisconnected", () => {
+          log("BLE frånkopplad.");
+          writeChar = null;
+          btnFeed.disabled = true;
+          btnBitmap.disabled = true;
+        });
+
+        const server = await bleDevice.gatt.connect();
+        log("GATT ansluten! Söker tjänster...");
+
+        const services = await server.getPrimaryServices();
+        log(`Hittade ${services.length} primära tjänster:`);
+
+        let preferredWrite = null;
+        let fallbackWrite = null;
+
+        for (const svc of services) {
+          log(`  Service: ${svc.uuid}`);
+          const chars = await svc.getCharacteristics();
+          for (const ch of chars) {
+            const p = ch.properties;
+            const flags = [
+              p.read ? "R" : "",
+              p.write ? "W" : "",
+              p.writeWithoutResponse ? "WNR" : "",
+              p.notify ? "N" : "",
+              p.indicate ? "I" : ""
+            ].filter(Boolean).join(",");
+            log(`    Char: ${ch.uuid} [${flags}]`);
+
+            if (p.notify) {
+              try {
+                await ch.startNotifications();
+                ch.addEventListener("characteristicvaluechanged", (e) => {
+                  const dv = e.target.value;
+                  const hex = Array.from(new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength))
+                    .map((b) => b.toString(16).padStart(2, "0")).join(" ");
+                  log(`    <-- NOTIFY (${ch.uuid.slice(4, 8)}): ${hex}`);
+                });
+              } catch (err) {
+                log(`    (kunde inte prenumerera på ${ch.uuid}: ${err.message})`);
+              }
+            }
+
+            if (p.write || p.writeWithoutResponse) {
+              if (ch.uuid.startsWith("0000ff02")) {
+                preferredWrite = ch;
+              } else if (!fallbackWrite) {
+                fallbackWrite = ch;
+              }
+            }
+          }
+        }
+
+        writeChar = preferredWrite || fallbackWrite;
+        if (!writeChar) {
+          log("FEL: Hittade ingen skrivbar BLE-karakteristik!");
+          return;
+        }
+        useWriteWithoutResponse = Boolean(writeChar.properties.writeWithoutResponse);
+        log(`Vald skriv-karakteristik: ${writeChar.uuid} (noResp=${useWriteWithoutResponse})`);
+        btnFeed.disabled = false;
+        btnBitmap.disabled = false;
+      } catch (err) {
+        log(`FEL vid anslutning: ${err.message}`);
+      }
+    });
+
+    btnFeed.addEventListener("click", async () => {
+      try {
+        const cmd = "SIZE 104 mm,54 mm\r\nGAP 4 mm,0 mm\r\nFORMFEED\r\n";
+        await sendRaw(asciiBytes(cmd), "FORMFEED");
+      } catch (err) {
+        log(`FEL vid FORMFEED: ${err.message}`);
+      }
+    });
+
+    btnBitmap.addEventListener("click", async () => {
+      try {
+        const widthBytes = 104; // 832 px = full 104 mm radbredd
+        const height = 80;      // 10 mm hög testram
+        const bmp = new Uint8Array(widthBytes * height);
+        bmp.fill(0xff); // 1 = vit
+
+        // Rita enkel svart ram + diagonalt kryss (0 = svart)
+        for (let y = 0; y < height; y++) {
+          const rowOff = y * widthBytes;
+          for (let bx = 4; bx < widthBytes - 4; bx++) {
+            const isBorder = y < 4 || y >= height - 4 || bx === 4 || bx === widthBytes - 5;
+            if (isBorder) {
+              bmp[rowOff + bx] = 0x00;
+            } else if ((y >= 34 && y <= 45) && (bx % 4 === 0 || bx % 4 === 1)) {
+              bmp[rowOff + bx] = 0x00;
+            }
+          }
+        }
+
+        const header = asciiBytes(
+          "SIZE 104 mm,54 mm\r\n" +
+          "REFERENCE 0,0\r\n" +
+          "GAP 4 mm,0 mm\r\n" +
+          "OFFSET 0 mm\r\n" +
+          "DIRECTION 0,0\r\n" +
+          "DENSITY 6\r\n" +
+          "SPEED 5\r\n" +
+          "SET TEAR ON\r\n" +
+          "CLS\r\n" +
+          `BITMAP 0,40,${widthBytes},${height},1,`
+        );
+        const footer = asciiBytes("\r\nPRINT 1,1\r\n");
+
+        const packet = new Uint8Array(header.length + bmp.length + footer.length);
+        packet.set(header, 0);
+        packet.set(bmp, header.length);
+        packet.set(footer, header.length + bmp.length);
+
+        await sendRaw(packet, "Test-BITMAP (104x80)");
+      } catch (err) {
+        log(`FEL vid BITMAP: ${err.message}`);
+      }
+    });
+
+    document.getElementById("btnCopy").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(logEl.textContent);
+        log("Loggen kopierad till urklipp.");
+      } catch {
+        log("Kunde inte kopiera automatiskt – markera texten nedan manuellt.");
+      }
+    });
+
+    document.getElementById("btnClearLog").addEventListener("click", () => {
+      logEl.textContent = "";
+    });
+
+    log("Redo. Tryck på '1. Anslut D450BT (Bluetooth)' för att börja.");
+  </script>
+</body>
+</html>
