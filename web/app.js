@@ -1374,7 +1374,13 @@
 
       const img = document.createElement("img");
       img.className = "portrait-style-thumb";
-      img.src = st.thumb || "./thumbs/style_thumb_stippling.png";
+      let thumbSrc = st.thumb;
+      if (isCustom && (!thumbSrc || thumbSrc === "./thumbs/style_thumb_stippling.png")) {
+        thumbSrc = st.name && st.name.toLowerCase().includes("manga")
+          ? "./thumbs/style_thumb_manga.png"
+          : window.PocketPortrait.makeCustomThumbPlaceholder(st.name);
+      }
+      img.src = thumbSrc || window.PocketPortrait.makeCustomThumbPlaceholder(st.name);
       img.alt = st.name;
       card.appendChild(img);
 
@@ -1508,10 +1514,10 @@
     }
   }
 
-  function handleAddCustomPortraitStyle() {
-    const name = window.prompt("Namn på din egen AI-stil (t.ex. Manga, Kolteckning):");
+  async function handleAddCustomPortraitStyle() {
+    const name = window.prompt("Namn på din egen AI-stil (t.ex. Kolteckning, Pop Art):");
     if (!name || !name.trim()) return;
-    const prompt = window.prompt("Beskriv stilen för Gemini (gärna på engelska, t.ex. 'Bold Japanese manga ink portrait with crisp screen tones'):");
+    const prompt = window.prompt("Beskriv stilen för Nano Banana 2 (gärna på engelska, t.ex. 'Bold charcoal portrait sketch on white paper'):");
     if (!prompt || !prompt.trim()) return;
 
     const newStyle = {
@@ -1519,13 +1525,27 @@
       name: name.trim(),
       description: prompt.trim(),
       prompt: prompt.trim(),
-      thumb: "./thumbs/style_thumb_stippling.png"
+      thumb: window.PocketPortrait.makeCustomThumbPlaceholder(name.trim())
     };
     state.portraitCustomStyles.push(newStyle);
     window.PocketPortrait.saveCustomStyles(state.portraitCustomStyles);
     state.portraitStyleId = newStyle.id;
     renderPortraitStyleGrid();
     setStatus(`Sparade egen porträttstil "${newStyle.name}".`, "ok");
+
+    // Generera unik förhandsvisningsminiatyr i bakgrunden om API-nyckel finns
+    if (window.PocketPortrait.getApiKey()) {
+      el.lblPortraitStatus.textContent = `Genererar förhandsvisning för "${newStyle.name}"...`;
+      try {
+        const thumbUrl = await window.PocketPortrait.generateStyleThumbnail(newStyle);
+        newStyle.thumb = thumbUrl;
+        window.PocketPortrait.saveCustomStyles(state.portraitCustomStyles);
+        renderPortraitStyleGrid();
+        el.lblPortraitStatus.textContent = `✓ Förhandsvisning klar för "${newStyle.name}"!`;
+      } catch {
+        el.lblPortraitStatus.textContent = `Stilen "${newStyle.name}" är sparad (behåller standardikon).`;
+      }
+    }
   }
 
   // =========================================================================

@@ -42,6 +42,13 @@
       description: "Elegant prickad bläckteckning",
       prompt: "Convert this portrait into a stippled ink drawing. Shading and gradients must be composed entirely of fine black ink dots on a pure white background, resembling a stippled pen illustration.",
       thumb: "./thumbs/style_thumb_stippling.png"
+    },
+    {
+      id: "manga",
+      name: "Manga",
+      description: "Japansk manga-bläckteckning med rastertoner",
+      prompt: "Stylize this portrait as a crisp black-and-white Japanese manga ink illustration. Use bold expressive ink line art, dramatic hair highlights, and clean halftone screentone shading on a pure white background. Pure black and white, optimized for 1-bit thermal printing.",
+      thumb: "./thumbs/style_thumb_manga.png"
     }
   ];
 
@@ -346,6 +353,28 @@
     return mono;
   }
 
+  function makeCustomThumbPlaceholder(name) {
+    const initials = String(name || "AI").trim().slice(0, 2).toUpperCase();
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><rect width="240" height="240" fill="#ffffff"/><rect x="10" y="10" width="220" height="220" rx="16" fill="none" stroke="#111111" stroke-width="6" stroke-dasharray="10 8"/><text x="120" y="112" text-anchor="middle" font-family="Arial,sans-serif" font-size="68" font-weight="bold" fill="#111111">${initials.replace(/[<>&"']/g, "")}</text><text x="120" y="168" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" font-weight="bold" fill="#555555">EGEN STIL</text></svg>`;
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+
+  async function generateStyleThumbnail(style) {
+    const tplImg = await loadImageFromDataUrl("./thumbs/default_portrait_template.jpg");
+    const generated = await stylizeImage(tplImg, style, true);
+    const c = document.createElement("canvas");
+    c.width = 200;
+    c.height = 200;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, 200, 200);
+    const ratio = Math.max(200 / generated.naturalWidth, 200 / generated.naturalHeight);
+    const dw = Math.round(generated.naturalWidth * ratio);
+    const dh = Math.round(generated.naturalHeight * ratio);
+    ctx.drawImage(generated, Math.round((200 - dw) / 2), Math.round((200 - dh) / 2), dw, dh);
+    return c.toDataURL("image/jpeg", 0.75);
+  }
+
   window.PocketPortrait = {
     MODEL_ID,
     MODEL_LABEL,
@@ -355,6 +384,8 @@
     getModel,
     loadCustomStyles,
     saveCustomStyles,
+    makeCustomThumbPlaceholder,
+    generateStyleThumbnail,
     stylizeImage,
     renderPortraitToMono
   };
