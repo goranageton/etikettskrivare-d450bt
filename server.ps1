@@ -132,12 +132,6 @@ $script:DefaultConfig = [ordered]@{
     GapOffsetMm            = 0
     Density                = 6
     DefaultSender          = ""
-    RekondFont             = "Arial"
-    RekondFontSize         = 36
-    RekondBold             = $true
-    RekondAutoFit          = $true
-    RekondCodeType         = "QR-kod"
-    RekondAutoPrintOnEnter = $true
     AddressFont            = "Arial"
     AddressFontSize        = 42
     AddressBold            = $true
@@ -569,7 +563,7 @@ try {
                             elseif ($k -eq "Density") {
                                 $script:Config[$k] = [Math]::Max(1, [Math]::Min(15, [int]$val))
                             }
-                            elseif ($k -eq "RekondFontSize" -or $k -eq "AddressFontSize") {
+                            elseif ($k -eq "AddressFontSize") {
                                 $script:Config[$k] = [Math]::Max(18, [Math]::Min(72, [int]$val))
                             }
                             elseif ($k -eq "FreetextFontSize") {

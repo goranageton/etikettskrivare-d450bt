@@ -26,7 +26,7 @@
   ];
 
   const state = {
-    mode: "Rekond",
+    mode: "Address",
     config: {
       PrinterName: "D450 Printer",
       LabelPreset: "Standard (104 × 54 mm)",
@@ -36,12 +36,6 @@
       GapOffsetMm: 0,
       Density: 6,
       DefaultSender: "",
-      RekondFont: "Arial",
-      RekondFontSize: 36,
-      RekondBold: true,
-      RekondAutoFit: true,
-      RekondCodeType: "QR-kod",
-      RekondAutoPrintOnEnter: true,
       AddressFont: "Arial",
       AddressFontSize: 42,
       AddressBold: true,
@@ -106,24 +100,9 @@
     previewResLabels: Array.from(document.querySelectorAll(".preview-res")),
 
     tabButtons: Array.from(document.querySelectorAll(".tab-btn")),
-    panelRekond: $("panelRekond"),
     panelAddress: $("panelAddress"),
     panelFreetext: $("panelFreetext"),
     panelImage: $("panelImage"),
-
-    // Rekond
-    txtTitle: $("txtTitle"),
-    txtIndivid: $("txtIndivid"),
-    txtComment: $("txtComment"),
-    cmbRekondCode: $("cmbRekondCode"),
-    chkDate: $("chkDate"),
-    chkRekondEnter: $("chkRekondEnter"),
-    cmbRekondFont: $("cmbRekondFont"),
-    numRekondSize: $("numRekondSize"),
-    chkRekondBold: $("chkRekondBold"),
-    chkRekondAutoFit: $("chkRekondAutoFit"),
-    canvasRekond: $("canvasRekond"),
-    lblRekondHint: $("lblRekondHint"),
 
     // Address
     txtAddrName: $("txtAddrName"),
@@ -422,8 +401,7 @@
   }
 
   function updateActivePreview() {
-    if (state.mode === "Rekond") updateRekondPreview();
-    else if (state.mode === "Address") updateAddressPreview();
+    if (state.mode === "Address") updateAddressPreview();
     else if (state.mode === "Freetext") updateFreetextPreview();
     else if (state.mode === "Image") updateImagePreview();
   }
@@ -468,188 +446,6 @@
       }
     }
     return mono;
-  }
-
-  // =========================================================================
-  // REKOND RENDERING
-  // =========================================================================
-  function renderRekondToCanvas(canvas, showCodePlaceholder) {
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, LABEL_W, LABEL_H);
-
-    const fontName = el.cmbRekondFont.value || "Arial";
-    let baseSize = clamp(parseInt(el.numRekondSize.value, 10) || 36, 18, 72);
-    const isBold = el.chkRekondBold.checked;
-
-    const tTitle = el.txtTitle.value.replace(/[\r\n]+/g, " ").trim();
-    const tIndivid = el.txtIndivid.value.replace(/[\r\n]+/g, " ").trim();
-    const tComment = el.txtComment.value.replace(/[\r\n]+/g, " ").trim();
-    const dateStr = getTodayString();
-    const showDate = el.chkDate.checked;
-
-    const codeType = el.cmbRekondCode.value || "QR-kod";
-    const showQr = tIndivid !== "" && (codeType === "QR-kod" || codeType === "Både QR + Streckkod");
-    const showBar = tIndivid !== "" && (codeType === "Streckkod (Code 128)" || codeType === "Både QR + Streckkod");
-    const showAnyCode = showQr || showBar;
-
-    const pad = clamp(Math.round(Math.min(LABEL_W, LABEL_H) * 0.055), 8, 22);
-    const maxInnerW = Math.max(40, LABEL_W - pad * 2 - 4);
-    const codeReserveH = showAnyCode ? Math.min(145, Math.round(LABEL_H * 0.36)) : 0;
-
-    if (el.chkRekondAutoFit.checked) {
-      while (baseSize > 12) {
-        const tSize = baseSize;
-        const bSize = Math.max(10, Math.round(baseSize * 0.78));
-        const dSize = Math.max(10, Math.round(baseSize * 0.68));
-
-        ctx.font = buildFontSpec(fontName, tSize, isBold);
-        const titleW = tTitle ? ctx.measureText(tTitle).width : 0;
-
-        ctx.font = buildFontSpec(fontName, dSize, false);
-        const dateW = showDate ? ctx.measureText(dateStr).width + 14 : 0;
-        const headerFits = (titleW + dateW) <= maxInnerW;
-
-        ctx.font = buildFontSpec(fontName, bSize, isBold);
-        const individLine = tIndivid ? `Individnr: ${tIndivid}` : "";
-        const individFits = !individLine || ctx.measureText(individLine).width <= maxInnerW;
-
-        const headerH = Math.max(lineHeightFor(tSize), lineHeightFor(dSize));
-        const bodyStartY = pad + headerH + 14;
-        let bodyLinesCount = 0;
-        if (individLine) bodyLinesCount++;
-        if (tComment) {
-          bodyLinesCount += wrapTextByWidth(ctx, tComment, maxInnerW, 3).length;
-        }
-        const bodyBottomY = bodyStartY + bodyLinesCount * (lineHeightFor(bSize) + 5);
-        const maxAllowedY = LABEL_H - pad - codeReserveH;
-
-        if (headerFits && individFits && bodyBottomY <= maxAllowedY) {
-          break;
-        }
-        baseSize -= 2;
-      }
-    }
-
-    const titleSize = baseSize;
-    const bodySize = Math.max(10, Math.round(baseSize * 0.78));
-    const dateSize = Math.max(10, Math.round(baseSize * 0.68));
-
-    // Yttre ram
-    ctx.strokeStyle = "#000000";
-    ctx.lineWidth = Math.min(4, Math.max(2, Math.round(Math.min(LABEL_W, LABEL_H) * 0.01)));
-    ctx.strokeRect(2, 2, LABEL_W - 5, LABEL_H - 5);
-
-    ctx.fillStyle = "#000000";
-    ctx.textBaseline = "top";
-
-    const topPad = Math.max(8, Math.round(pad * 0.75));
-    const headerH = Math.max(lineHeightFor(titleSize), lineHeightFor(dateSize));
-    if (tTitle) {
-      ctx.font = buildFontSpec(fontName, titleSize, isBold);
-      ctx.fillText(tTitle, pad, topPad);
-    }
-
-    if (showDate) {
-      ctx.font = buildFontSpec(fontName, dateSize, false);
-      const dateW = ctx.measureText(dateStr).width;
-      const dateY = topPad + Math.max(0, (headerH - lineHeightFor(dateSize)) / 2);
-      ctx.fillText(dateStr, LABEL_W - pad - dateW, dateY);
-    }
-
-    // Avdelningslinje under rubriken
-    const barY = Math.round(topPad + headerH + 6);
-    ctx.fillRect(pad, barY, Math.max(20, LABEL_W - pad * 2), 3);
-
-    let y = barY + 12;
-    const lineStep = lineHeightFor(bodySize) + 5;
-    ctx.font = buildFontSpec(fontName, bodySize, isBold);
-
-    if (tIndivid) {
-      ctx.fillText(`Individnr: ${tIndivid}`, pad, y);
-      y += lineStep;
-    }
-
-    if (tComment) {
-      const commentLines = wrapTextByWidth(ctx, tComment, maxInnerW, 3);
-      for (const cLine of commentLines) {
-        ctx.fillText(cLine, pad, y);
-        y += lineStep;
-      }
-    }
-
-    const minCodeY = Math.round(LABEL_H * 0.48);
-    const maxCodeY = Math.max(minCodeY, LABEL_H - Math.min(158, Math.round(LABEL_H * 0.39)));
-    const codeLocalY = Math.round(Math.min(maxCodeY, Math.max(y + 8, minCodeY)));
-
-    if (showAnyCode && showCodePlaceholder) {
-      const availH = Math.round(Math.min(160, LABEL_H - pad - codeLocalY));
-      if (availH >= 44) {
-        if (showQr) {
-          const qrSize = Math.min(availH, Math.round(LABEL_W * 0.35));
-          ctx.strokeStyle = "#000000";
-          ctx.lineWidth = 3;
-          ctx.strokeRect(pad, codeLocalY, qrSize, qrSize);
-
-          const sq = Math.max(10, Math.round(qrSize * 0.22));
-          ctx.fillStyle = "#000000";
-          ctx.fillRect(pad + 6, codeLocalY + 6, sq, sq);
-          ctx.fillRect(pad + qrSize - sq - 6, codeLocalY + 6, sq, sq);
-          ctx.fillRect(pad + 6, codeLocalY + qrSize - sq - 6, sq, sq);
-
-          ctx.font = buildFontSpec(fontName, Math.max(12, Math.round(qrSize * 0.22)), isBold);
-          ctx.fillText("QR", pad + qrSize / 2 - 14, codeLocalY + qrSize / 2 - 10);
-
-          if (!showBar && LABEL_W - (pad + qrSize + 24) > 220) {
-            ctx.fillStyle = "#666666";
-            ctx.font = '16px Consolas, monospace';
-            ctx.fillText("(QR-kod genereras av skrivaren)", pad + qrSize + 16, codeLocalY + qrSize / 2 - 10);
-          }
-        }
-
-        if (showBar) {
-          const qrSpan = showQr ? Math.min(availH, Math.round(LABEL_W * 0.35)) + 24 : 0;
-          const barStartX = pad + qrSpan;
-          const barMaxW = Math.max(80, LABEL_W - barStartX - pad);
-          const barDrawW = Math.round(Math.min(barMaxW, Math.max(140, tIndivid.length * 24 + 60)));
-          const barsH = Math.max(28, availH - 26);
-
-          const pattern = [4, 2, 2, 4, 2, 6, 2, 2, 4, 2, 2, 2, 6, 2, 4, 2, 2, 4, 2, 2, 6, 4, 2, 2, 4, 2];
-          let bx = barStartX;
-          let pIdx = 0;
-          ctx.fillStyle = "#000000";
-          while (bx < barStartX + barDrawW - 6) {
-            const wBar = pattern[pIdx % pattern.length];
-            if ((pIdx % 2) === 0) {
-              ctx.fillRect(bx, codeLocalY + 4, wBar, barsH);
-            }
-            bx += wBar;
-            pIdx++;
-          }
-
-          ctx.font = '16px Consolas, monospace';
-          const txtW = ctx.measureText(tIndivid).width;
-          const txtX = barStartX + Math.max(0, (barDrawW - txtW) / 2);
-          ctx.fillText(tIndivid, txtX, codeLocalY + barsH + 6);
-        }
-      }
-    }
-
-    return { effectiveFontSize: baseSize, codeLocalY, pad };
-  }
-
-  function updateRekondPreview() {
-    const requested = clamp(parseInt(el.numRekondSize.value, 10) || 36, 18, 72);
-    const src = getSourceCanvas("Rekond");
-    const { effectiveFontSize } = renderRekondToCanvas(src, true);
-    presentPreview(src, el.canvasRekond);
-    if (el.chkRekondAutoFit.checked && effectiveFontSize < requested) {
-      el.lblRekondHint.textContent = `Auto-fit anpassade textstorleken till ${effectiveFontSize} px.`;
-      el.lblRekondHint.className = "preview-hint hint-active";
-    } else {
-      el.lblRekondHint.textContent = "Auto-fit förhindrar att text klipps eller krockar.";
-      el.lblRekondHint.className = "preview-hint";
-    }
   }
 
   // =========================================================================
@@ -1158,15 +954,8 @@
 
   function applyConfigToUi(cfg) {
     state.config = { ...state.config, ...cfg };
-    el.numDensity.value = clamp(parseInt(state.config.Density, 10) || 9, 1, 15);
+    el.numDensity.value = clamp(parseInt(state.config.Density, 10) || 6, 1, 15);
     el.txtSender.value = state.config.DefaultSender || "";
-
-    el.cmbRekondFont.value = state.config.RekondFont || "Arial";
-    el.numRekondSize.value = clamp(parseInt(state.config.RekondFontSize, 10) || 36, 18, 72);
-    el.chkRekondBold.checked = Boolean(state.config.RekondBold);
-    el.chkRekondAutoFit.checked = Boolean(state.config.RekondAutoFit);
-    el.cmbRekondCode.value = state.config.RekondCodeType || "QR-kod";
-    el.chkRekondEnter.checked = Boolean(state.config.RekondAutoPrintOnEnter);
 
     el.cmbAddrFont.value = state.config.AddressFont || "Arial";
     el.numAddrSize.value = clamp(parseInt(state.config.AddressFontSize, 10) || 42, 18, 72);
@@ -1203,14 +992,8 @@
       LabelHeightMm: clamp(Math.round(parseFloat(el.numLabelHeight.value) * 10) / 10 || 54, 10, 381),
       GapMm: clamp(Math.round(parseFloat(el.numLabelGap.value) * 10) / 10, 0, 20),
       GapOffsetMm: state.config.GapOffsetMm || 0,
-      Density: clamp(parseInt(el.numDensity.value, 10) || 9, 1, 15),
+      Density: clamp(parseInt(el.numDensity.value, 10) || 6, 1, 15),
       DefaultSender: el.txtSender.value.trim(),
-      RekondFont: el.cmbRekondFont.value,
-      RekondFontSize: clamp(parseInt(el.numRekondSize.value, 10) || 36, 18, 72),
-      RekondBold: el.chkRekondBold.checked,
-      RekondAutoFit: el.chkRekondAutoFit.checked,
-      RekondCodeType: el.cmbRekondCode.value,
-      RekondAutoPrintOnEnter: el.chkRekondEnter.checked,
       AddressFont: el.cmbAddrFont.value,
       AddressFontSize: clamp(parseInt(el.numAddrSize.value, 10) || 42, 18, 72),
       AddressBold: el.chkAddrBold.checked,
@@ -1357,15 +1140,11 @@
       btn.setAttribute("aria-selected", active ? "true" : "false");
     });
 
-    el.panelRekond.classList.toggle("active", mode === "Rekond");
     el.panelAddress.classList.toggle("active", mode === "Address");
     el.panelFreetext.classList.toggle("active", mode === "Freetext");
     el.panelImage.classList.toggle("active", mode === "Image");
 
-    if (mode === "Rekond") {
-      updateRekondPreview();
-      el.txtIndivid.focus();
-    } else if (mode === "Address") {
+    if (mode === "Address") {
       updateAddressPreview();
       el.txtAddrName.focus();
     } else if (mode === "Freetext") {
@@ -1390,47 +1169,7 @@
       let speed = 3;
       let extraCommands = "";
 
-      if (state.mode === "Rekond") {
-        const hasContent =
-          el.txtTitle.value.trim() !== "" ||
-          el.txtIndivid.value.trim() !== "" ||
-          el.txtComment.value.trim() !== "";
-        if (!hasContent) {
-          throw new Error("Fyll i minst ett fält innan du skriver ut Rekond-etiketten.");
-        }
-
-        const off = document.createElement("canvas");
-        off.width = LABEL_W;
-        off.height = LABEL_H;
-        const { codeLocalY, pad } = renderRekondToCanvas(off, false);
-        monoBytes = packBlackWhite(off);
-
-        const extraLines = [];
-        const tIndivid = escapeTspl(el.txtIndivid.value);
-        const codeType = el.cmbRekondCode.value || "QR-kod";
-
-        if (tIndivid) {
-          const codePrinterX = OFFSET_X + pad;
-          const codePrinterY = OFFSET_Y + codeLocalY;
-          const availH = Math.max(40, LABEL_H - pad - codeLocalY);
-          const wantQr = codeType === "QR-kod" || codeType === "Både QR + Streckkod";
-          const wantBar = codeType === "Streckkod (Code 128)" || codeType === "Både QR + Streckkod";
-
-          if (wantQr) {
-            const qrCell = clamp(Math.floor(availH / 24), 3, 6);
-            extraLines.push(`QRCODE ${codePrinterX},${codePrinterY},L,${qrCell},A,0,"${tIndivid}"`);
-          }
-          if (wantBar) {
-            const qrOffset = wantQr ? Math.min(availH, Math.round(LABEL_W * 0.35)) + 24 : 0;
-            const barPrinterX = codePrinterX + qrOffset;
-            const barHeight = Math.round(clamp(availH - 26, 36, 95));
-            const narrow = (!wantQr && tIndivid.length <= 12 && LABEL_W >= 500) ? 3 : 2;
-            extraLines.push(`BARCODE ${barPrinterX},${codePrinterY},"128",${barHeight},1,0,${narrow},${narrow},"${tIndivid}"`);
-          }
-        }
-        extraCommands = extraLines.join("\r\n");
-        speed = 3;
-      } else if (state.mode === "Address") {
+      if (state.mode === "Address") {
         const hasRecipient =
           el.txtAddrName.value.trim() !== "" ||
           el.txtAddrCo.value.trim() !== "" ||
@@ -1490,11 +1229,6 @@
 
       setStatus(`Utskrift klar! (${data.time})`, "ok");
       renderConnectionStatus(await window.PrintTransport.getStatus());
-
-      if (state.mode === "Rekond") {
-        el.txtIndivid.select();
-        el.txtIndivid.focus();
-      }
     } catch (err) {
       setStatus(`Fel: ${err.message}`, "error");
     } finally {
@@ -1522,12 +1256,7 @@
 
   function handleClear() {
     el.numCopies.value = "1";
-    if (state.mode === "Rekond") {
-      el.txtIndivid.value = "";
-      el.txtComment.value = "";
-      updateRekondPreview();
-      el.txtIndivid.focus();
-    } else if (state.mode === "Address") {
+    if (state.mode === "Address") {
       el.txtAddrName.value = "";
       el.txtAddrCo.value = "";
       el.txtAddrStreet.value = "";
@@ -1654,7 +1383,6 @@
   // EVENT WIRING
   // =========================================================================
   function wireEvents() {
-    const reqRekond = debounce(updateRekondPreview, 40);
     const reqAddr = debounce(updateAddressPreview, 45);
     const reqFreetext = debounce(updateFreetextPreview, 40);
     const reqImg = debounce(updateImagePreview, 25);
@@ -1725,7 +1453,6 @@
 
     // Klick-förstoring på förhandsvisningarna
     let suppressNextImgZoom = false;
-    el.canvasRekond.parentElement.addEventListener("click", () => openZoomModal("Rekond", "Rekond-etikett"));
     el.canvasAddress.parentElement.addEventListener("click", () => openZoomModal("Address", "Adressetikett"));
     el.canvasFreetext.parentElement.addEventListener("click", () => openZoomModal("Freetext", "Fritext"));
     el.imgPreviewFrame.addEventListener("click", () => {
@@ -1806,30 +1533,8 @@
     });
 
     window.addEventListener("resize", debounce(() => {
-      if (state.mode === "Rekond") updateRekondPreview();
-      else if (state.mode === "Address") updateAddressPreview();
-      else if (state.mode === "Freetext") updateFreetextPreview();
-      else if (state.mode === "Image") updateImagePreview();
+      updateActivePreview();
     }, 100));
-
-    // Rekond inputs
-    [el.txtTitle, el.txtIndivid, el.txtComment].forEach((inp) => {
-      inp.addEventListener("input", reqRekond);
-      inp.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" && el.chkRekondEnter.checked) {
-          e.preventDefault();
-          handlePrint();
-        }
-      });
-    });
-
-    [el.chkDate, el.cmbRekondCode, el.cmbRekondFont, el.numRekondSize, el.chkRekondBold, el.chkRekondAutoFit].forEach((c) => {
-      c.addEventListener("change", () => {
-        updateRekondPreview();
-        saveConfigDebounced();
-      });
-    });
-    el.chkRekondEnter.addEventListener("change", saveConfigDebounced);
 
     // Address inputs (Enter hoppar till nästa fält)
     const addrInputs = [el.txtAddrName, el.txtAddrCo, el.txtAddrStreet, el.txtAddrCity, el.txtSender];
@@ -2080,11 +1785,11 @@
     }
     await loadPrintersAndProfiles(state.config.PrinterName);
     syncLabelSizeDropdown();
-    updateRekondPreview();
+    updateAddressPreview();
     checkPrinterStatus();
     await loadSharedImageIfPresent();
     if (!isBle) {
-      el.txtIndivid.focus();
+      el.txtAddrName.focus();
     }
   }
 

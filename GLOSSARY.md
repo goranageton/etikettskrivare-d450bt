@@ -21,12 +21,8 @@ Den utskriftsbara pixelarean på etiketten vid 203 DPI (8 punkter per millimeter
 _Avoid_: Canvas, duk, bildruta
 
 **Utskriftsläge**:
-En av applikationens fyra etikettvyer: **Rekond**, **Adress**, **Fritext** eller **Bild**.
+En av applikationens tre etikettvyer: **Adress**, **Fritext** eller **Bild**.
 _Avoid_: Flik, modul, vy
-
-**Rekond-etikett**:
-En märkningsetikett med rubrik, datum, individ- eller serienummer, valfri kommentar samt maskinläsbar QR-kod och/eller Code 128-streckkod.
-_Avoid_: Serienummeretikett, lagermärkning
 
 **Adressetikett**:
 En frakt- eller mottagaretikett med valfri avsändarrad och upp till fyra mottagarrader.

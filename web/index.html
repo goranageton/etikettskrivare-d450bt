@@ -94,99 +94,15 @@
 
     <!-- MODE TABS -->
     <nav class="mode-tabs" role="tablist">
-      <button class="tab-btn active" data-mode="Rekond" role="tab" aria-selected="true" type="button">Rekond-etikett</button>
-      <button class="tab-btn" data-mode="Address" role="tab" aria-selected="false" type="button">Adressetikett</button>
+      <button class="tab-btn active" data-mode="Address" role="tab" aria-selected="true" type="button">Adressetikett</button>
       <button class="tab-btn" data-mode="Freetext" role="tab" aria-selected="false" type="button">Fritext</button>
       <button class="tab-btn" data-mode="Image" role="tab" aria-selected="false" type="button">Bild</button>
     </nav>
 
     <!-- MAIN PANELS -->
     <main class="main-card">
-      <!-- PANEL 1: REKOND -->
-      <section id="panelRekond" class="mode-panel active">
-        <div class="panel-grid">
-          <div class="col-left">
-            <div class="field">
-              <label for="txtTitle">Rubrik</label>
-              <input id="txtTitle" type="text" value="REKOND KLAR" autocomplete="off">
-            </div>
-
-            <div class="field">
-              <label for="txtIndivid">Individnummer / Serienummer <span class="label-hint">(blir QR/streckkod)</span></label>
-              <input id="txtIndivid" type="text" placeholder="Skanna eller skriv individnummer..." autocomplete="off">
-            </div>
-
-            <div class="field">
-              <label for="txtComment">Kommentar / Artikelnamn <span class="label-hint">(valfritt)</span></label>
-              <input id="txtComment" type="text" placeholder="T.ex. Rullstol, batteri bytt..." autocomplete="off">
-            </div>
-
-            <div class="field">
-              <label for="cmbRekondCode">Kodtyp</label>
-              <select id="cmbRekondCode">
-                <option value="QR-kod">QR-kod</option>
-                <option value="Streckkod (Code 128)">Streckkod (Code 128)</option>
-                <option value="Både QR + Streckkod">Både QR + Streckkod</option>
-                <option value="Ingen">Ingen</option>
-              </select>
-            </div>
-
-            <div class="checkbox-group">
-              <label class="checkbox-row">
-                <input id="chkDate" type="checkbox" checked>
-                <span>Inkludera dagens datum</span>
-              </label>
-              <label class="checkbox-row">
-                <input id="chkRekondEnter" type="checkbox" checked>
-                <span>Auto-skriv ut vid Enter (skannerläge)</span>
-              </label>
-            </div>
-          </div>
-
-          <div class="col-right">
-            <div class="font-toolbar">
-              <div class="field grow">
-                <label for="cmbRekondFont">Typsnitt</label>
-                <select id="cmbRekondFont">
-                  <option value="Arial">Arial</option>
-                  <option value="Segoe UI">Segoe UI</option>
-                  <option value="Calibri">Calibri</option>
-                  <option value="Tahoma">Tahoma</option>
-                  <option value="Consolas">Consolas</option>
-                  <option value="Times New Roman">Times New Roman</option>
-                </select>
-              </div>
-              <div class="field size-field">
-                <label for="numRekondSize">Storlek</label>
-                <input id="numRekondSize" type="number" min="18" max="72" value="36">
-              </div>
-              <label class="checkbox-row bold-toggle">
-                <input id="chkRekondBold" type="checkbox" checked>
-                <span>Fet</span>
-              </label>
-            </div>
-
-            <label class="checkbox-row autofit-row">
-              <input id="chkRekondAutoFit" type="checkbox" checked>
-              <span>Anpassa textstorlek automatiskt (Auto-fit)</span>
-            </label>
-
-            <div class="preview-block">
-              <div class="preview-header">
-                <span class="preview-size-label">Förhandsvisning (104 × 54 mm)</span>
-                <span class="preview-res">800 × 400 px</span>
-              </div>
-              <div class="preview-frame">
-                <canvas id="canvasRekond" width="800" height="400"></canvas>
-              </div>
-              <div id="lblRekondHint" class="preview-hint">Auto-fit förhindrar att text klipps eller krockar.</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- PANEL 2: ADRESS -->
-      <section id="panelAddress" class="mode-panel">
+      <!-- PANEL 1: ADRESS -->
+      <section id="panelAddress" class="mode-panel active">
         <div class="panel-grid">
           <div class="col-left">
             <div class="field">
