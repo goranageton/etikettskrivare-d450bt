@@ -219,7 +219,7 @@ html, body {
 /* MODE TABS */
 .mode-tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 8px;
   background: var(--bg-surface);
   padding: 5px;
@@ -778,6 +778,143 @@ input[type="range"] {
   gap: 8px;
 }
 
+/* POCKET PORTRAIT */
+.portrait-api-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+}
+
+.portrait-api-bar a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.portrait-api-bar a:hover {
+  text-decoration: underline;
+}
+
+.api-key-row {
+  display: flex;
+  gap: 6px;
+}
+
+.api-key-row input {
+  flex: 1;
+  min-width: 160px;
+}
+
+.portrait-model-field {
+  min-width: 220px;
+}
+
+.portrait-styles-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.portrait-style-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+}
+
+.portrait-style-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.portrait-style-card:hover {
+  border-color: var(--border-strong);
+}
+
+.portrait-style-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.28);
+}
+
+.portrait-style-thumb {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 5px;
+  background: #ffffff;
+  display: block;
+}
+
+.portrait-style-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.portrait-style-del {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(24, 25, 29, 0.85);
+  color: #ffffff;
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.portrait-gen-btn {
+  width: 100%;
+  margin-top: 2px;
+}
+
+.portrait-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.portrait-fit-btn {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.portrait-fit-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+}
+
 /* BOTTOM BAR */
 .bottom-bar {
   background: var(--bg-surface);
@@ -1062,7 +1199,7 @@ input[type="range"] {
     width: 100%;
   }
   .mode-tabs {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
     gap: 6px;
   }
   .tpl-gallery {

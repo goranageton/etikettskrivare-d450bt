@@ -98,6 +98,7 @@
       <button class="tab-btn" data-mode="Freetext" role="tab" aria-selected="false" type="button">Fritext</button>
       <button class="tab-btn" data-mode="Image" role="tab" aria-selected="false" type="button">Bild</button>
       <button class="tab-btn" data-mode="Templates" role="tab" aria-selected="false" type="button">Mallar</button>
+      <button class="tab-btn" data-mode="Portrait" role="tab" aria-selected="false" type="button">Porträtt</button>
     </nav>
 
     <!-- MAIN PANELS -->
@@ -385,6 +386,81 @@
           </div>
         </div>
       </section>
+
+      <!-- PANEL 5: PORTRÄTT (POCKET PORTRAIT AI) -->
+      <section id="panelPortrait" class="mode-panel">
+        <div class="portrait-api-bar">
+          <div class="field grow">
+            <label for="txtGeminiKey">Gemini API-nyckel <span class="label-hint">(sparas endast lokalt på din enhet · <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">hämta nyckel</a>)</span></label>
+            <div class="api-key-row">
+              <input id="txtGeminiKey" type="password" placeholder="Klistra in din AIza...-nyckel..." autocomplete="off">
+              <button id="btnToggleKey" class="btn btn-sm btn-secondary" type="button" title="Visa/dölj nyckel">👁</button>
+            </div>
+          </div>
+          <div class="field portrait-model-field">
+            <label for="cmbGeminiModel">Gemini-modell</label>
+            <select id="cmbGeminiModel"></select>
+          </div>
+        </div>
+
+        <div class="panel-grid">
+          <div class="col-left">
+            <div class="img-actions">
+              <button id="btnPortraitCamera" class="btn btn-primary" type="button">📷 Ta porträtt</button>
+              <button id="btnPortraitFile" class="btn btn-secondary" type="button">Välj foto / Galleri</button>
+              <input id="filePortraitCamera" type="file" accept="image/*" capture="user" class="hidden">
+              <input id="filePortraitFile" type="file" accept="image/*" class="hidden">
+            </div>
+
+            <div class="portrait-styles-head">
+              <label>Välj konststil (Pocket Portrait)</label>
+              <button id="btnAddPortraitStyle" class="btn btn-sm btn-secondary" type="button">+ Egen stil</button>
+            </div>
+            <div id="portraitStyleGrid" class="portrait-style-grid" aria-label="Porträttstilar"></div>
+
+            <button id="btnStylizePortrait" class="btn btn-primary portrait-gen-btn" type="button">✨ Skapa AI-porträtt</button>
+            <div id="lblPortraitStatus" class="preview-hint">1. Välj/ta ett foto · 2. Välj stil · 3. Tryck Skapa AI-porträtt.</div>
+          </div>
+
+          <div class="col-right">
+            <div class="preview-block">
+              <div class="preview-header">
+                <span class="preview-size-label">Förhandsvisning (104 × 54 mm)</span>
+                <span class="preview-res">800 × 400 px</span>
+              </div>
+              <div class="preview-frame" id="portraitPreviewFrame">
+                <canvas id="canvasPortrait" width="800" height="400"></canvas>
+                <div id="portraitPlaceholder" class="img-placeholder">
+                  <span>Välj ett foto och tryck "Skapa AI-porträtt"</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="portrait-controls-row">
+              <div class="align-group" role="group" aria-label="Anpassning">
+                <button class="portrait-fit-btn active" data-pfit="contain" type="button">Anpassa</button>
+                <button class="portrait-fit-btn" data-pfit="cover" type="button">Fyll (beskär)</button>
+              </div>
+              <div class="rot-controls">
+                <button id="btnPortraitRotL" class="btn btn-sm btn-secondary" type="button" title="Rotera 90° moturs">↺ -90°</button>
+                <span id="valPortraitRot" class="rot-badge">0°</span>
+                <button id="btnPortraitRotR" class="btn btn-sm btn-secondary" type="button" title="Rotera 90° medurs">↻ +90°</button>
+              </div>
+            </div>
+
+            <div class="checkbox-group">
+              <label class="checkbox-row">
+                <input id="chkPortraitStretch" type="checkbox" checked>
+                <span>Contrast Stretch (5–95 %, Pocket Portrait-standard)</span>
+              </label>
+              <label class="checkbox-row">
+                <input id="chkPortraitThermal" type="checkbox" checked>
+                <span>Kompensera termisk mörkning (D450BT)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- COMMON BOTTOM CONTROLS -->
@@ -457,6 +533,7 @@
   <script src="./qrcode.js"></script>
   <script src="./artwork.js"></script>
   <script src="./templates.js"></script>
+  <script src="./portrait.js"></script>
   <script src="./tspl.js"></script>
   <script src="./transport.js"></script>
   <script src="./app.js"></script>

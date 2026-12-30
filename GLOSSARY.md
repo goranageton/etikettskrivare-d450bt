@@ -21,8 +21,12 @@ Den utskriftsbara pixelarean på etiketten vid 203 DPI (8 punkter per millimeter
 _Avoid_: Canvas, duk, bildruta
 
 **Utskriftsläge**:
-En av applikationens fyra etikettvyer: **Adress**, **Fritext**, **Bild** eller **Mallar**.
+En av applikationens fem etikettvyer: **Adress**, **Fritext**, **Bild**, **Mallar** eller **Porträtt**.
 _Avoid_: Flik, modul, vy
+
+**AI-porträtt**:
+Ett foto som stiliseras till svartvit högkontrastgrafik via Google Gemini API (Pocket Portrait-flödet) och förbereds med kontraststräckning och rastrering för termisk etikettutskrift.
+_Avoid_: Filterbild, fotoredigerare
 
 **Etikettmall**:
 En fördesignad, vektorbaserad etikettlayout med ifyllbara fält, ikoner, ramar och eventuellt inbäddad QR-kod som kan stjärnmarkeras eller sparas som egen mall.

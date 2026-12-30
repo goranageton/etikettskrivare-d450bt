@@ -1,4 +1,4 @@
-const CACHE_NAME = "d450bt-pwa-v5";
+const CACHE_NAME = "d450bt-pwa-v6";
 const SHARE_CACHE = "d450bt-share-v1";
 const ASSETS = [
   "./",
@@ -8,11 +8,17 @@ const ASSETS = [
   "./qrcode.js",
   "./artwork.js",
   "./templates.js",
+  "./portrait.js",
   "./tspl.js",
   "./transport.js",
   "./app.js",
   "./manifest.json",
-  "./icon.svg"
+  "./icon.svg",
+  "./thumbs/style_thumb_comic.png",
+  "./thumbs/style_thumb_engraving.png",
+  "./thumbs/style_thumb_pixel.png",
+  "./thumbs/style_thumb_stencil.png",
+  "./thumbs/style_thumb_stippling.png"
 ];
 
 self.addEventListener("install", (event) => {

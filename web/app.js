@@ -69,7 +69,15 @@
     tplActiveId: "xmas-santa",
     tplValuesById: {},
     tplFavorites: [],
-    tplSaved: []
+    tplSaved: [],
+    portraitSourceImg: null,
+    portraitStylizedImg: null,
+    portraitMonoBytes: null,
+    portraitStyleId: "retro-comic",
+    portraitCustomStyles: [],
+    portraitRotation: 0,
+    portraitFit: "contain",
+    portraitBusy: false
   };
 
   function getSourceCanvas(key) {
@@ -110,6 +118,7 @@
     panelFreetext: $("panelFreetext"),
     panelImage: $("panelImage"),
     panelTemplates: $("panelTemplates"),
+    panelPortrait: $("panelPortrait"),
 
     // Address
     txtAddrName: $("txtAddrName"),
@@ -173,6 +182,28 @@
     btnTplSaveMine: $("btnTplSaveMine"),
     tplFields: $("tplFields"),
     canvasTemplate: $("canvasTemplate"),
+
+    // Portrait (Pocket Portrait)
+    txtGeminiKey: $("txtGeminiKey"),
+    btnToggleKey: $("btnToggleKey"),
+    cmbGeminiModel: $("cmbGeminiModel"),
+    btnPortraitCamera: $("btnPortraitCamera"),
+    btnPortraitFile: $("btnPortraitFile"),
+    filePortraitCamera: $("filePortraitCamera"),
+    filePortraitFile: $("filePortraitFile"),
+    btnAddPortraitStyle: $("btnAddPortraitStyle"),
+    portraitStyleGrid: $("portraitStyleGrid"),
+    btnStylizePortrait: $("btnStylizePortrait"),
+    lblPortraitStatus: $("lblPortraitStatus"),
+    portraitPreviewFrame: $("portraitPreviewFrame"),
+    canvasPortrait: $("canvasPortrait"),
+    portraitPlaceholder: $("portraitPlaceholder"),
+    portraitFitButtons: Array.from(document.querySelectorAll(".portrait-fit-btn")),
+    btnPortraitRotL: $("btnPortraitRotL"),
+    btnPortraitRotR: $("btnPortraitRotR"),
+    valPortraitRot: $("valPortraitRot"),
+    chkPortraitStretch: $("chkPortraitStretch"),
+    chkPortraitThermal: $("chkPortraitThermal"),
 
     // Bottom bar
     numCopies: $("numCopies"),
@@ -422,6 +453,7 @@
     else if (state.mode === "Freetext") updateFreetextPreview();
     else if (state.mode === "Image") updateImagePreview();
     else if (state.mode === "Templates") updateTemplatePreview();
+    else if (state.mode === "Portrait") updatePortraitPreview();
   }
 
   function openZoomModal(modeKey, titleText) {
@@ -1313,6 +1345,209 @@
   }
 
   // =========================================================================
+  // POCKET PORTRAIT (GEMINI AI)
+  // =========================================================================
+  function initPortraitUi() {
+    const pp = window.PocketPortrait;
+    if (!pp || !el.cmbGeminiModel) return;
+
+    state.portraitCustomStyles = pp.loadCustomStyles();
+    el.txtGeminiKey.value = pp.getApiKey();
+
+    el.cmbGeminiModel.innerHTML = "";
+    const savedModel = pp.getModel();
+    let found = false;
+    for (const m of pp.MODELS) {
+      const o = document.createElement("option");
+      o.value = m.id;
+      o.textContent = m.label;
+      if (m.id === savedModel) found = true;
+      el.cmbGeminiModel.appendChild(o);
+    }
+    if (!found && savedModel) {
+      const o = document.createElement("option");
+      o.value = savedModel;
+      o.textContent = savedModel;
+      el.cmbGeminiModel.appendChild(o);
+    }
+    el.cmbGeminiModel.value = savedModel;
+    renderPortraitStyleGrid();
+  }
+
+  function getAllPortraitStyles() {
+    const pp = window.PocketPortrait;
+    if (!pp) return [];
+    return [...pp.BUILTIN_STYLES, ...state.portraitCustomStyles];
+  }
+
+  function renderPortraitStyleGrid() {
+    if (!el.portraitStyleGrid) return;
+    const styles = getAllPortraitStyles();
+    el.portraitStyleGrid.innerHTML = "";
+
+    for (const st of styles) {
+      const isCustom = state.portraitCustomStyles.some((c) => c.id === st.id);
+      const card = document.createElement("div");
+      card.className = "portrait-style-card" + (state.portraitStyleId === st.id ? " active" : "");
+      card.title = st.description || st.prompt;
+
+      const img = document.createElement("img");
+      img.className = "portrait-style-thumb";
+      img.src = st.thumb || "./thumbs/style_thumb_stippling.png";
+      img.alt = st.name;
+      card.appendChild(img);
+
+      const name = document.createElement("div");
+      name.className = "portrait-style-name";
+      name.textContent = st.name;
+      card.appendChild(name);
+
+      if (isCustom) {
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "portrait-style-del";
+        del.title = "Ta bort egen stil";
+        del.textContent = "✕";
+        del.addEventListener("click", (e) => {
+          e.stopPropagation();
+          state.portraitCustomStyles = state.portraitCustomStyles.filter((c) => c.id !== st.id);
+          window.PocketPortrait.saveCustomStyles(state.portraitCustomStyles);
+          if (state.portraitStyleId === st.id) state.portraitStyleId = "retro-comic";
+          renderPortraitStyleGrid();
+        });
+        card.appendChild(del);
+      }
+
+      card.addEventListener("click", () => {
+        state.portraitStyleId = st.id;
+        renderPortraitStyleGrid();
+      });
+
+      el.portraitStyleGrid.appendChild(card);
+    }
+  }
+
+  function loadPortraitSourceBlob(blob, label) {
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      state.portraitSourceImg = img;
+      state.portraitStylizedImg = null;
+      state.portraitMonoBytes = null;
+      // Auto-rotera stående porträtt på liggande 104x54-etikett (användaren kan fritt rotera med knapparna)
+      state.portraitRotation = (img.naturalHeight > img.naturalWidth && LABEL_W > LABEL_H) ? 90 : 0;
+      el.lblPortraitStatus.textContent = `${label} inläst (${img.naturalWidth}×${img.naturalHeight} px). Välj stil och tryck "Skapa AI-porträtt".`;
+      el.lblPortraitStatus.className = "preview-hint hint-active";
+      updatePortraitPreview();
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      el.lblPortraitStatus.textContent = "Kunde inte läsa bilden.";
+      el.lblPortraitStatus.className = "preview-hint";
+    };
+    img.src = url;
+  }
+
+  function updatePortraitPreview() {
+    if (!el.canvasPortrait || !window.PocketPortrait) return;
+    el.valPortraitRot.textContent = `${state.portraitRotation}°`;
+    el.portraitFitButtons.forEach((b) => b.classList.toggle("active", b.dataset.pfit === state.portraitFit));
+
+    const activeImg = state.portraitStylizedImg || state.portraitSourceImg;
+    if (!activeImg) {
+      state.portraitMonoBytes = null;
+      el.portraitPlaceholder.classList.remove("hidden");
+      const ctx = el.canvasPortrait.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, el.canvasPortrait.width, el.canvasPortrait.height);
+      return;
+    }
+
+    el.portraitPlaceholder.classList.add("hidden");
+    const src = getSourceCanvas("Portrait");
+    const useStretch = Boolean(el.chkPortraitStretch && el.chkPortraitStretch.checked);
+    const useThermal = Boolean(el.chkPortraitThermal && el.chkPortraitThermal.checked);
+
+    // Förhandsvisning (gamma 1.0)
+    const previewMono = window.PocketPortrait.renderPortraitToMono(activeImg, LABEL_W, LABEL_H, {
+      rotation: state.portraitRotation,
+      fit: state.portraitFit,
+      useStretch,
+      thermalGamma: 1.0,
+      outCanvas: src
+    });
+    presentPreview(src, el.canvasPortrait);
+
+    // Utskriftsdata (med valfri termisk gammakompensation för D450BT)
+    if (state.portraitStylizedImg) {
+      state.portraitMonoBytes = useThermal
+        ? window.PocketPortrait.renderPortraitToMono(activeImg, LABEL_W, LABEL_H, {
+            rotation: state.portraitRotation,
+            fit: state.portraitFit,
+            useStretch,
+            thermalGamma: 0.78,
+            outCanvas: null
+          })
+        : previewMono;
+    } else {
+      state.portraitMonoBytes = null;
+    }
+  }
+
+  async function handleStylizePortrait() {
+    if (state.portraitBusy) return;
+    if (!state.portraitSourceImg) {
+      setStatus("Välj eller ta ett foto först innan du skapar ett AI-porträtt.", "error");
+      return;
+    }
+    const styles = getAllPortraitStyles();
+    const style = styles.find((s) => s.id === state.portraitStyleId) || styles[0];
+    const isCustom = state.portraitCustomStyles.some((c) => c.id === style.id);
+
+    state.portraitBusy = true;
+    el.btnStylizePortrait.disabled = true;
+    el.btnStylizePortrait.textContent = "⏳ Skapar AI-porträtt...";
+    el.lblPortraitStatus.textContent = `Stiliserar med Gemini (${style.name})...`;
+    el.lblPortraitStatus.className = "preview-hint hint-active";
+
+    try {
+      const stylized = await window.PocketPortrait.stylizeImage(state.portraitSourceImg, style, isCustom);
+      state.portraitStylizedImg = stylized;
+      updatePortraitPreview();
+      el.lblPortraitStatus.textContent = `✓ Klart! (${style.name}) – justera rotation/passning och tryck Skriv ut.`;
+      setStatus(`AI-porträtt klart (${style.name})!`, "ok");
+    } catch (err) {
+      el.lblPortraitStatus.textContent = `Fel: ${err.message}`;
+      setStatus(`Porträtt-fel: ${err.message}`, "error");
+    } finally {
+      state.portraitBusy = false;
+      el.btnStylizePortrait.disabled = false;
+      el.btnStylizePortrait.textContent = "✨ Skapa AI-porträtt";
+    }
+  }
+
+  function handleAddCustomPortraitStyle() {
+    const name = window.prompt("Namn på din egen AI-stil (t.ex. Manga, Kolteckning):");
+    if (!name || !name.trim()) return;
+    const prompt = window.prompt("Beskriv stilen för Gemini (gärna på engelska, t.ex. 'Bold Japanese manga ink portrait with crisp screen tones'):");
+    if (!prompt || !prompt.trim()) return;
+
+    const newStyle = {
+      id: `custom-${Date.now()}`,
+      name: name.trim(),
+      description: prompt.trim(),
+      prompt: prompt.trim(),
+      thumb: "./thumbs/style_thumb_stippling.png"
+    };
+    state.portraitCustomStyles.push(newStyle);
+    window.PocketPortrait.saveCustomStyles(state.portraitCustomStyles);
+    state.portraitStyleId = newStyle.id;
+    renderPortraitStyleGrid();
+    setStatus(`Sparade egen porträttstil "${newStyle.name}".`, "ok");
+  }
+
+  // =========================================================================
   // CONFIG & SERVER API
   // =========================================================================
   function applyTheme(theme) {
@@ -1515,6 +1750,7 @@
     el.panelFreetext.classList.toggle("active", mode === "Freetext");
     el.panelImage.classList.toggle("active", mode === "Image");
     if (el.panelTemplates) el.panelTemplates.classList.toggle("active", mode === "Templates");
+    if (el.panelPortrait) el.panelPortrait.classList.toggle("active", mode === "Portrait");
 
     if (mode === "Address") {
       updateAddressPreview();
@@ -1527,6 +1763,8 @@
       renderTemplateGallery();
       renderTemplateEditorFields();
       updateTemplatePreview();
+    } else if (mode === "Portrait") {
+      updatePortraitPreview();
     } else {
       updateImagePreview();
     }
@@ -1582,6 +1820,15 @@
         renderTemplateToCanvas(off, def, getTemplateValues(def));
         monoBytes = packBlackWhite(off);
         speed = 4;
+      } else if (state.mode === "Portrait") {
+        if (!state.portraitStylizedImg) {
+          throw new Error("Skapa ett AI-porträtt med knappen 'Skapa AI-porträtt' innan du skriver ut.");
+        }
+        if (!state.portraitMonoBytes) {
+          updatePortraitPreview();
+        }
+        monoBytes = state.portraitMonoBytes;
+        speed = 5;
       } else {
         if (!state.originalImage) {
           throw new Error("Ingen bild vald. Välj en bildfil, släpp en fil eller klistra in först.");
@@ -1661,6 +1908,17 @@
         renderTemplateEditorFields();
         updateTemplatePreview();
       }
+    } else if (state.mode === "Portrait") {
+      state.portraitSourceImg = null;
+      state.portraitStylizedImg = null;
+      state.portraitMonoBytes = null;
+      state.portraitRotation = 0;
+      state.portraitFit = "contain";
+      if (el.filePortraitCamera) el.filePortraitCamera.value = "";
+      if (el.filePortraitFile) el.filePortraitFile.value = "";
+      el.lblPortraitStatus.textContent = "1. Välj/ta ett foto · 2. Välj stil · 3. Tryck Skapa AI-porträtt.";
+      el.lblPortraitStatus.className = "preview-hint";
+      updatePortraitPreview();
     } else {
       state.suppressImageUpdate = true;
       try {
@@ -1861,6 +2119,66 @@
     if (el.btnTplSaveMine) {
       el.btnTplSaveMine.addEventListener("click", handleSaveCustomTemplate);
     }
+
+    // Portrait controls
+    if (el.txtGeminiKey) {
+      el.txtGeminiKey.addEventListener("input", () => window.PocketPortrait.setApiKey(el.txtGeminiKey.value));
+      el.txtGeminiKey.addEventListener("change", () => window.PocketPortrait.setApiKey(el.txtGeminiKey.value));
+    }
+    if (el.btnToggleKey && el.txtGeminiKey) {
+      el.btnToggleKey.addEventListener("click", () => {
+        el.txtGeminiKey.type = el.txtGeminiKey.type === "password" ? "text" : "password";
+      });
+    }
+    if (el.cmbGeminiModel) {
+      el.cmbGeminiModel.addEventListener("change", () => window.PocketPortrait.setModel(el.cmbGeminiModel.value));
+    }
+    if (el.btnPortraitCamera && el.filePortraitCamera) {
+      el.btnPortraitCamera.addEventListener("click", () => el.filePortraitCamera.click());
+      el.filePortraitCamera.addEventListener("change", () => {
+        const f = el.filePortraitCamera.files && el.filePortraitCamera.files[0];
+        if (f) loadPortraitSourceBlob(f, "Kamera");
+      });
+    }
+    if (el.btnPortraitFile && el.filePortraitFile) {
+      el.btnPortraitFile.addEventListener("click", () => el.filePortraitFile.click());
+      el.filePortraitFile.addEventListener("change", () => {
+        const f = el.filePortraitFile.files && el.filePortraitFile.files[0];
+        if (f) loadPortraitSourceBlob(f, f.name);
+      });
+    }
+    if (el.btnAddPortraitStyle) {
+      el.btnAddPortraitStyle.addEventListener("click", handleAddCustomPortraitStyle);
+    }
+    if (el.btnStylizePortrait) {
+      el.btnStylizePortrait.addEventListener("click", handleStylizePortrait);
+    }
+    if (el.portraitPreviewFrame) {
+      el.portraitPreviewFrame.addEventListener("click", () => {
+        if (state.portraitStylizedImg || state.portraitSourceImg) openZoomModal("Portrait", "Porträtt");
+      });
+    }
+    el.portraitFitButtons.forEach((b) => {
+      b.addEventListener("click", () => {
+        state.portraitFit = b.dataset.pfit;
+        updatePortraitPreview();
+      });
+    });
+    if (el.btnPortraitRotL) {
+      el.btnPortraitRotL.addEventListener("click", () => {
+        state.portraitRotation = (state.portraitRotation + 270) % 360;
+        updatePortraitPreview();
+      });
+    }
+    if (el.btnPortraitRotR) {
+      el.btnPortraitRotR.addEventListener("click", () => {
+        state.portraitRotation = (state.portraitRotation + 90) % 360;
+        updatePortraitPreview();
+      });
+    }
+    [el.chkPortraitStretch, el.chkPortraitThermal].forEach((c) => {
+      if (c) c.addEventListener("change", updatePortraitPreview);
+    });
     el.imgPreviewFrame.addEventListener("click", () => {
       if (suppressNextImgZoom) {
         suppressNextImgZoom = false;
@@ -2180,6 +2498,7 @@
     }
 
     loadTemplateMeta();
+    initPortraitUi();
     wireEvents();
     try {
       const cfg = await window.PrintTransport.loadConfig();
