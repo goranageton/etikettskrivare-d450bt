@@ -77,6 +77,48 @@
       description: "Lekfull gatuporträtt-karikatyr i skarp tusch",
       prompt: "Stylize this portrait as a fun, playful black-and-white street artist cartoon caricature. Gently exaggerate facial expressions and features with clean bold black ink pen outlines and light crosshatching on a pure white background. High contrast monochrome, optimized for thermal printing.",
       thumb: "./thumbs/style_thumb_caricature.png"
+    },
+    {
+      id: "film-noir",
+      name: "Film Noir",
+      description: "Dramatisk 1940-tals chiaroscuro & stark kontrast",
+      prompt: "Stylize this portrait in dramatic 1940s Film Noir graphic novel style (Sin City chiaroscuro). Use stark solid black shadows and pure white highlights with razor-sharp contrast on a clean background. Pure black and white only, no midtone gray wash, optimized for 1-bit thermal printing.",
+      thumb: "./thumbs/style_thumb_noir.png"
+    },
+    {
+      id: "one-line",
+      name: "One-Line Minimal",
+      description: "Modern minimalistisk enlinjesteckning i bläck",
+      prompt: "Stylize this portrait as a modern minimalist continuous one-line ink drawing. Render the face, hair, and shoulders using one clean, flowing, expressive black ink line on a pure white background. No shading or gray gradients, pure black and white only, optimized for thermal printing.",
+      thumb: "./thumbs/style_thumb_oneline.png"
+    },
+    {
+      id: "art-nouveau",
+      name: "Art Nouveau",
+      description: "Elegant jugendstil med blommiga dekorlinjer",
+      prompt: "Stylize this portrait as a classic black-and-white Art Nouveau ink illustration inspired by Alphonse Mucha. Frame the portrait with flowing ornamental botanical linework and clean decorative ink contours on a pure white background. High contrast monochrome, optimized for thermal printing.",
+      thumb: "./thumbs/style_thumb_nouveau.png"
+    },
+    {
+      id: "chibi-cartoon",
+      name: "Chibi Cartoon",
+      description: "Supersöt chibi-figur med rena tuschlinjer",
+      prompt: "Transform this portrait into a super cute black-and-white Japanese chibi cartoon character with an expressive oversized head, sparkling eyes, and bold clean black ink outlines on a pure white background. Minimal shading, pure black and white, optimized for 1-bit thermal sticker printing.",
+      thumb: "./thumbs/style_thumb_chibi.png"
+    },
+    {
+      id: "sumi-e",
+      name: "Sumi-e Brush",
+      description: "Japansk tusch- & penselmålning på vitt papper",
+      prompt: "Stylize this portrait as a traditional Japanese Sumi-e black ink brush painting. Use bold, dynamic calligraphic brushstrokes with expressive dry-brush texture on a pure white background. High contrast black and white only, optimized for thermal printing.",
+      thumb: "./thumbs/style_thumb_sumie.png"
+    },
+    {
+      id: "vintage-stamp",
+      name: "Vintage Stamp",
+      description: "Klassiskt graverat frimärke med tandad kant",
+      prompt: "Stylize this portrait as a classic vintage engraved black-and-white postage stamp. Frame the subject inside a crisp perforated postage stamp border with fine intaglio engraving lines on a pure white background. No text, pure black and white monochrome, optimized for thermal printing.",
+      thumb: "./thumbs/style_thumb_stamp.png"
     }
   ];
 
