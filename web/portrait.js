@@ -14,110 +14,113 @@
   const MODEL_FALLBACK = "gemini-3.1-flash-image";
   const MODEL_LABEL = "Nano Banana 2 (Flash)";
 
+  const IDENTITY_PREFIX = "Keep the exact facial structure, recognizable features, eyes, smile, and hairstyle of the person in the photo.";
+  const IDENTITY_SUFFIX = "Do not change, exaggerate, or genericize facial proportions, expression, or identity. High contrast black and white only, pure white background, optimized for label printing.";
+
   const BUILTIN_STYLES = [
     {
       id: "retro-comic",
       name: "Retro Comic Book",
       description: "Djärva serietidningskonturer & klassiska bläckskuggor",
-      prompt: "Stylize this portrait as a high-contrast retro comic book ink illustration. Use clean, bold black ink outlines and solid shadows on a pure white background. Minimal gray gradients, optimized for black-and-white printing.",
+      prompt: `${IDENTITY_PREFIX} Convert into a high-contrast retro comic book ink portrait with clean, bold black ink outlines and solid ink shadows. ${IDENTITY_SUFFIX}`,
       thumb: "./thumbs/style_thumb_comic.png"
     },
     {
       id: "vintage-engraving",
       name: "Vintage Engraving",
       description: "1800-tals träsnitt & klassiskt tidningstryck",
-      prompt: "Stylize this portrait as a 19th-century vintage woodcut engraving. Use clean hatching and crosshatched black lines on a solid white background to build shading and depth, mimicking old newspaper print.",
+      prompt: `${IDENTITY_PREFIX} Convert into a 19th-century vintage woodcut engraving portrait with clean hatching and crosshatched black lines mimicking classic newspaper print. ${IDENTITY_SUFFIX}`,
       thumb: "./thumbs/style_thumb_engraving.png"
     },
     {
       id: "cyberpunk-stencil",
       name: "Cyberpunk Stencil",
       description: "Minimalistisk gatukonst-schablon i hög kontrast",
-      prompt: "Stylize this portrait as a clean, high-contrast cyberpunk vector stencil. High contrast black contours against white negative space, resembling street stencil art or a minimalist silhouette.",
+      prompt: `${IDENTITY_PREFIX} Convert into a clean, high-contrast cyberpunk vector stencil portrait with bold black contours against white negative space. ${IDENTITY_SUFFIX}`,
       thumb: "./thumbs/style_thumb_stencil.png"
     },
     {
       id: "fine-stippling",
       name: "Fine Stippling",
       description: "Elegant prickad bläckteckning",
-      prompt: "Convert this portrait into a stippled ink drawing. Shading and gradients must be composed entirely of fine black ink dots on a pure white background, resembling a stippled pen illustration.",
+      prompt: `${IDENTITY_PREFIX} Convert into a fine stippled ink portrait where all shading and depth are composed entirely of crisp black ink dots. ${IDENTITY_SUFFIX}`,
       thumb: "./thumbs/style_thumb_stippling.png"
     },
     {
       id: "manga",
       name: "Manga",
       description: "Japansk manga-bläckteckning med rastertoner",
-      prompt: "Stylize this portrait as a crisp black-and-white Japanese manga ink illustration. Use bold expressive ink line art, dramatic hair highlights, and clean halftone screentone shading on a pure white background. Pure black and white, optimized for 1-bit thermal printing.",
+      prompt: `${IDENTITY_PREFIX} Convert into a bold Japanese manga ink portrait with crisp black lines, solid black shadows, and screentone hatching. ${IDENTITY_SUFFIX}`,
       thumb: "./thumbs/style_thumb_manga.png"
     },
     {
       id: "charcoal-sketch",
       name: "Charcoal Sketch",
       description: "Expressiv kol- och blyertsskiss på vitt papper",
-      prompt: "Stylize this portrait as an expressive black-and-white charcoal and graphite pencil sketch on pure white paper. Use textured hand-drawn shading strokes, deep black shadow accents, and crisp facial features. Pure monochrome, optimized for thermal printing.",
+      prompt: `${IDENTITY_PREFIX} Convert into an expressive black-and-white charcoal and graphite pencil sketch portrait with textured hand-drawn strokes and deep black shadow accents. ${IDENTITY_SUFFIX}`,
       thumb: "./thumbs/style_thumb_charcoal.png"
     },
     {
       id: "pop-art-halftone",
       name: "Pop Art Halftone",
       description: "Roy Lichtenstein-stil med halvtonspunkter & feta konturer",
-      prompt: "Stylize this portrait as a bold black-and-white Roy Lichtenstein Pop Art comic illustration. Use thick black ink outlines, crisp large Ben-Day halftone dot patterns for shading, and stark pure white highlights. High contrast monochrome, no color, optimized for thermal printing.",
+      prompt: `${IDENTITY_PREFIX} Convert into a bold black-and-white Roy Lichtenstein Pop Art portrait with thick comic ink outlines and crisp Ben-Day halftone dot shading. ${IDENTITY_SUFFIX}`,
       thumb: "./thumbs/style_thumb_popart.png"
     },
     {
       id: "linocut-print",
       name: "Linocut Print",
       description: "Djärvt handskuret linoleum- & träsnitt",
-      prompt: "Stylize this portrait as a bold high-contrast black-and-white linocut relief block print. Use expressive white gouge carving lines emerging from solid black ink areas on a pure white background. Pure black and white only, no gray gradients, optimized for 1-bit thermal printing.",
+      prompt: `${IDENTITY_PREFIX} Convert into a bold high-contrast black-and-white linocut relief block print portrait with expressive white gouge carving marks emerging from solid black ink. ${IDENTITY_SUFFIX}`,
       thumb: "./thumbs/style_thumb_linocut.png"
     },
     {
       id: "caricature",
       name: "Caricature",
       description: "Lekfull gatuporträtt-karikatyr i skarp tusch",
-      prompt: "Stylize this portrait as a fun, playful black-and-white street artist cartoon caricature. Gently exaggerate facial expressions and features with clean bold black ink pen outlines and light crosshatching on a pure white background. High contrast monochrome, optimized for thermal printing.",
+      prompt: `${IDENTITY_PREFIX} Convert into a playful black-and-white street artist ink caricature with crisp bold pen outlines and light crosshatching. Keep the person immediately recognizable with their exact identity, hairstyle, glasses, and expression — only add very subtle, flattering cartoon charm without genericizing their face. High contrast black and white only, pure white background, optimized for label printing.`,
       thumb: "./thumbs/style_thumb_caricature.png"
     },
     {
       id: "film-noir",
       name: "Film Noir",
       description: "Dramatisk 1940-tals chiaroscuro & stark kontrast",
-      prompt: "Stylize this portrait in dramatic 1940s Film Noir graphic novel style (Sin City chiaroscuro). Use stark solid black shadows and pure white highlights with razor-sharp contrast on a clean background. Pure black and white only, no midtone gray wash, optimized for 1-bit thermal printing.",
+      prompt: `${IDENTITY_PREFIX} Convert into a dramatic 1940s Film Noir graphic novel portrait (Sin City chiaroscuro) with stark solid black shadows and razor-sharp white highlights. ${IDENTITY_SUFFIX}`,
       thumb: "./thumbs/style_thumb_noir.png"
     },
     {
       id: "one-line",
       name: "One-Line Minimal",
       description: "Modern minimalistisk enlinjesteckning i bläck",
-      prompt: "Stylize this portrait as a modern minimalist continuous one-line ink drawing. Render the face, hair, and shoulders using one clean, flowing, expressive black ink line on a pure white background. No shading or gray gradients, pure black and white only, optimized for thermal printing.",
+      prompt: `${IDENTITY_PREFIX} Convert into a modern minimalist continuous one-line black ink portrait drawing using clean, flowing, expressive linework with no gray wash. ${IDENTITY_SUFFIX}`,
       thumb: "./thumbs/style_thumb_oneline.png"
     },
     {
       id: "art-nouveau",
       name: "Art Nouveau",
       description: "Elegant jugendstil med blommiga dekorlinjer",
-      prompt: "Stylize this portrait as a classic black-and-white Art Nouveau ink illustration inspired by Alphonse Mucha. Frame the portrait with flowing ornamental botanical linework and clean decorative ink contours on a pure white background. High contrast monochrome, optimized for thermal printing.",
+      prompt: `${IDENTITY_PREFIX} Convert into a classic black-and-white Art Nouveau ink portrait inspired by Alphonse Mucha, framed with flowing ornamental botanical linework and crisp ink contours. ${IDENTITY_SUFFIX}`,
       thumb: "./thumbs/style_thumb_nouveau.png"
     },
     {
       id: "chibi-cartoon",
       name: "Chibi Cartoon",
       description: "Supersöt chibi-figur med rena tuschlinjer",
-      prompt: "Transform this portrait into a super cute black-and-white Japanese chibi cartoon character with an expressive oversized head, sparkling eyes, and bold clean black ink outlines on a pure white background. Minimal shading, pure black and white, optimized for 1-bit thermal sticker printing.",
+      prompt: `${IDENTITY_PREFIX} Convert into a cute black-and-white Japanese chibi ink illustration with bold clean black outlines and minimal shading, keeping the person's exact hairstyle, glasses, clothing cues, and recognizable facial likeness so it clearly looks like the exact person in the photo. Do not genericize their identity. High contrast black and white only, pure white background, optimized for label printing.`,
       thumb: "./thumbs/style_thumb_chibi.png"
     },
     {
       id: "sumi-e",
       name: "Sumi-e Brush",
       description: "Japansk tusch- & penselmålning på vitt papper",
-      prompt: "Stylize this portrait as a traditional Japanese Sumi-e black ink brush painting. Use bold, dynamic calligraphic brushstrokes with expressive dry-brush texture on a pure white background. High contrast black and white only, optimized for thermal printing.",
+      prompt: `${IDENTITY_PREFIX} Convert into a traditional Japanese Sumi-e black ink brush painting portrait with bold, dynamic calligraphic brushstrokes and expressive dry-brush texture. ${IDENTITY_SUFFIX}`,
       thumb: "./thumbs/style_thumb_sumie.png"
     },
     {
       id: "vintage-stamp",
       name: "Vintage Stamp",
       description: "Klassiskt graverat frimärke med tandad kant",
-      prompt: "Stylize this portrait as a classic vintage engraved black-and-white postage stamp. Frame the subject inside a crisp perforated postage stamp border with fine intaglio engraving lines on a pure white background. No text, pure black and white monochrome, optimized for thermal printing.",
+      prompt: `${IDENTITY_PREFIX} Convert into a classic vintage engraved black-and-white postage stamp portrait framed inside a crisp perforated postage stamp border with fine intaglio engraving lines and no text. ${IDENTITY_SUFFIX}`,
       thumb: "./thumbs/style_thumb_stamp.png"
     }
   ];
@@ -190,7 +193,7 @@
     const aspect = determineAspectRatio(width, height);
 
     const promptToUse = isCustom
-      ? `Stylize this portrait as a high-contrast monochrome line art or dithered graphic. Use only pure black and pure white. Avoid colors, smooth gradients, or gray shades. Optimize details for low-resolution 1-bit thermal print output. User style request: ${style.prompt}`
+      ? `${IDENTITY_PREFIX} ${style.prompt} ${IDENTITY_SUFFIX}`
       : style.prompt;
 
     const payload = {
