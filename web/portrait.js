@@ -7,14 +7,12 @@
   // - Floyd-Steinberg 1-bits rastrering + valbar termisk gammakompensation för D450BT
 
   const KEY_API = "d450bt_gemini_api_key_v1";
-  const KEY_MODEL = "d450bt_gemini_model_v1";
   const KEY_CUSTOM_STYLES = "d450bt_portrait_styles_v1";
 
-  const MODELS = [
-    { id: "gemini-2.5-flash-image", label: "gemini-2.5-flash-image (Rekommenderad)" },
-    { id: "gemini-3.1-flash-image-preview", label: "gemini-3.1-flash-image-preview" },
-    { id: "gemini-3.1-flash-image", label: "gemini-3.1-flash-image (Pocket Portrait)" }
-  ];
+  // Låst till Nano Banana 2 (Flash): testar preview först och faller automatiskt över till GA-namnet vid 404
+  const MODEL_ID = "gemini-3.1-flash-image-preview";
+  const MODEL_FALLBACK = "gemini-3.1-flash-image";
+  const MODEL_LABEL = "Nano Banana 2 (Flash)";
 
   const BUILTIN_STYLES = [
     {
@@ -63,11 +61,7 @@
   }
 
   function getModel() {
-    try { return localStorage.getItem(KEY_MODEL) || MODELS[0].id; } catch { return MODELS[0].id; }
-  }
-
-  function setModel(model) {
-    try { localStorage.setItem(KEY_MODEL, String(model || MODELS[0].id).trim()); } catch {}
+    return MODEL_ID;
   }
 
   function loadCustomStyles() {
@@ -122,7 +116,6 @@
       throw new Error("Ange din Gemini API-nyckel först (sparas endast lokalt på din enhet).");
     }
 
-    const model = getModel() || MODELS[0].id;
     const { base64, width, height } = imageToJpegBase64(img, 1024);
     const aspect = determineAspectRatio(width, height);
 
@@ -148,15 +141,22 @@
       }
     };
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey
-      },
-      body: JSON.stringify(payload)
-    });
+    const candidateModels = [MODEL_ID, MODEL_FALLBACK];
+    let res = null;
+    let usedModel = MODEL_ID;
+    for (const model of candidateModels) {
+      usedModel = model;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+      res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify(payload)
+      });
+      if (res.status !== 404) break;
+    }
 
     if (!res.ok) {
       let errDetail = "";
@@ -166,7 +166,7 @@
       } catch {}
       if (res.status === 400) throw new Error(`Ogiltig förfrågan till Gemini${errDetail}`);
       if (res.status === 401 || res.status === 403) throw new Error(`Ogiltig Gemini API-nyckel${errDetail}`);
-      if (res.status === 404) throw new Error(`Modellen '${model}' hittades inte – prova annan modell${errDetail}`);
+      if (res.status === 404) throw new Error(`Modellen '${usedModel}' hittades inte${errDetail}`);
       if (res.status === 429) throw new Error(`Kvotgräns uppnådd hos Gemini (429). Vänta en stund${errDetail}`);
       throw new Error(`Gemini API-fel ${res.status}${errDetail}`);
     }
@@ -354,12 +354,12 @@
   }
 
   window.PocketPortrait = {
-    MODELS,
+    MODEL_ID,
+    MODEL_LABEL,
     BUILTIN_STYLES,
     getApiKey,
     setApiKey,
     getModel,
-    setModel,
     loadCustomStyles,
     saveCustomStyles,
     stylizeImage,

@@ -186,7 +186,6 @@
     // Portrait (Pocket Portrait)
     txtGeminiKey: $("txtGeminiKey"),
     btnToggleKey: $("btnToggleKey"),
-    cmbGeminiModel: $("cmbGeminiModel"),
     btnPortraitCamera: $("btnPortraitCamera"),
     btnPortraitFile: $("btnPortraitFile"),
     filePortraitCamera: $("filePortraitCamera"),
@@ -1349,28 +1348,10 @@
   // =========================================================================
   function initPortraitUi() {
     const pp = window.PocketPortrait;
-    if (!pp || !el.cmbGeminiModel) return;
+    if (!pp || !el.txtGeminiKey) return;
 
     state.portraitCustomStyles = pp.loadCustomStyles();
     el.txtGeminiKey.value = pp.getApiKey();
-
-    el.cmbGeminiModel.innerHTML = "";
-    const savedModel = pp.getModel();
-    let found = false;
-    for (const m of pp.MODELS) {
-      const o = document.createElement("option");
-      o.value = m.id;
-      o.textContent = m.label;
-      if (m.id === savedModel) found = true;
-      el.cmbGeminiModel.appendChild(o);
-    }
-    if (!found && savedModel) {
-      const o = document.createElement("option");
-      o.value = savedModel;
-      o.textContent = savedModel;
-      el.cmbGeminiModel.appendChild(o);
-    }
-    el.cmbGeminiModel.value = savedModel;
     renderPortraitStyleGrid();
   }
 
@@ -2129,9 +2110,6 @@
       el.btnToggleKey.addEventListener("click", () => {
         el.txtGeminiKey.type = el.txtGeminiKey.type === "password" ? "text" : "password";
       });
-    }
-    if (el.cmbGeminiModel) {
-      el.cmbGeminiModel.addEventListener("change", () => window.PocketPortrait.setModel(el.cmbGeminiModel.value));
     }
     if (el.btnPortraitCamera && el.filePortraitCamera) {
       el.btnPortraitCamera.addEventListener("click", () => el.filePortraitCamera.click());

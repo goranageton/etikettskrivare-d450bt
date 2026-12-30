@@ -1,4 +1,4 @@
-const CACHE_NAME = "d450bt-pwa-v6";
+const CACHE_NAME = "d450bt-pwa-v7";
 const SHARE_CACHE = "d450bt-share-v1";
 const ASSETS = [
   "./",
