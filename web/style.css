@@ -772,6 +772,12 @@ input[type="range"] {
   gap: 9px;
 }
 
+.tpl-style-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
 /* BOTTOM BAR */
 .bottom-bar {
   background: var(--bg-surface);

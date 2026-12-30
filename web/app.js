@@ -66,7 +66,7 @@
     sourceCanvases: {},
     tplCategory: "Alla",
     tplSearch: "",
-    tplActiveId: "storage-box",
+    tplActiveId: "xmas-santa",
     tplValuesById: {},
     tplFavorites: [],
     tplSaved: []
@@ -1000,7 +1000,14 @@
     if (!def) return {};
     const key = def.savedEntry ? def.savedEntry.savedId : def.id;
     if (!state.tplValuesById[key]) {
-      const defaults = {};
+      const defaults = {
+        _frame: (def.savedEntry && def.savedEntry.values && def.savedEntry.values._frame !== undefined)
+          ? def.savedEntry.values._frame
+          : (def.defaultFrame || "simple"),
+        _icon: (def.savedEntry && def.savedEntry.values && def.savedEntry.values._icon !== undefined)
+          ? def.savedEntry.values._icon
+          : (def.defaultIcon || "none")
+      };
       for (const f of def.fields) {
         defaults[f.key] = (def.savedEntry && def.savedEntry.values && def.savedEntry.values[f.key] !== undefined)
           ? def.savedEntry.values[f.key]
@@ -1038,6 +1045,67 @@
     el.tplActiveName.textContent = def.savedEntry ? `${def.savedEntry.customName} (${def.name})` : def.name;
     el.tplActiveDesc.textContent = def.desc || "";
     el.tplFields.innerHTML = "";
+
+    // Ram- och Bild/Motiv-väljare (14 ramar × 37+ vektorillustrationer)
+    if (window.LabelArtwork) {
+      const styleRow = document.createElement("div");
+      styleRow.className = "tpl-style-row";
+
+      // Ram
+      const frameWrap = document.createElement("div");
+      frameWrap.className = "field";
+      const frameLbl = document.createElement("label");
+      frameLbl.textContent = "Ramstil";
+      frameLbl.setAttribute("for", "tplField_frame");
+      const frameSel = document.createElement("select");
+      frameSel.id = "tplField_frame";
+      for (const fr of window.LabelArtwork.FRAMES) {
+        const o = document.createElement("option");
+        o.value = fr.id;
+        o.textContent = fr.label;
+        frameSel.appendChild(o);
+      }
+      frameSel.value = vals._frame || def.defaultFrame || "simple";
+      frameSel.addEventListener("change", () => {
+        vals._frame = frameSel.value;
+        updateTemplatePreview();
+      });
+      frameWrap.appendChild(frameLbl);
+      frameWrap.appendChild(frameSel);
+      styleRow.appendChild(frameWrap);
+
+      // Bild / Motiv
+      const iconWrap = document.createElement("div");
+      iconWrap.className = "field";
+      const iconLbl = document.createElement("label");
+      iconLbl.textContent = "Bild / Motiv";
+      iconLbl.setAttribute("for", "tplField_icon");
+      const iconSel = document.createElement("select");
+      iconSel.id = "tplField_icon";
+      const groups = new Map();
+      for (const ic of window.LabelArtwork.ICONS) {
+        if (!groups.has(ic.group)) {
+          const og = document.createElement("optgroup");
+          og.label = ic.group;
+          groups.set(ic.group, og);
+          iconSel.appendChild(og);
+        }
+        const o = document.createElement("option");
+        o.value = ic.id;
+        o.textContent = ic.label;
+        groups.get(ic.group).appendChild(o);
+      }
+      iconSel.value = vals._icon || def.defaultIcon || "none";
+      iconSel.addEventListener("change", () => {
+        vals._icon = iconSel.value;
+        updateTemplatePreview();
+      });
+      iconWrap.appendChild(iconLbl);
+      iconWrap.appendChild(iconSel);
+      styleRow.appendChild(iconWrap);
+
+      el.tplFields.appendChild(styleRow);
+    }
 
     for (const f of def.fields) {
       const wrap = document.createElement("div");
@@ -1122,7 +1190,10 @@
         list.sort((a, b) => (state.tplFavorites.includes(b.id) ? 1 : 0) - (state.tplFavorites.includes(a.id) ? 1 : 0));
       }
       for (const t of list) {
-        const defaults = {};
+        const defaults = {
+          _frame: t.defaultFrame || "simple",
+          _icon: t.defaultIcon || "none"
+        };
         for (const f of t.fields) defaults[f.key] = f.defaultValue || "";
         items.push({ key: t.id, title: t.name, def: t, values: defaults, isSaved: false });
       }

@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  // 31 Labelife-inspirerade vektorbaserade etikettmallar för Phomemo D450BT (203 DPI).
-  // Alla ritas i ren svartvit vektorgrafik + äkta 1:1 QR-koder och skalar till valfri etikettstorlek.
+  // 56 moderna, Labelife-inspirerade etikettmallar för Phomemo D450BT (203 DPI).
+  // Alla mallar stödjer valbar ram (14 ramar) och valbart motiv/bild (37+ vektorillustrationer) från window.LabelArtwork.
 
   function todayIso() {
     const d = new Date();
@@ -13,266 +13,6 @@
     return String(s || "").replace(/([\\;,:"])/g, "\\$1");
   }
 
-  // ===== VEKTOR-IKONER (ritas i låda [x, y, s, s], ren svart/vit) =====
-  function drawIcon(ctx, name, x, y, s, color = "#000000") {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.strokeStyle = color;
-    ctx.fillStyle = color;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    const lw = Math.max(2, s * 0.08);
-    ctx.lineWidth = lw;
-
-    switch (name) {
-      case "box": {
-        ctx.strokeRect(s * 0.12, s * 0.28, s * 0.76, s * 0.6);
-        ctx.beginPath();
-        ctx.moveTo(s * 0.08, s * 0.28);
-        ctx.lineTo(s * 0.22, s * 0.12);
-        ctx.lineTo(s * 0.78, s * 0.12);
-        ctx.lineTo(s * 0.92, s * 0.28);
-        ctx.moveTo(s * 0.5, s * 0.12);
-        ctx.lineTo(s * 0.5, s * 0.45);
-        ctx.stroke();
-        ctx.fillRect(s * 0.38, s * 0.48, s * 0.24, s * 0.1);
-        break;
-      }
-      case "house": {
-        ctx.beginPath();
-        ctx.moveTo(s * 0.1, s * 0.48);
-        ctx.lineTo(s * 0.5, s * 0.12);
-        ctx.lineTo(s * 0.9, s * 0.48);
-        ctx.moveTo(s * 0.2, s * 0.42);
-        ctx.lineTo(s * 0.2, s * 0.88);
-        ctx.lineTo(s * 0.8, s * 0.88);
-        ctx.lineTo(s * 0.8, s * 0.42);
-        ctx.stroke();
-        ctx.strokeRect(s * 0.4, s * 0.58, s * 0.2, s * 0.3);
-        break;
-      }
-      case "wrench": {
-        ctx.beginPath();
-        ctx.arc(s * 0.32, s * 0.32, s * 0.18, 0.4, Math.PI * 1.75);
-        ctx.lineTo(s * 0.82, s * 0.78);
-        ctx.arc(s * 0.78, s * 0.82, s * 0.08, 0, Math.PI * 2);
-        ctx.stroke();
-        break;
-      }
-      case "recycle": {
-        ctx.beginPath();
-        ctx.moveTo(s * 0.5, s * 0.12);
-        ctx.lineTo(s * 0.86, s * 0.78);
-        ctx.lineTo(s * 0.14, s * 0.78);
-        ctx.closePath();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(s * 0.5, s * 0.55, s * 0.12, 0, Math.PI * 2);
-        ctx.fill();
-        break;
-      }
-      case "snowflake": {
-        const cx = s * 0.5, cy = s * 0.5, r = s * 0.38;
-        for (let i = 0; i < 6; i++) {
-          const a = (i * Math.PI) / 3;
-          ctx.beginPath();
-          ctx.moveTo(cx, cy);
-          ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-          const bx = cx + Math.cos(a) * r * 0.65;
-          const by = cy + Math.sin(a) * r * 0.65;
-          ctx.moveTo(bx, by);
-          ctx.lineTo(bx + Math.cos(a + 0.7) * r * 0.28, by + Math.sin(a + 0.7) * r * 0.28);
-          ctx.moveTo(bx, by);
-          ctx.lineTo(bx + Math.cos(a - 0.7) * r * 0.28, by + Math.sin(a - 0.7) * r * 0.28);
-          ctx.stroke();
-        }
-        break;
-      }
-      case "leaf": {
-        ctx.beginPath();
-        ctx.moveTo(s * 0.18, s * 0.84);
-        ctx.quadraticCurveTo(s * 0.16, s * 0.18, s * 0.84, s * 0.16);
-        ctx.quadraticCurveTo(s * 0.82, s * 0.82, s * 0.18, s * 0.84);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(s * 0.18, s * 0.84);
-        ctx.lineTo(s * 0.72, s * 0.28);
-        ctx.stroke();
-        break;
-      }
-      case "fragile": {
-        ctx.beginPath();
-        ctx.moveTo(s * 0.28, s * 0.12);
-        ctx.lineTo(s * 0.72, s * 0.12);
-        ctx.quadraticCurveTo(s * 0.74, s * 0.56, s * 0.5, s * 0.56);
-        ctx.quadraticCurveTo(s * 0.26, s * 0.56, s * 0.28, s * 0.12);
-        ctx.moveTo(s * 0.5, s * 0.56);
-        ctx.lineTo(s * 0.5, s * 0.86);
-        ctx.moveTo(s * 0.3, s * 0.86);
-        ctx.lineTo(s * 0.7, s * 0.86);
-        ctx.stroke();
-        // Spricka i glaset
-        ctx.beginPath();
-        ctx.moveTo(s * 0.52, s * 0.14);
-        ctx.lineTo(s * 0.44, s * 0.28);
-        ctx.lineTo(s * 0.56, s * 0.36);
-        ctx.lineTo(s * 0.48, s * 0.48);
-        ctx.stroke();
-        break;
-      }
-      case "arrows_up": {
-        const drawArrow = (ax) => {
-          ctx.beginPath();
-          ctx.moveTo(ax, s * 0.74);
-          ctx.lineTo(ax, s * 0.18);
-          ctx.moveTo(ax - s * 0.14, s * 0.34);
-          ctx.lineTo(ax, s * 0.16);
-          ctx.lineTo(ax + s * 0.14, s * 0.34);
-          ctx.stroke();
-        };
-        drawArrow(s * 0.3);
-        drawArrow(s * 0.7);
-        ctx.fillRect(s * 0.12, s * 0.82, s * 0.76, Math.max(3, s * 0.08));
-        break;
-      }
-      case "warning": {
-        ctx.beginPath();
-        ctx.moveTo(s * 0.5, s * 0.12);
-        ctx.lineTo(s * 0.9, s * 0.86);
-        ctx.lineTo(s * 0.1, s * 0.86);
-        ctx.closePath();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(s * 0.5, s * 0.36);
-        ctx.lineTo(s * 0.5, s * 0.62);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(s * 0.5, s * 0.74, Math.max(2, s * 0.05), 0, Math.PI * 2);
-        ctx.fill();
-        break;
-      }
-      case "no_knife": {
-        ctx.beginPath();
-        ctx.arc(s * 0.5, s * 0.5, s * 0.38, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(s * 0.28, s * 0.68);
-        ctx.lineTo(s * 0.72, s * 0.28);
-        ctx.lineTo(s * 0.66, s * 0.44);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(s * 0.22, s * 0.22);
-        ctx.lineTo(s * 0.78, s * 0.78);
-        ctx.stroke();
-        break;
-      }
-      case "wifi": {
-        const cx = s * 0.5, cy = s * 0.78;
-        ctx.beginPath();
-        ctx.arc(cx, cy, Math.max(3, s * 0.07), 0, Math.PI * 2);
-        ctx.fill();
-        [0.24, 0.42, 0.6].forEach((r) => {
-          ctx.beginPath();
-          ctx.arc(cx, cy, s * r, Math.PI * 1.22, Math.PI * 1.78);
-          ctx.stroke();
-        });
-        break;
-      }
-      case "bolt": {
-        ctx.beginPath();
-        ctx.moveTo(s * 0.56, s * 0.08);
-        ctx.lineTo(s * 0.22, s * 0.54);
-        ctx.lineTo(s * 0.5, s * 0.54);
-        ctx.lineTo(s * 0.42, s * 0.92);
-        ctx.lineTo(s * 0.78, s * 0.44);
-        ctx.lineTo(s * 0.5, s * 0.44);
-        ctx.closePath();
-        ctx.fill();
-        break;
-      }
-      case "server": {
-        [0.14, 0.42, 0.7].forEach((ry) => {
-          ctx.strokeRect(s * 0.14, s * ry, s * 0.72, s * 0.2);
-          ctx.fillRect(s * 0.22, s * (ry + 0.07), s * 0.08, s * 0.06);
-          ctx.fillRect(s * 0.36, s * (ry + 0.07), s * 0.08, s * 0.06);
-        });
-        break;
-      }
-      case "battery": {
-        ctx.strokeRect(s * 0.12, s * 0.28, s * 0.68, s * 0.44);
-        ctx.fillRect(s * 0.8, s * 0.4, s * 0.1, s * 0.2);
-        ctx.fillRect(s * 0.2, s * 0.36, s * 0.16, s * 0.28);
-        ctx.fillRect(s * 0.4, s * 0.36, s * 0.16, s * 0.28);
-        ctx.fillRect(s * 0.6, s * 0.36, s * 0.12, s * 0.28);
-        break;
-      }
-      case "gift": {
-        ctx.strokeRect(s * 0.16, s * 0.38, s * 0.68, s * 0.5);
-        ctx.strokeRect(s * 0.12, s * 0.26, s * 0.76, s * 0.14);
-        ctx.beginPath();
-        ctx.moveTo(s * 0.5, s * 0.26);
-        ctx.lineTo(s * 0.5, s * 0.88);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.ellipse(s * 0.38, s * 0.2, s * 0.12, s * 0.08, -0.3, 0, Math.PI * 2);
-        ctx.ellipse(s * 0.62, s * 0.2, s * 0.12, s * 0.08, 0.3, 0, Math.PI * 2);
-        ctx.stroke();
-        break;
-      }
-      case "heart": {
-        ctx.beginPath();
-        ctx.moveTo(s * 0.5, s * 0.84);
-        ctx.bezierCurveTo(s * 0.1, s * 0.56, s * 0.12, s * 0.2, s * 0.34, s * 0.2);
-        ctx.bezierCurveTo(s * 0.44, s * 0.2, s * 0.5, s * 0.3, s * 0.5, s * 0.34);
-        ctx.bezierCurveTo(s * 0.5, s * 0.3, s * 0.56, s * 0.2, s * 0.66, s * 0.2);
-        ctx.bezierCurveTo(s * 0.88, s * 0.2, s * 0.9, s * 0.56, s * 0.5, s * 0.84);
-        ctx.fill();
-        break;
-      }
-      case "star": {
-        const cx = s * 0.5, cy = s * 0.5, ro = s * 0.4, ri = s * 0.17;
-        ctx.beginPath();
-        for (let i = 0; i < 10; i++) {
-          const r = i % 2 === 0 ? ro : ri;
-          const a = -Math.PI / 2 + (i * Math.PI) / 5;
-          const px = cx + Math.cos(a) * r;
-          const py = cy + Math.sin(a) * r;
-          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.fill();
-        break;
-      }
-      case "tag": {
-        ctx.beginPath();
-        ctx.moveTo(s * 0.14, s * 0.14);
-        ctx.lineTo(s * 0.52, s * 0.14);
-        ctx.lineTo(s * 0.88, s * 0.5);
-        ctx.lineTo(s * 0.5, s * 0.88);
-        ctx.lineTo(s * 0.14, s * 0.52);
-        ctx.closePath();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(s * 0.32, s * 0.32, s * 0.06, 0, Math.PI * 2);
-        ctx.fill();
-        break;
-      }
-      case "user": {
-        ctx.beginPath();
-        ctx.arc(s * 0.5, s * 0.32, s * 0.18, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(s * 0.5, s * 0.92, s * 0.34, Math.PI * 1.12, Math.PI * 1.88);
-        ctx.stroke();
-        break;
-      }
-      default:
-        break;
-    }
-    ctx.restore();
-  }
-
-  // ===== RIT-HJÄLPARE =====
   function fitText(ctx, text, maxW, maxSize, minSize, bold = true, font = "Arial") {
     const str = String(text || "").trim();
     if (!str) return minSize;
@@ -299,17 +39,6 @@
     return sz;
   }
 
-  function roundRect(ctx, x, y, w, h, r) {
-    const rad = Math.min(r, w / 2, h / 2);
-    ctx.beginPath();
-    ctx.moveTo(x + rad, y);
-    ctx.arcTo(x + w, y, x + w, y + h, rad);
-    ctx.arcTo(x + w, y + h, x, y + h, rad);
-    ctx.arcTo(x, y + h, x, y, rad);
-    ctx.arcTo(x, y, x + w, y, rad);
-    ctx.closePath();
-  }
-
   function drawHazardStripes(ctx, x, y, w, h) {
     ctx.save();
     ctx.beginPath();
@@ -331,97 +60,187 @@
     ctx.restore();
   }
 
-  function drawDoubleVintageFrame(ctx, W, H) {
-    const m = Math.max(6, Math.round(Math.min(W, H) * 0.03));
-    const r = Math.max(10, Math.round(Math.min(W, H) * 0.06));
-    ctx.strokeStyle = "#000000";
-    ctx.lineWidth = Math.max(3, Math.round(Math.min(W, H) * 0.014));
-    roundRect(ctx, m, m, W - m * 2, H - m * 2, r);
-    ctx.stroke();
-    ctx.lineWidth = Math.max(2, Math.round(Math.min(W, H) * 0.006));
-    roundRect(ctx, m + 9, m + 9, W - (m + 9) * 2, H - (m + 9) * 2, Math.max(4, r - 6));
-    ctx.stroke();
-  }
+  // ===== 6 MODERNA LAYOUTMOTORER (använder LabelArtwork.drawFrame + drawIcon) =====
 
-  function renderHeaderBannerLayout(ctx, W, H, { icon, bannerText, mainText, sub1, sub2, border = true }) {
-    const m = Math.max(4, Math.round(Math.min(W, H) * 0.02));
-    const hdrH = Math.round(H * 0.30);
-    if (border) {
-      ctx.strokeStyle = "#000000";
-      ctx.lineWidth = Math.max(3, Math.round(Math.min(W, H) * 0.01));
-      ctx.strokeRect(m, m, W - m * 2, H - m * 2);
-    }
+  function layoutBanner(ctx, W, H, { frame, icon, bannerText, mainText, sub1, sub2 }) {
+    const A = window.LabelArtwork;
+    const padX = Math.round(W * 0.055);
+    const padY = Math.round(H * 0.08);
+    const hdrH = Math.round(H * 0.25);
+
+    A.drawFrame(ctx, frame, W, H);
     ctx.fillStyle = "#000000";
-    ctx.fillRect(m, m, W - m * 2, hdrH);
+    A.roundRect(ctx, padX, padY, W - padX * 2, hdrH, 8);
+    ctx.fill();
 
-    const pad = Math.round(W * 0.035);
-    const iconS = icon ? Math.round(hdrH * 0.72) : 0;
-    if (icon) {
-      drawIcon(ctx, icon, m + pad, m + Math.round((hdrH - iconS) / 2), iconS, "#ffffff");
+    const iconS = (icon && icon !== "none") ? Math.round(hdrH * 0.72) : 0;
+    if (iconS) {
+      A.drawIcon(ctx, icon, padX + 12, padY + Math.round((hdrH - iconS) / 2), iconS, "#ffffff");
     }
-    const textX = m + pad + (icon ? iconS + Math.round(W * 0.025) : 0);
-    drawFittedLine(ctx, bannerText, textX, m + hdrH / 2, W - textX - m - pad, hdrH * 0.6, 14, {
+    const tx = padX + 14 + (iconS ? iconS + 10 : 0);
+    drawFittedLine(ctx, bannerText, tx, padY + hdrH / 2, W - tx - padX - 10, hdrH * 0.62, 13, {
       color: "#ffffff", bold: true, baseline: "middle"
     });
 
-    const bodyY = m + hdrH + Math.round(H * 0.06);
-    const bodyH = H - bodyY - m - Math.round(H * 0.04);
-    const innerW = W - m * 2 - pad * 2;
+    const bodyY = padY + hdrH + Math.round(H * 0.05);
+    const bodyH = H - bodyY - padY;
+    const innerW = W - padX * 2 - 8;
     const lines = [mainText, sub1, sub2].filter((t) => t && String(t).trim() !== "");
     if (lines.length === 1) {
-      drawFittedLine(ctx, lines[0], W / 2, bodyY + bodyH / 2, innerW, bodyH * 0.56, 16, {
-        align: "center", baseline: "middle", bold: true
-      });
+      drawFittedLine(ctx, lines[0], W / 2, bodyY + bodyH / 2, innerW, bodyH * 0.54, 16, { align: "center", baseline: "middle", bold: true });
     } else if (lines.length === 2) {
-      drawFittedLine(ctx, lines[0], m + pad, bodyY + bodyH * 0.08, innerW, bodyH * 0.42, 16, { bold: true });
-      drawFittedLine(ctx, lines[1], m + pad, bodyY + bodyH * 0.56, innerW, bodyH * 0.30, 14, { bold: false });
+      drawFittedLine(ctx, lines[0], padX + 4, bodyY + bodyH * 0.06, innerW, bodyH * 0.42, 15, { bold: true });
+      drawFittedLine(ctx, lines[1], padX + 4, bodyY + bodyH * 0.55, innerW, bodyH * 0.30, 13, { bold: false });
     } else if (lines.length >= 3) {
-      drawFittedLine(ctx, lines[0], m + pad, bodyY + bodyH * 0.02, innerW, bodyH * 0.34, 15, { bold: true });
-      drawFittedLine(ctx, lines[1], m + pad, bodyY + bodyH * 0.42, innerW, bodyH * 0.25, 13, { bold: false });
-      drawFittedLine(ctx, lines[2], m + pad, bodyY + bodyH * 0.72, innerW, bodyH * 0.23, 12, { bold: false });
+      drawFittedLine(ctx, lines[0], padX + 4, bodyY + bodyH * 0.02, innerW, bodyH * 0.34, 14, { bold: true });
+      drawFittedLine(ctx, lines[1], padX + 4, bodyY + bodyH * 0.42, innerW, bodyH * 0.24, 12, { bold: false });
+      drawFittedLine(ctx, lines[2], padX + 4, bodyY + bodyH * 0.72, innerW, bodyH * 0.22, 11, { bold: false });
     }
   }
 
-  function renderIconLeftLayout(ctx, W, H, { icon, title, line1, line2, doubleFrame = false }) {
-    if (doubleFrame) {
-      drawDoubleVintageFrame(ctx, W, H);
-    } else {
-      const m = Math.max(4, Math.round(Math.min(W, H) * 0.02));
-      ctx.strokeStyle = "#000000";
-      ctx.lineWidth = Math.max(3, Math.round(Math.min(W, H) * 0.012));
-      ctx.strokeRect(m, m, W - m * 2, H - m * 2);
+  function layoutStickerLeft(ctx, W, H, { frame, icon, eyebrow, title, line1, line2, divider = true }) {
+    const A = window.LabelArtwork;
+    A.drawFrame(ctx, frame, W, H);
+
+    const padX = Math.round(W * 0.07);
+    const padY = Math.round(H * 0.11);
+    const hasIcon = icon && icon !== "none";
+    const iconBox = hasIcon ? Math.round(Math.min(H - padY * 2, W * 0.30)) : 0;
+
+    if (hasIcon) {
+      A.drawIcon(ctx, icon, padX, Math.round((H - iconBox) / 2), iconBox, "#000000");
     }
-    const pad = Math.round(Math.min(W, H) * 0.08);
-    const iconBox = Math.round(Math.min(H - pad * 2, W * 0.28));
-    drawIcon(ctx, icon, pad, Math.round((H - iconBox) / 2), iconBox, "#000000");
 
-    const divX = pad + iconBox + Math.round(W * 0.025);
-    ctx.fillStyle = "#000000";
-    ctx.fillRect(divX, pad, 3, H - pad * 2);
+    let tx = padX;
+    if (hasIcon) {
+      if (divider) {
+        const divX = padX + iconBox + Math.round(W * 0.025);
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(divX, padY + 6, 3, H - (padY + 6) * 2);
+        tx = divX + Math.round(W * 0.03);
+      } else {
+        tx = padX + iconBox + Math.round(W * 0.04);
+      }
+    }
+    const tw = Math.max(60, W - tx - padX);
 
-    const tx = divX + Math.round(W * 0.03);
-    const tw = W - tx - pad;
+    let cy = padY + 2;
+    if (eyebrow && String(eyebrow).trim()) {
+      const pillH = Math.round(H * 0.13);
+      ctx.fillStyle = "#000000";
+      A.roundRect(ctx, tx, cy, Math.min(tw, Math.round(tw * 0.75)), pillH, 6);
+      ctx.fill();
+      drawFittedLine(ctx, eyebrow, tx + 10, cy + pillH / 2, Math.round(tw * 0.75) - 20, pillH * 0.62, 10, {
+        color: "#ffffff", bold: true, baseline: "middle"
+      });
+      cy += pillH + Math.round(H * 0.04);
+    }
+
     const extras = [line1, line2].filter((t) => t && String(t).trim() !== "");
+    const remH = H - cy - padY;
     if (extras.length === 0) {
-      drawFittedLine(ctx, title, tx + tw / 2, H / 2, tw, H * 0.34, 16, { align: "center", baseline: "middle", bold: true });
+      drawFittedLine(ctx, title, tx + (hasIcon ? 0 : tw / 2), cy + remH / 2, tw, remH * 0.48, 16, {
+        align: hasIcon ? "left" : "center", baseline: "middle", bold: true
+      });
     } else if (extras.length === 1) {
-      drawFittedLine(ctx, title, tx, H * 0.22, tw, H * 0.26, 16, { bold: true });
-      drawFittedLine(ctx, extras[0], tx, H * 0.56, tw, H * 0.18, 13, { bold: false });
+      drawFittedLine(ctx, title, tx, cy + remH * 0.06, tw, remH * 0.42, 15, { bold: true });
+      drawFittedLine(ctx, extras[0], tx, cy + remH * 0.56, tw, remH * 0.28, 12, { bold: false });
     } else {
-      drawFittedLine(ctx, title, tx, H * 0.14, tw, H * 0.24, 15, { bold: true });
-      drawFittedLine(ctx, extras[0], tx, H * 0.45, tw, H * 0.17, 13, { bold: true });
-      drawFittedLine(ctx, extras[1], tx, H * 0.68, tw, H * 0.15, 12, { bold: false });
+      drawFittedLine(ctx, title, tx, cy + remH * 0.02, tw, remH * 0.34, 14, { bold: true });
+      drawFittedLine(ctx, extras[0], tx, cy + remH * 0.42, tw, remH * 0.24, 12, { bold: true });
+      drawFittedLine(ctx, extras[1], tx, cy + remH * 0.72, tw, remH * 0.21, 11, { bold: false });
     }
   }
 
-  function renderQrLayout(ctx, W, H, { qrText, icon, badge, title, line1, line2 }) {
-    const m = Math.max(4, Math.round(Math.min(W, H) * 0.02));
-    ctx.strokeStyle = "#000000";
-    ctx.lineWidth = Math.max(3, Math.round(Math.min(W, H) * 0.01));
-    ctx.strokeRect(m, m, W - m * 2, H - m * 2);
+  function layoutCenteredCard(ctx, W, H, { frame, icon, eyebrow, title, sub1, sub2, sideStars = false }) {
+    const A = window.LabelArtwork;
+    A.drawFrame(ctx, frame, W, H);
 
-    const pad = Math.round(Math.min(W, H) * 0.055);
-    const qrBox = Math.round(Math.min(H - pad * 2, W * 0.44));
+    const padX = Math.round(W * 0.09);
+    const padY = Math.round(H * 0.10);
+    const hasIcon = icon && icon !== "none";
+    const innerW = W - padX * 2;
+    let cy = padY;
+
+    if (sideStars) {
+      const st = Math.round(Math.min(W, H) * 0.07);
+      A.drawMiniStar(ctx, padX * 0.9, H * 0.5, st, "#000000");
+      A.drawMiniStar(ctx, W - padX * 0.9, H * 0.5, st, "#000000");
+    }
+
+    if (hasIcon) {
+      const icS = Math.round(Math.min(W, H) * 0.24);
+      A.drawIcon(ctx, icon, Math.round((W - icS) / 2), cy, icS, "#000000");
+      cy += icS + Math.round(H * 0.02);
+    } else if (eyebrow) {
+      drawFittedLine(ctx, eyebrow, W / 2, cy, innerW, H * 0.11, 10, { align: "center", bold: true });
+      cy += Math.round(H * 0.14);
+    }
+
+    const remH = H - cy - padY;
+    const subs = [sub1, sub2].filter((t) => t && String(t).trim() !== "");
+    if (subs.length === 0) {
+      drawFittedLine(ctx, title, W / 2, cy + remH / 2, innerW, remH * 0.58, 16, { align: "center", baseline: "middle", bold: true });
+    } else if (subs.length === 1) {
+      drawFittedLine(ctx, title, W / 2, cy + remH * 0.06, innerW, remH * 0.48, 15, { align: "center", bold: true });
+      drawFittedLine(ctx, subs[0], W / 2, cy + remH * 0.62, innerW, remH * 0.28, 11, { align: "center", bold: false });
+    } else {
+      drawFittedLine(ctx, title, W / 2, cy + remH * 0.02, innerW, remH * 0.38, 14, { align: "center", bold: true });
+      drawFittedLine(ctx, subs[0], W / 2, cy + remH * 0.48, innerW, remH * 0.24, 11, { align: "center", bold: true });
+      drawFittedLine(ctx, subs[1], W / 2, cy + remH * 0.76, innerW, remH * 0.20, 10, { align: "center", bold: false });
+    }
+  }
+
+  function layoutSplitSide(ctx, W, H, { frame, icon, sideText, title, sub1, sub2, sideRight = false }) {
+    const A = window.LabelArtwork;
+    A.drawFrame(ctx, frame, W, H);
+
+    const padX = Math.round(W * 0.055);
+    const padY = Math.round(H * 0.085);
+    const sideW = Math.round(W * 0.30);
+    const sideX = sideRight ? W - padX - sideW : padX;
+
+    ctx.fillStyle = "#000000";
+    A.roundRect(ctx, sideX, padY, sideW, H - padY * 2, 8);
+    ctx.fill();
+
+    const hasIcon = icon && icon !== "none";
+    if (hasIcon && sideText) {
+      const icS = Math.round(Math.min(sideW * 0.56, (H - padY * 2) * 0.48));
+      A.drawIcon(ctx, icon, sideX + Math.round((sideW - icS) / 2), padY + Math.round((H - padY * 2) * 0.10), icS, "#ffffff");
+      drawFittedLine(ctx, sideText, sideX + sideW / 2, H - padY - Math.round((H - padY * 2) * 0.20), sideW - 18, H * 0.16, 11, {
+        color: "#ffffff", align: "center", baseline: "middle", bold: true
+      });
+    } else if (hasIcon) {
+      const icS = Math.round(Math.min(sideW * 0.72, (H - padY * 2) * 0.72));
+      A.drawIcon(ctx, icon, sideX + Math.round((sideW - icS) / 2), Math.round((H - icS) / 2), icS, "#ffffff");
+    } else {
+      drawFittedLine(ctx, sideText, sideX + sideW / 2, H / 2, sideW - 18, H * 0.30, 14, {
+        color: "#ffffff", align: "center", baseline: "middle", bold: true
+      });
+    }
+
+    const tx = sideRight ? padX + 8 : sideX + sideW + Math.round(W * 0.035);
+    const tw = W - padX * 2 - sideW - Math.round(W * 0.045);
+    const extras = [sub1, sub2].filter((t) => t && String(t).trim() !== "");
+    if (extras.length === 0) {
+      drawFittedLine(ctx, title, tx, H / 2, tw, H * 0.28, 15, { baseline: "middle", bold: true });
+    } else if (extras.length === 1) {
+      drawFittedLine(ctx, title, tx, padY + (H - padY * 2) * 0.12, tw, H * 0.25, 14, { bold: true });
+      drawFittedLine(ctx, extras[0], tx, padY + (H - padY * 2) * 0.56, tw, H * 0.16, 12, { bold: false });
+    } else {
+      drawFittedLine(ctx, title, tx, padY + (H - padY * 2) * 0.06, tw, H * 0.23, 14, { bold: true });
+      drawFittedLine(ctx, extras[0], tx, padY + (H - padY * 2) * 0.44, tw, H * 0.16, 12, { bold: true });
+      drawFittedLine(ctx, extras[1], tx, padY + (H - padY * 2) * 0.72, tw, H * 0.14, 11, { bold: false });
+    }
+  }
+
+  function layoutQrCard(ctx, W, H, { frame, icon, qrText, badge, title, line1, line2 }) {
+    const A = window.LabelArtwork;
+    A.drawFrame(ctx, frame, W, H);
+
+    const pad = Math.round(Math.min(W, H) * 0.09);
+    const qrBox = Math.round(Math.min(H - pad * 2, W * 0.42));
     const qrX = W - pad - qrBox;
     const qrY = Math.round((H - qrBox) / 2);
 
@@ -429,62 +248,459 @@
       window.QrCode.drawToCanvas(ctx, qrText, qrX, qrY, qrBox, 2);
     }
 
-    const tx = pad + m;
-    const tw = Math.max(60, qrX - tx - pad * 0.6);
-    let cy = pad + m;
+    const tx = pad;
+    const tw = Math.max(60, qrX - tx - Math.round(W * 0.025));
+    let cy = pad;
 
     if (badge) {
-      const bH = Math.round(H * 0.16);
+      const bH = Math.round(H * 0.15);
       ctx.fillStyle = "#000000";
-      roundRect(ctx, tx, cy, tw, bH, 6);
+      A.roundRect(ctx, tx, cy, tw, bH, 6);
       ctx.fill();
-      const icS = icon ? Math.round(bH * 0.72) : 0;
-      if (icon) drawIcon(ctx, icon, tx + 10, cy + Math.round((bH - icS) / 2), icS, "#ffffff");
-      drawFittedLine(ctx, badge, tx + 12 + (icS ? icS + 8 : 0), cy + bH / 2, tw - icS - 24, bH * 0.6, 12, {
+      const icS = (icon && icon !== "none") ? Math.round(bH * 0.70) : 0;
+      if (icS) A.drawIcon(ctx, icon, tx + 8, cy + Math.round((bH - icS) / 2), icS, "#ffffff");
+      drawFittedLine(ctx, badge, tx + 10 + (icS ? icS + 8 : 0), cy + bH / 2, tw - icS - 20, bH * 0.58, 11, {
         color: "#ffffff", bold: true, baseline: "middle"
       });
-      cy += bH + Math.round(H * 0.06);
+      cy += bH + Math.round(H * 0.05);
     }
 
-    drawFittedLine(ctx, title, tx, cy, tw, H * 0.18, 14, { bold: true });
-    cy += Math.round(H * 0.23);
+    drawFittedLine(ctx, title, tx, cy, tw, H * 0.18, 13, { bold: true });
+    cy += Math.round(H * 0.22);
     if (line1) {
-      drawFittedLine(ctx, line1, tx, cy, tw, H * 0.13, 12, { bold: true });
-      cy += Math.round(H * 0.18);
+      drawFittedLine(ctx, line1, tx, cy, tw, H * 0.13, 11, { bold: true });
+      cy += Math.round(H * 0.17);
     }
     if (line2) {
-      drawFittedLine(ctx, line2, tx, cy, tw, H * 0.11, 11, { bold: false });
+      drawFittedLine(ctx, line2, tx, cy, tw, H * 0.105, 10, { bold: false });
     }
   }
 
-  // ===== ALLA 31 MALLAR =====
+  // ===== KATEGORIER =====
   const CATEGORIES = [
     "Alla",
     "Favoriter",
     "Mina mallar",
+    "Jul & Vinter",
+    "Present & Dekor",
     "Hem & Förvaring",
     "Kök & Frys",
     "Frakt & Varning",
     "Teknik & Hemlabb",
-    "Present & Dekor",
     "Kontor & QR"
   ];
 
+  // ===== 56 MALLAR =====
   const TEMPLATES = [
-    // ---------- HEM & FÖRVARING (6) ----------
+    // ================== JUL & VINTER (11) ==================
+    {
+      id: "xmas-santa",
+      name: "God Jul – Glad Tomte",
+      category: "Jul & Vinter",
+      desc: "Glad jultomte med julstjärneram",
+      defaultFrame: "holiday", defaultIcon: "santa",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "GOD JUL!" },
+        { key: "to", label: "Till", defaultValue: "Familjen" },
+        { key: "from", label: "Från", defaultValue: "Tomten" }
+      ],
+      render(ctx, W, H, v) {
+        layoutStickerLeft(ctx, W, H, {
+          frame: v._frame, icon: v._icon, eyebrow: "HO HO HO!",
+          title: v.title, line1: v.to ? `Till: ${v.to}` : "", line2: v.from ? `Från: ${v.from}` : "", divider: false
+        });
+      }
+    },
+    {
+      id: "xmas-snowman",
+      name: "Snögubbe – Vinterhälsning",
+      category: "Jul & Vinter",
+      desc: "Rolig snögubbe med hatt & vågig Labelife-ram",
+      defaultFrame: "scalloped", defaultIcon: "snowman",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "VINTERKRAM!" },
+        { key: "to", label: "Till", defaultValue: "Dig" },
+        { key: "from", label: "Från", defaultValue: "Snögubben" }
+      ],
+      render(ctx, W, H, v) {
+        layoutStickerLeft(ctx, W, H, {
+          frame: v._frame, icon: v._icon,
+          title: v.title, line1: v.to ? `Till: ${v.to}` : "", line2: v.from ? `Från: ${v.from}` : "", divider: false
+        });
+      }
+    },
+    {
+      id: "xmas-reindeer",
+      name: "Rudolf – Rolig Julklapp",
+      category: "Jul & Vinter",
+      desc: "Rudolf med stora horn i frimärksram",
+      defaultFrame: "stamp", defaultIcon: "reindeer",
+      fields: [
+        { key: "badge", label: "Stämpel", defaultValue: "EXPRESS FRÅN NORDPOLEN" },
+        { key: "to", label: "Till", defaultValue: "Snälla barn" },
+        { key: "from", label: "Från", defaultValue: "Rudolf & Tomten" }
+      ],
+      render(ctx, W, H, v) {
+        layoutStickerLeft(ctx, W, H, {
+          frame: v._frame, icon: v._icon, eyebrow: v.badge,
+          title: v.to ? `Till: ${v.to}` : "", line1: v.from ? `Från: ${v.from}` : "", divider: false
+        });
+      }
+    },
+    {
+      id: "xmas-tree",
+      name: "God Jul – Julgran",
+      category: "Jul & Vinter",
+      desc: "Stilren julgran med kulor och dubbelram",
+      defaultFrame: "double", defaultIcon: "xmastree",
+      fields: [
+        { key: "title", label: "Hälsning", defaultValue: "GOD JUL" },
+        { key: "to", label: "Till", defaultValue: "Anna & Erik" },
+        { key: "from", label: "Från", defaultValue: "Göran" }
+      ],
+      render(ctx, W, H, v) {
+        layoutStickerLeft(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.title,
+          line1: v.to ? `Till: ${v.to}` : "", line2: v.from ? `Från: ${v.from}` : ""
+        });
+      }
+    },
+    {
+      id: "xmas-gingerbread",
+      name: "Pepparkaksgubbe",
+      category: "Jul & Vinter",
+      desc: "Söt pepparkaksgubbe med sydd ram – perfekt för julbak!",
+      defaultFrame: "dashed", defaultIcon: "gingerbread",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "HEMBAKT JULGODIS" },
+        { key: "sub", label: "Innehåll", defaultValue: "Pepparkakor & lussebullar" },
+        { key: "from", label: "Av", defaultValue: "Bakat med julkänsla" }
+      ],
+      render(ctx, W, H, v) {
+        layoutStickerLeft(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.title, line1: v.sub, line2: v.from, divider: false
+        });
+      }
+    },
+    {
+      id: "xmas-no-peek",
+      name: "Öppna ej före 24 dec!",
+      category: "Jul & Vinter",
+      desc: "Rolig biljett-etikett till nyfikna julklappsskakare",
+      defaultFrame: "ticket", defaultIcon: "sleigh",
+      fields: [
+        { key: "title", label: "Varning", defaultValue: "ÖPPNA EJ FÖRE 24 DEC!" },
+        { key: "sub", label: "Undertext", defaultValue: "INGET KÄNNANDE ELLER SKAKANDE" },
+        { key: "to", label: "Till", defaultValue: "Till: Nyfiken i en strut" }
+      ],
+      render(ctx, W, H, v) {
+        layoutSplitSide(ctx, W, H, {
+          frame: v._frame, icon: v._icon, sideText: "24 DEC",
+          title: v.title, sub1: v.sub, sub2: v.to
+        });
+      }
+    },
+    {
+      id: "xmas-stocking",
+      name: "Julstrumpa – Från Tomten",
+      category: "Jul & Vinter",
+      desc: "Julstrumpa med pärlram för små klappar",
+      defaultFrame: "dotted", defaultIcon: "stocking",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "GOD JUL!" },
+        { key: "to", label: "Till", defaultValue: "Till: Leo" },
+        { key: "from", label: "Från", defaultValue: "Från: Tomten" }
+      ],
+      render(ctx, W, H, v) {
+        layoutStickerLeft(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.title, line1: v.to, line2: v.from, divider: false
+        });
+      }
+    },
+    {
+      id: "xmas-candycane",
+      name: "Polkagris – Julgodis",
+      category: "Jul & Vinter",
+      desc: "Randig polkagris för godispåsar & burkar",
+      defaultFrame: "scalloped", defaultIcon: "candycane",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "JULGODIS" },
+        { key: "sub", label: "Innehåll", defaultValue: "Knäck, kola & polkagrisar" }
+      ],
+      render(ctx, W, H, v) {
+        layoutCenteredCard(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.title, sub1: v.sub, sideStars: true
+        });
+      }
+    },
+    {
+      id: "xmas-wreath",
+      name: "Julkrans – Lyxig Till/Från",
+      category: "Jul & Vinter",
+      desc: "Klassisk julkrans med lyxiga dekorhörn",
+      defaultFrame: "ornate", defaultIcon: "wreath",
+      fields: [
+        { key: "title", label: "Hälsning", defaultValue: "God Jul" },
+        { key: "to", label: "Till", defaultValue: "Mamma & Pappa" },
+        { key: "from", label: "Från", defaultValue: "Med värme från oss" }
+      ],
+      render(ctx, W, H, v) {
+        layoutStickerLeft(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.title,
+          line1: v.to ? `Till: ${v.to}` : "", line2: v.from ? `Från: ${v.from}` : "", divider: false
+        });
+      }
+    },
+    {
+      id: "xmas-newyear",
+      name: "God Jul & Gott Nytt År",
+      category: "Jul & Vinter",
+      desc: "Modern 3D-skugga med snöflinga",
+      defaultFrame: "shadow3d", defaultIcon: "snowflake",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "GOD JUL & GOTT NYTT ÅR" },
+        { key: "year", label: "År / Hälsning", defaultValue: `Önskar familjen · ${new Date().getFullYear() + 1}` }
+      ],
+      render(ctx, W, H, v) {
+        layoutCenteredCard(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.title, sub1: v.year, sideStars: true
+        });
+      }
+    },
+    {
+      id: "xmas-workshop",
+      name: "Från Tomteverkstaden",
+      category: "Jul & Vinter",
+      desc: "Officiell frimärks-stämpel från Nordpolen",
+      defaultFrame: "stamp", defaultIcon: "santa",
+      fields: [
+        { key: "top", label: "Stämpelrad", defaultValue: "TOMTEVERKSTADEN · NORDPOLEN" },
+        { key: "title", label: "Mottagare", defaultValue: "GODKÄND SNÄLL-LISTA" },
+        { key: "sub", label: "Notering", defaultValue: "Levereras 24 december" }
+      ],
+      render(ctx, W, H, v) {
+        layoutBanner(ctx, W, H, {
+          frame: v._frame, icon: v._icon, bannerText: v.top, mainText: v.title, sub1: v.sub
+        });
+      }
+    },
+
+    // ================== PRESENT & DEKOR (12 MODERNA) ==================
+    {
+      id: "decor-cake",
+      name: "Födelsedagstårta – Grattis!",
+      category: "Present & Dekor",
+      desc: "Tårta med ljus i modern vågig ram",
+      defaultFrame: "scalloped", defaultIcon: "cake",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "GRATTIS PÅ DAGEN!" },
+        { key: "to", label: "Till", defaultValue: "Hipp hipp hurra!" },
+        { key: "from", label: "Från", defaultValue: "Önskar vi alla" }
+      ],
+      render(ctx, W, H, v) {
+        layoutStickerLeft(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.title, line1: v.to, line2: v.from, divider: false
+        });
+      }
+    },
+    {
+      id: "decor-balloons",
+      name: "Fest & Ballonger (3D)",
+      category: "Present & Dekor",
+      desc: "Modern 3D-skugga med festballonger",
+      defaultFrame: "shadow3d", defaultIcon: "balloons",
+      fields: [
+        { key: "eyebrow", label: "Badge", defaultValue: "FIRANDE" },
+        { key: "title", label: "Rubrik", defaultValue: "GRATTIS!" },
+        { key: "sub", label: "Hälsning", defaultValue: "Hoppas dagen blir magisk!" }
+      ],
+      render(ctx, W, H, v) {
+        layoutStickerLeft(ctx, W, H, {
+          frame: v._frame, icon: v._icon, eyebrow: v.eyebrow, title: v.title, line1: v.sub, divider: false
+        });
+      }
+    },
+    {
+      id: "decor-champagne",
+      name: "Skål! Fest & Bröllop",
+      category: "Present & Dekor",
+      desc: "Skålande champagneglas med lyxiga dekorhörn",
+      defaultFrame: "ornate", defaultIcon: "champagne",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "SKÅL!" },
+        { key: "sub", label: "Text", defaultValue: "Tack för att du firar med oss" },
+        { key: "date", label: "Datum", defaultValue: todayIso() }
+      ],
+      render(ctx, W, H, v) {
+        layoutStickerLeft(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.title, line1: v.sub, line2: v.date, divider: false
+        });
+      }
+    },
+    {
+      id: "decor-ticket-gift",
+      name: "Modern Biljett – Present",
+      category: "Present & Dekor",
+      desc: "Trendig kupong-/biljett-ram för presenter",
+      defaultFrame: "ticket", defaultIcon: "gift",
+      fields: [
+        { key: "side", label: "Sidomärke", defaultValue: "GÅVA" },
+        { key: "to", label: "Till", defaultValue: "Till: Anna" },
+        { key: "from", label: "Från", defaultValue: "Från: Göran" },
+        { key: "note", label: "Hälsning", defaultValue: "Bara för att du är bäst" }
+      ],
+      render(ctx, W, H, v) {
+        layoutSplitSide(ctx, W, H, {
+          frame: v._frame, icon: v._icon, sideText: v.side, title: v.to, sub1: v.from, sub2: v.note
+        });
+      }
+    },
+    {
+      id: "decor-love-stamp",
+      name: "Frimärke – Kärleksbrev",
+      category: "Present & Dekor",
+      desc: "Tandad frimärksram med kuvert & hjärtsigill",
+      defaultFrame: "stamp", defaultIcon: "envelope",
+      fields: [
+        { key: "eyebrow", label: "Stämpel", defaultValue: "SPECIALPOST" },
+        { key: "title", label: "Till", defaultValue: "Till någon speciell" },
+        { key: "from", label: "Från", defaultValue: "Med kärlek" }
+      ],
+      render(ctx, W, H, v) {
+        layoutStickerLeft(ctx, W, H, {
+          frame: v._frame, icon: v._icon, eyebrow: v.eyebrow, title: v.title, line1: v.from, divider: false
+        });
+      }
+    },
+    {
+      id: "decor-modern-3d",
+      name: "3D-kort – Modern Minimal",
+      category: "Present & Dekor",
+      desc: "Trendig neo-brutalistisk 3D-skugga + gnistor",
+      defaultFrame: "shadow3d", defaultIcon: "star",
+      fields: [
+        { key: "title", label: "Huvudtext", defaultValue: "TACK!" },
+        { key: "sub", label: "Undertext", defaultValue: "Du gjorde min dag" }
+      ],
+      render(ctx, W, H, v) {
+        layoutCenteredCard(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.title, sub1: v.sub
+        });
+      }
+    },
+    {
+      id: "decor-handmade",
+      name: "Handgjort – Sydd etikett",
+      category: "Present & Dekor",
+      desc: "Streckad sydd ram med hjärta för hantverk",
+      defaultFrame: "dashed", defaultIcon: "heart",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "Handgjort med kärlek" },
+        { key: "by", label: "Skapad av", defaultValue: "Av mig till dig" },
+        { key: "date", label: "År / Datum", defaultValue: String(new Date().getFullYear()) }
+      ],
+      render(ctx, W, H, v) {
+        layoutCenteredCard(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.title, sub1: v.by, sub2: v.date
+        });
+      }
+    },
+    {
+      id: "decor-botanical",
+      name: "Botanisk / Växtetikett",
+      category: "Present & Dekor",
+      desc: "Modern minimalistisk hörnklammer med blomma",
+      defaultFrame: "brackets", defaultIcon: "flower",
+      fields: [
+        { key: "plant", label: "Växt / Blomma", defaultValue: "Monstera Deliciosa" },
+        { key: "care", label: "Skötsel", defaultValue: "Vattna 1 ggr/vecka · Ljust" }
+      ],
+      render(ctx, W, H, v) {
+        layoutStickerLeft(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.plant, line1: v.care, divider: false
+        });
+      }
+    },
+    {
+      id: "decor-fika",
+      name: "Fika & Kaffe",
+      category: "Present & Dekor",
+      desc: "Charmig kaffekopp för kaffeburk eller fikapåse",
+      defaultFrame: "double", defaultIcon: "coffee",
+      fields: [
+        { key: "title", label: "Sort", defaultValue: "MÖRKROSTAT KAFFE" },
+        { key: "sub", label: "Detalj", defaultValue: "Hela bönor · Fikadags!" }
+      ],
+      render(ctx, W, H, v) {
+        layoutStickerLeft(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.title, line1: v.sub, divider: false
+        });
+      }
+    },
+    {
+      id: "decor-pet-paw",
+      name: "Husdjur – Tass",
+      category: "Present & Dekor",
+      desc: "Söt tass för kattmat, burkar eller tillbehör",
+      defaultFrame: "rounded", defaultIcon: "paw",
+      fields: [
+        { key: "pet", label: "Husdjurets namn", defaultValue: "SImba / Luna" },
+        { key: "item", label: "Innehåll", defaultValue: "Godis & leksaker" }
+      ],
+      render(ctx, W, H, v) {
+        layoutStickerLeft(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.pet, line1: v.item, divider: false
+        });
+      }
+    },
+    {
+      id: "decor-dog-bone",
+      name: "Hundgodis / Hundsaker",
+      category: "Present & Dekor",
+      desc: "Hundben med sydd ram för hundens låda/burk",
+      defaultFrame: "dashed", defaultIcon: "bone",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "HUNDGODIS" },
+        { key: "sub", label: "Notering", defaultValue: "Bara för duktiga vovvar!" }
+      ],
+      render(ctx, W, H, v) {
+        layoutCenteredCard(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.title, sub1: v.sub
+        });
+      }
+    },
+    {
+      id: "decor-vip-crown",
+      name: "VIP / Krona – Lyxgåva",
+      category: "Present & Dekor",
+      desc: "Krona i lyxram för extra speciella gåvor",
+      defaultFrame: "ornate", defaultIcon: "crown",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "SPECIAL EDITION" },
+        { key: "sub", label: "Till / Text", defaultValue: "Till en riktig stjärna" }
+      ],
+      render(ctx, W, H, v) {
+        layoutCenteredCard(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.title, sub1: v.sub, sideStars: true
+        });
+      }
+    },
+
+    // ================== HEM & FÖRVARING (8) ==================
     {
       id: "storage-box",
       name: "Förvaringslåda",
       category: "Hem & Förvaring",
       desc: "Tydlig svart toppbård med ikon + innehåll",
+      defaultFrame: "rounded", defaultIcon: "box",
       fields: [
         { key: "category", label: "Kategori / Rum", defaultValue: "FÖRRÅD" },
         { key: "title", label: "Huvudinnehåll", defaultValue: "Vinterkläder" },
         { key: "items", label: "Detaljer", defaultValue: "Mössa, vantar, halsdukar" }
       ],
       render(ctx, W, H, v) {
-        renderHeaderBannerLayout(ctx, W, H, {
-          icon: "box", bannerText: v.category, mainText: v.title, sub1: v.items
+        layoutBanner(ctx, W, H, {
+          frame: v._frame, icon: v._icon, bannerText: v.category, mainText: v.title, sub1: v.items
         });
       }
     },
@@ -493,14 +709,15 @@
       name: "Flyttkartong",
       category: "Hem & Förvaring",
       desc: "Stort rumsnamn + innehåll för flytt",
+      defaultFrame: "bold", defaultIcon: "house",
       fields: [
         { key: "room", label: "Rum", defaultValue: "KÖK" },
         { key: "contents", label: "Innehåll", defaultValue: "Tallrikar & glas" },
         { key: "note", label: "Notering", defaultValue: "ÖMTÅLIGT – HANTERAS VARSAMT" }
       ],
       render(ctx, W, H, v) {
-        renderHeaderBannerLayout(ctx, W, H, {
-          icon: "house", bannerText: `FLYTT · ${v.room}`, mainText: v.contents, sub1: v.note
+        layoutBanner(ctx, W, H, {
+          frame: v._frame, icon: v._icon, bannerText: `FLYTT · ${v.room}`, mainText: v.contents, sub1: v.note
         });
       }
     },
@@ -509,14 +726,15 @@
       name: "Garage & Verktyg",
       category: "Hem & Förvaring",
       desc: "Verktygsikon + kategori och dimension",
+      defaultFrame: "simple", defaultIcon: "wrench",
       fields: [
         { key: "title", label: "Verktyg / Del", defaultValue: "SKRUV & PLUGG" },
         { key: "spec", label: "Storlek / Typ", defaultValue: "Träskruv 4×40 / 5×60 mm" },
         { key: "loc", label: "Hylla / Plats", defaultValue: "Garage – Hylla B2" }
       ],
       render(ctx, W, H, v) {
-        renderIconLeftLayout(ctx, W, H, {
-          icon: "wrench", title: v.title, line1: v.spec, line2: v.loc
+        layoutStickerLeft(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.title, line1: v.spec, line2: v.loc
         });
       }
     },
@@ -525,13 +743,14 @@
       name: "Sortering / Återvinning",
       category: "Hem & Förvaring",
       desc: "Tydlig sopsorteringsetikett med symbol",
+      defaultFrame: "rounded", defaultIcon: "recycle",
       fields: [
         { key: "type", label: "Fraktion", defaultValue: "PLASTFÖRPACKNINGAR" },
         { key: "examples", label: "Exempel", defaultValue: "Burkar, påsar, lock, folie" }
       ],
       render(ctx, W, H, v) {
-        renderIconLeftLayout(ctx, W, H, {
-          icon: "recycle", title: v.type, line1: v.examples
+        layoutStickerLeft(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.type, line1: v.examples
         });
       }
     },
@@ -539,20 +758,49 @@
       id: "wardrobe-shoebox",
       name: "Garderob / Skolåda",
       category: "Hem & Förvaring",
-      desc: "Stilren dubbelram för kläder & skor",
+      desc: "Modern minimalistisk ram för kläder & skor",
+      defaultFrame: "brackets", defaultIcon: "none",
       fields: [
         { key: "item", label: "Plagg / Skor", defaultValue: "Löparskor" },
         { key: "detail", label: "Storlek / Färg", defaultValue: "Stl 43 · Svart / Blå" },
         { key: "season", label: "Säsong / Ägare", defaultValue: "Vår & Sommar" }
       ],
       render(ctx, W, H, v) {
-        drawDoubleVintageFrame(ctx, W, H);
-        const pad = Math.round(W * 0.08);
-        drawFittedLine(ctx, v.item, W / 2, H * 0.18, W - pad * 2, H * 0.28, 16, { align: "center", bold: true });
-        ctx.fillStyle = "#000000";
-        ctx.fillRect(W * 0.22, H * 0.52, W * 0.56, 3);
-        drawFittedLine(ctx, v.detail, W / 2, H * 0.58, W - pad * 2, H * 0.15, 13, { align: "center", bold: true });
-        drawFittedLine(ctx, v.season, W / 2, H * 0.76, W - pad * 2, H * 0.12, 11, { align: "center", bold: false });
+        layoutCenteredCard(ctx, W, H, {
+          frame: v._frame, icon: v._icon, eyebrow: "GARDEROB", title: v.item, sub1: v.detail, sub2: v.season
+        });
+      }
+    },
+    {
+      id: "kids-toybox",
+      name: "Leksakslåda",
+      category: "Hem & Förvaring",
+      desc: "Lekfull 3D-kortetikett för barnrummet",
+      defaultFrame: "shadow3d", defaultIcon: "star",
+      fields: [
+        { key: "title", label: "Leksaker", defaultValue: "LEGO & KLOSSAR" },
+        { key: "sub", label: "Rum / Namn", defaultValue: "Barnrummet" }
+      ],
+      render(ctx, W, H, v) {
+        layoutStickerLeft(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.title, line1: v.sub, divider: false
+        });
+      }
+    },
+    {
+      id: "linen-closet",
+      name: "Linneskåp / Tvätt",
+      category: "Hem & Förvaring",
+      desc: "Ren etikett för lakan, handdukar & korgar",
+      defaultFrame: "dashed", defaultIcon: "house",
+      fields: [
+        { key: "title", label: "Innehåll", defaultValue: "BADLAKAN & HANDDUKAR" },
+        { key: "sub", label: "Storlek / Info", defaultValue: "Tvättas i 60°C" }
+      ],
+      render(ctx, W, H, v) {
+        layoutCenteredCard(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.title, sub1: v.sub
+        });
       }
     },
     {
@@ -560,12 +808,13 @@
       name: "Varningsbård / Obs!",
       category: "Hem & Förvaring",
       desc: "Randig varningsbård upptill & nedtill",
+      defaultFrame: "none", defaultIcon: "warning",
       fields: [
         { key: "title", label: "Rubrik", defaultValue: "RÖR EJ!" },
         { key: "msg", label: "Meddelande", defaultValue: "Pågående projekt – fråga först" }
       ],
       render(ctx, W, H, v) {
-        const barH = Math.max(22, Math.round(H * 0.16));
+        const barH = Math.max(20, Math.round(H * 0.16));
         drawHazardStripes(ctx, 4, 4, W - 8, barH);
         drawHazardStripes(ctx, 4, H - barH - 4, W - 8, barH);
         ctx.strokeStyle = "#000000";
@@ -573,25 +822,26 @@
         ctx.strokeRect(4, 4, W - 8, H - 8);
         const midY = barH + 8;
         const midH = H - (barH + 8) * 2;
-        drawFittedLine(ctx, v.title, W / 2, midY + midH * 0.12, W * 0.88, midH * 0.48, 18, { align: "center", bold: true });
-        drawFittedLine(ctx, v.msg, W / 2, midY + midH * 0.65, W * 0.88, midH * 0.26, 13, { align: "center", bold: false });
+        drawFittedLine(ctx, v.title, W / 2, midY + midH * 0.10, W * 0.88, midH * 0.50, 18, { align: "center", bold: true });
+        drawFittedLine(ctx, v.msg, W / 2, midY + midH * 0.66, W * 0.88, midH * 0.25, 12, { align: "center", bold: false });
       }
     },
 
-    // ---------- KÖK & FRYS (5) ----------
+    // ================== KÖK & FRYS (7) ==================
     {
       id: "freezer-date",
       name: "Frys-etikett (Datum)",
       category: "Kök & Frys",
       desc: "Snöflinga + innehåll, infryst & bäst före",
+      defaultFrame: "rounded", defaultIcon: "snowflake",
       fields: [
         { key: "food", label: "Innehåll", defaultValue: "Köttfärssås (4 port)" },
         { key: "frozen", label: "Infryst datum", defaultValue: todayIso() },
         { key: "bestBefore", label: "Bäst före / Notering", defaultValue: "3 månader i frys" }
       ],
       render(ctx, W, H, v) {
-        renderHeaderBannerLayout(ctx, W, H, {
-          icon: "snowflake", bannerText: "FRYS-ETIKETT", mainText: v.food,
+        layoutBanner(ctx, W, H, {
+          frame: v._frame, icon: v._icon, bannerText: "FRYS-ETIKETT", mainText: v.food,
           sub1: v.frozen ? `Infryst: ${v.frozen}` : "",
           sub2: v.bestBefore ? `Obs: ${v.bestBefore}` : ""
         });
@@ -601,18 +851,16 @@
       id: "spice-jar",
       name: "Kryddburk (Klassisk)",
       category: "Kök & Frys",
-      desc: "Elegant dubbelram för kryddor & skafferi",
+      desc: "Elegant ram för kryddor & skafferi",
+      defaultFrame: "double", defaultIcon: "leaf",
       fields: [
         { key: "spice", label: "Krydda / Vara", defaultValue: "OREGANO" },
         { key: "sub", label: "Undertext", defaultValue: "Ekologisk · Torkad" }
       ],
       render(ctx, W, H, v) {
-        drawDoubleVintageFrame(ctx, W, H);
-        const pad = Math.round(W * 0.09);
-        const leafS = Math.round(Math.min(W, H) * 0.16);
-        drawIcon(ctx, "leaf", Math.round((W - leafS) / 2), Math.round(H * 0.12), leafS, "#000000");
-        drawFittedLine(ctx, v.spice, W / 2, H * 0.36, W - pad * 2, H * 0.28, 16, { align: "center", bold: true });
-        drawFittedLine(ctx, v.sub, W / 2, H * 0.70, W - pad * 2, H * 0.14, 12, { align: "center", bold: false });
+        layoutCenteredCard(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.spice, sub1: v.sub
+        });
       }
     },
     {
@@ -620,36 +868,35 @@
       name: "Matlåda / Kylskåp",
       category: "Kök & Frys",
       desc: "Rätt, tillagningsdatum & håller till",
+      defaultFrame: "rounded", defaultIcon: "chef",
       fields: [
         { key: "dish", label: "Maträtt", defaultValue: "Kycklinggryta med ris" },
         { key: "cooked", label: "Tillagad", defaultValue: todayIso() },
         { key: "note", label: "Allergi / Håller till", defaultValue: "Laktosfri · Ät inom 4 dagar" }
       ],
       render(ctx, W, H, v) {
-        renderIconLeftLayout(ctx, W, H, {
-          icon: "leaf", title: v.dish,
-          line1: v.cooked ? `Tillagad: ${v.cooked}` : "",
-          line2: v.note
+        layoutStickerLeft(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.dish,
+          line1: v.cooked ? `Tillagad: ${v.cooked}` : "", line2: v.note
         });
       }
     },
     {
       id: "homemade-jam",
-      name: "Hemgjort / Sylt",
+      name: "Hemgjort / Syltburk",
       category: "Kök & Frys",
-      desc: "Dekorativ burketikett för sylt & bak",
+      desc: "Burk-illustration + vågig Labelife-ram",
+      defaultFrame: "scalloped", defaultIcon: "jar",
       fields: [
         { key: "product", label: "Produkt", defaultValue: "Jordgubbssylt" },
         { key: "maker", label: "Gjord av", defaultValue: "Hemkokt med kärlek" },
         { key: "date", label: "Datum", defaultValue: todayIso() }
       ],
       render(ctx, W, H, v) {
-        drawDoubleVintageFrame(ctx, W, H);
-        const pad = Math.round(W * 0.1);
-        drawFittedLine(ctx, "★ HEMGJORT ★", W / 2, H * 0.14, W - pad * 2, H * 0.12, 11, { align: "center", bold: true });
-        drawFittedLine(ctx, v.product, W / 2, H * 0.30, W - pad * 2, H * 0.28, 16, { align: "center", bold: true });
-        drawFittedLine(ctx, v.maker, W / 2, H * 0.64, W - pad * 2, H * 0.13, 11, { align: "center", bold: false });
-        drawFittedLine(ctx, v.date, W / 2, H * 0.79, W - pad * 2, H * 0.11, 10, { align: "center", bold: true });
+        layoutStickerLeft(ctx, W, H, {
+          frame: v._frame, icon: v._icon, eyebrow: "HEMGJORT",
+          title: v.product, line1: v.maker, line2: v.date, divider: false
+        });
       }
     },
     {
@@ -657,31 +904,65 @@
       name: "Öppnad förpackning",
       category: "Kök & Frys",
       desc: "Håll koll på när burken/mjölken öppnades",
+      defaultFrame: "simple", defaultIcon: "warning",
       fields: [
         { key: "item", label: "Vara", defaultValue: "Pesto / Sås" },
         { key: "opened", label: "Öppnad", defaultValue: todayIso() },
         { key: "shelf", label: "Hållbarhet", defaultValue: "Håller 5 dagar i kyl" }
       ],
       render(ctx, W, H, v) {
-        renderHeaderBannerLayout(ctx, W, H, {
-          icon: "warning", bannerText: "ÖPPNAD", mainText: v.item,
+        layoutBanner(ctx, W, H, {
+          frame: v._frame, icon: v._icon, bannerText: "ÖPPNAD", mainText: v.item,
           sub1: v.opened ? `Datum: ${v.opened}` : "", sub2: v.shelf
         });
       }
     },
+    {
+      id: "pantry-dry",
+      name: "Skafferi / Torrvaror",
+      category: "Kök & Frys",
+      desc: "Minimalistisk etikett för pasta, mjöl & gryn",
+      defaultFrame: "brackets", defaultIcon: "jar",
+      fields: [
+        { key: "title", label: "Vara", defaultValue: "HAVREGRYN" },
+        { key: "sub", label: "Info / Koktid", defaultValue: "Ekologiska · Koktid 3 min" }
+      ],
+      render(ctx, W, H, v) {
+        layoutStickerLeft(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.title, line1: v.sub, divider: false
+        });
+      }
+    },
+    {
+      id: "tea-coffee-jar",
+      name: "Te- & Kaffeburk",
+      category: "Kök & Frys",
+      desc: "Stilren burketikett med kopp & dekorram",
+      defaultFrame: "ornate", defaultIcon: "coffee",
+      fields: [
+        { key: "title", label: "Sort", defaultValue: "EARL GREY" },
+        { key: "sub", label: "Bryggtid / Temp", defaultValue: "95°C · 3–4 minuter" }
+      ],
+      render(ctx, W, H, v) {
+        layoutCenteredCard(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.title, sub1: v.sub
+        });
+      }
+    },
 
-    // ---------- FRAKT & VARNING (5) ----------
+    // ================== FRAKT & VARNING (6) ==================
     {
       id: "fragile-glass",
       name: "BRÄCKLIGT / FRAGILE",
       category: "Frakt & Varning",
       desc: "Klassisk fraktetikett med sprucket glas",
+      defaultFrame: "bold", defaultIcon: "fragile",
       fields: [
         { key: "title", label: "Huvudtext", defaultValue: "BRÄCKLIGT" },
         { key: "sub", label: "Undertext", defaultValue: "FRAGILE · HANTERAS VARSAMT" }
       ],
       render(ctx, W, H, v) {
-        renderIconLeftLayout(ctx, W, H, { icon: "fragile", title: v.title, line1: v.sub });
+        layoutStickerLeft(ctx, W, H, { frame: v._frame, icon: v._icon, title: v.title, line1: v.sub });
       }
     },
     {
@@ -689,12 +970,13 @@
       name: "DENNA SIDA UPP",
       category: "Frakt & Varning",
       desc: "Två stora uppåtpilar + tydlig text",
+      defaultFrame: "bold", defaultIcon: "arrows_up",
       fields: [
         { key: "title", label: "Rubrik", defaultValue: "DENNA SIDA UPP" },
         { key: "sub", label: "Undertext", defaultValue: "THIS SIDE UP" }
       ],
       render(ctx, W, H, v) {
-        renderIconLeftLayout(ctx, W, H, { icon: "arrows_up", title: v.title, line1: v.sub });
+        layoutStickerLeft(ctx, W, H, { frame: v._frame, icon: v._icon, title: v.title, line1: v.sub });
       }
     },
     {
@@ -702,12 +984,13 @@
       name: "HANTERAS VARSAMT",
       category: "Frakt & Varning",
       desc: "Varningstriangel + tydligt budskap",
+      defaultFrame: "bold", defaultIcon: "warning",
       fields: [
         { key: "title", label: "Rubrik", defaultValue: "HANTERAS VARSAMT" },
         { key: "sub", label: "Detalj", defaultValue: "Känslig elektronik inuti" }
       ],
       render(ctx, W, H, v) {
-        renderIconLeftLayout(ctx, W, H, { icon: "warning", title: v.title, line1: v.sub });
+        layoutStickerLeft(ctx, W, H, { frame: v._frame, icon: v._icon, title: v.title, line1: v.sub });
       }
     },
     {
@@ -715,12 +998,13 @@
       name: "ÖPPNA EJ MED KNIV",
       category: "Frakt & Varning",
       desc: "Förbudssymbol mot kniv vid uppackning",
+      defaultFrame: "bold", defaultIcon: "no_knife",
       fields: [
         { key: "title", label: "Rubrik", defaultValue: "ÖPPNA EJ MED KNIV" },
         { key: "sub", label: "Undertext", defaultValue: "DO NOT USE BLADE TO OPEN" }
       ],
       render(ctx, W, H, v) {
-        renderIconLeftLayout(ctx, W, H, { icon: "no_knife", title: v.title, line1: v.sub });
+        layoutStickerLeft(ctx, W, H, { frame: v._frame, icon: v._icon, title: v.title, line1: v.sub });
       }
     },
     {
@@ -728,25 +1012,43 @@
       name: "Paket / Retur-ID (QR)",
       category: "Frakt & Varning",
       desc: "Order-/spårningsnummer med skannbar QR",
+      defaultFrame: "simple", defaultIcon: "box",
       fields: [
         { key: "title", label: "Rubrik", defaultValue: "RETURPAKET" },
         { key: "orderId", label: "Order- / Kolli-ID", defaultValue: "ORD-2026-48291" },
         { key: "sender", label: "Avsändare", defaultValue: "Göran Ageton" }
       ],
       render(ctx, W, H, v) {
-        renderQrLayout(ctx, W, H, {
-          qrText: v.orderId || "ORDER", icon: "box", badge: v.title,
+        layoutQrCard(ctx, W, H, {
+          frame: v._frame, icon: v._icon, qrText: v.orderId || "ORDER", badge: v.title,
           title: v.orderId, line1: v.sender ? `Avs: ${v.sender}` : ""
         });
       }
     },
+    {
+      id: "thank-you-order",
+      name: "Tack för din beställning",
+      category: "Frakt & Varning",
+      desc: "Modern paket-hälsning för Tradera/Blocket-paket",
+      defaultFrame: "stamp", defaultIcon: "heart",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "TACK FÖR DITT KÖP!" },
+        { key: "sub", label: "Hälsning", defaultValue: "Hoppas paketet kommer väl till pass" }
+      ],
+      render(ctx, W, H, v) {
+        layoutCenteredCard(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.title, sub1: v.sub
+        });
+      }
+    },
 
-    // ---------- TEKNIK & HEMLABB (6) ----------
+    // ================== TEKNIK & HEMLABB (6) ==================
     {
       id: "wifi-qr",
       name: "WiFi-nätverk (QR-kod)",
       category: "Teknik & Hemlabb",
       desc: "Skanna med mobilen för att ansluta direkt!",
+      defaultFrame: "rounded", defaultIcon: "wifi",
       fields: [
         { key: "ssid", label: "WiFi-namn (SSID)", defaultValue: "Hemma-Gast" },
         { key: "pass", label: "Lösenord", defaultValue: "Valkommen2026" },
@@ -755,8 +1057,8 @@
       render(ctx, W, H, v) {
         const sec = v.sec || "WPA";
         const qr = `WIFI:T:${sec};S:${escapeWifi(v.ssid)};P:${escapeWifi(v.pass)};;`;
-        renderQrLayout(ctx, W, H, {
-          qrText: qr, icon: "wifi", badge: "SKANNA FÖR WIFI",
+        layoutQrCard(ctx, W, H, {
+          frame: v._frame, icon: v._icon, qrText: qr, badge: "SKANNA FÖR WIFI",
           title: v.ssid || "WiFi",
           line1: sec === "nopass" ? "Öppet nätverk" : `Lösen: ${v.pass}`,
           line2: "Peka kameran mot QR-koden"
@@ -768,13 +1070,14 @@
       name: "Kabel & Laddare",
       category: "Teknik & Hemlabb",
       desc: "Märk nätadaptrar så du aldrig blandar ihop dem",
+      defaultFrame: "simple", defaultIcon: "bolt",
       fields: [
         { key: "device", label: "Enhet", defaultValue: "Phomemo D450BT" },
         { key: "spec", label: "Spänning / Effekt", defaultValue: "24V · 2.5A (60W)" },
         { key: "note", label: "Extra info", defaultValue: "USB-C / DC-plugg" }
       ],
       render(ctx, W, H, v) {
-        renderIconLeftLayout(ctx, W, H, { icon: "bolt", title: v.device, line1: v.spec, line2: v.note });
+        layoutStickerLeft(ctx, W, H, { frame: v._frame, icon: v._icon, title: v.device, line1: v.spec, line2: v.note });
       }
     },
     {
@@ -782,14 +1085,15 @@
       name: "Server / Hemlabb",
       category: "Teknik & Hemlabb",
       desc: "Hostname, IP-adress & roll för router/Pi/NAS",
+      defaultFrame: "simple", defaultIcon: "server",
       fields: [
         { key: "host", label: "Hostname / Enhet", defaultValue: "Pi-Hole-1" },
         { key: "ip", label: "IP-adress", defaultValue: "192.168.1.10" },
         { key: "role", label: "Roll / Port", defaultValue: "DNS · LAN Port 1" }
       ],
       render(ctx, W, H, v) {
-        renderHeaderBannerLayout(ctx, W, H, {
-          icon: "server", bannerText: v.host, mainText: v.ip, sub1: v.role
+        layoutBanner(ctx, W, H, {
+          frame: v._frame, icon: v._icon, bannerText: v.host, mainText: v.ip, sub1: v.role
         });
       }
     },
@@ -798,14 +1102,15 @@
       name: "Batteri / Laddad",
       category: "Teknik & Hemlabb",
       desc: "Märk batterier med typ och ladddatum",
+      defaultFrame: "rounded", defaultIcon: "battery",
       fields: [
         { key: "name", label: "Batteri / Enhet", defaultValue: "18V Skruvdragare #1" },
         { key: "date", label: "Laddad datum", defaultValue: todayIso() },
         { key: "spec", label: "Kapacitet", defaultValue: "5.0 Ah · Li-Ion" }
       ],
       render(ctx, W, H, v) {
-        renderIconLeftLayout(ctx, W, H, {
-          icon: "battery", title: v.name,
+        layoutStickerLeft(ctx, W, H, {
+          frame: v._frame, icon: v._icon, title: v.name,
           line1: v.date ? `Laddad: ${v.date}` : "", line2: v.spec
         });
       }
@@ -815,14 +1120,15 @@
       name: "Smart Hem / Manual (QR)",
       category: "Teknik & Hemlabb",
       desc: "QR-länk till dashboard, manual eller enhet",
+      defaultFrame: "rounded", defaultIcon: "server",
       fields: [
         { key: "device", label: "Enhet", defaultValue: "Värmepump / Router" },
         { key: "room", label: "Plats / Info", defaultValue: "Tvättstuga · Admin" },
         { key: "url", label: "URL / Länk", defaultValue: "http://192.168.1.1" }
       ],
       render(ctx, W, H, v) {
-        renderQrLayout(ctx, W, H, {
-          qrText: v.url || "http://192.168.1.1", icon: "server", badge: "SMART HEM",
+        layoutQrCard(ctx, W, H, {
+          frame: v._frame, icon: v._icon, qrText: v.url || "http://192.168.1.1", badge: "SMART HEM",
           title: v.device, line1: v.room, line2: v.url
         });
       }
@@ -832,121 +1138,32 @@
       name: "Elskåp / Säkring",
       category: "Teknik & Hemlabb",
       desc: "Tydlig märkning för gruppcentral",
+      defaultFrame: "bold", defaultIcon: "bolt",
       fields: [
         { key: "group", label: "Grupp / Ampere", defaultValue: "GRUPP 4 · 10A" },
         { key: "desc", label: "Förbrukare", defaultValue: "Kök – Uttag & Diskmaskin" }
       ],
       render(ctx, W, H, v) {
-        renderHeaderBannerLayout(ctx, W, H, {
-          icon: "bolt", bannerText: v.group, mainText: v.desc
-        });
+        layoutBanner(ctx, W, H, { frame: v._frame, icon: v._icon, bannerText: v.group, mainText: v.desc });
       }
     },
 
-    // ---------- PRESENT & DEKOR (4) ----------
-    {
-      id: "gift-tag",
-      name: "Presentetikett (Till/Från)",
-      category: "Present & Dekor",
-      desc: "Fin ram med paketikon för presenter",
-      fields: [
-        { key: "to", label: "Till", defaultValue: "Anna" },
-        { key: "from", label: "Från", defaultValue: "Göran" },
-        { key: "note", label: "Hälsning", defaultValue: "Hoppas du gillar den!" }
-      ],
-      render(ctx, W, H, v) {
-        renderIconLeftLayout(ctx, W, H, {
-          icon: "gift",
-          title: v.to ? `Till: ${v.to}` : "Till:",
-          line1: v.from ? `Från: ${v.from}` : "",
-          line2: v.note,
-          doubleFrame: true
-        });
-      }
-    },
-    {
-      id: "congrats",
-      name: "Grattis!",
-      category: "Present & Dekor",
-      desc: "Festlig födelsedags- & gratulationsetikett",
-      fields: [
-        { key: "title", label: "Rubrik", defaultValue: "GRATTIS!" },
-        { key: "name", label: "Namn / Hälsning", defaultValue: "Ha en fantastisk dag!" },
-        { key: "from", label: "Från", defaultValue: "Önskar vi alla" }
-      ],
-      render(ctx, W, H, v) {
-        drawDoubleVintageFrame(ctx, W, H);
-        const starS = Math.round(Math.min(W, H) * 0.16);
-        drawIcon(ctx, "star", Math.round(W * 0.09), Math.round((H - starS) / 2), starS);
-        drawIcon(ctx, "star", W - Math.round(W * 0.09) - starS, Math.round((H - starS) / 2), starS);
-        const innerW = W - (Math.round(W * 0.11) + starS) * 2;
-        drawFittedLine(ctx, v.title, W / 2, H * 0.16, innerW, H * 0.28, 16, { align: "center", bold: true });
-        drawFittedLine(ctx, v.name, W / 2, H * 0.50, innerW, H * 0.16, 12, { align: "center", bold: true });
-        drawFittedLine(ctx, v.from, W / 2, H * 0.72, innerW, H * 0.13, 11, { align: "center", bold: false });
-      }
-    },
-    {
-      id: "christmas",
-      name: "God Jul",
-      category: "Present & Dekor",
-      desc: "Julklappsetikett med snöflinga & dubbelram",
-      fields: [
-        { key: "title", label: "Hälsning", defaultValue: "GOD JUL!" },
-        { key: "to", label: "Till", defaultValue: "Familjen" },
-        { key: "from", label: "Från", defaultValue: "Tomten" }
-      ],
-      render(ctx, W, H, v) {
-        renderIconLeftLayout(ctx, W, H, {
-          icon: "snowflake", title: v.title,
-          line1: v.to ? `Till: ${v.to}` : "",
-          line2: v.from ? `Från: ${v.from}` : "",
-          doubleFrame: true
-        });
-      }
-    },
-    {
-      id: "handmade-love",
-      name: "Handgjort med kärlek",
-      category: "Present & Dekor",
-      desc: "Hjärta + fin ram för hantverk & bak",
-      fields: [
-        { key: "title", label: "Rubrik", defaultValue: "Handgjort med kärlek" },
-        { key: "by", label: "Av", defaultValue: "Skapat av mig" },
-        { key: "date", label: "Datum / År", defaultValue: String(new Date().getFullYear()) }
-      ],
-      render(ctx, W, H, v) {
-        renderIconLeftLayout(ctx, W, H, {
-          icon: "heart", title: v.title, line1: v.by, line2: v.date, doubleFrame: true
-        });
-      }
-    },
-
-    // ---------- KONTOR & QR (5) ----------
+    // ================== KONTOR & QR (6) ==================
     {
       id: "binder-spine",
       name: "Pärmrygg / Arkiv",
       category: "Kontor & QR",
       desc: "Tydlig pärmetikett med årtal-badge",
+      defaultFrame: "simple", defaultIcon: "none",
       fields: [
         { key: "year", label: "Årtal / Kod", defaultValue: String(new Date().getFullYear()) },
         { key: "title", label: "Rubrik", defaultValue: "KVITTON & GARANTIER" },
         { key: "sub", label: "Undertext", defaultValue: "Elektronik, hem & bil" }
       ],
       render(ctx, W, H, v) {
-        const m = Math.max(4, Math.round(Math.min(W, H) * 0.02));
-        ctx.strokeStyle = "#000000";
-        ctx.lineWidth = 3;
-        ctx.strokeRect(m, m, W - m * 2, H - m * 2);
-        const sideW = Math.round(W * 0.26);
-        ctx.fillStyle = "#000000";
-        ctx.fillRect(m, m, sideW, H - m * 2);
-        drawFittedLine(ctx, v.year, m + sideW / 2, H / 2, sideW - 16, H * 0.34, 16, {
-          color: "#ffffff", align: "center", baseline: "middle", bold: true
+        layoutSplitSide(ctx, W, H, {
+          frame: v._frame, icon: v._icon, sideText: v.year, title: v.title, sub1: v.sub
         });
-        const tx = m + sideW + Math.round(W * 0.04);
-        const tw = W - tx - m - Math.round(W * 0.03);
-        drawFittedLine(ctx, v.title, tx, H * 0.24, tw, H * 0.24, 16, { bold: true });
-        drawFittedLine(ctx, v.sub, tx, H * 0.58, tw, H * 0.16, 12, { bold: false });
       }
     },
     {
@@ -954,14 +1171,15 @@
       name: "Länk / Hemsida (QR)",
       category: "Kontor & QR",
       desc: "Skannbar QR-kod till valfri webbsida",
+      defaultFrame: "rounded", defaultIcon: "star",
       fields: [
         { key: "title", label: "Rubrik", defaultValue: "Skanna länken" },
         { key: "url", label: "Webbadress (URL)", defaultValue: "https://etikettskrivare-d450bt.vercel.app" },
         { key: "note", label: "Beskrivning", defaultValue: "Öppnas direkt i mobilen" }
       ],
       render(ctx, W, H, v) {
-        renderQrLayout(ctx, W, H, {
-          qrText: v.url || "https://example.com", badge: "QR-LÄNK",
+        layoutQrCard(ctx, W, H, {
+          frame: v._frame, icon: v._icon, qrText: v.url || "https://example.com", badge: "QR-LÄNK",
           title: v.title, line1: v.note, line2: v.url
         });
       }
@@ -971,6 +1189,7 @@
       name: "Kontaktkort / vCard (QR)",
       category: "Kontor & QR",
       desc: "Skanna för att spara kontakt i telefonen",
+      defaultFrame: "shadow3d", defaultIcon: "user",
       fields: [
         { key: "name", label: "Namn", defaultValue: "Göran Ageton" },
         { key: "phone", label: "Telefon", defaultValue: "+46 70 000 00 00" },
@@ -978,8 +1197,8 @@
       ],
       render(ctx, W, H, v) {
         const vcard = `BEGIN:VCARD\nVERSION:3.0\nFN:${v.name || ""}\nTEL:${v.phone || ""}\nEMAIL:${v.email || ""}\nEND:VCARD`;
-        renderQrLayout(ctx, W, H, {
-          qrText: vcard, icon: "user", badge: "KONTAKT",
+        layoutQrCard(ctx, W, H, {
+          frame: v._frame, icon: v._icon, qrText: vcard, badge: "KONTAKT",
           title: v.name, line1: v.phone, line2: v.email
         });
       }
@@ -989,14 +1208,15 @@
       name: "Namnskylt / Besökare",
       category: "Kontor & QR",
       desc: "Klassisk 'HEJ! JAG HETER'-namnskylt",
+      defaultFrame: "rounded", defaultIcon: "user",
       fields: [
         { key: "banner", label: "Topptext", defaultValue: "HEJ! JAG HETER" },
         { key: "name", label: "Namn", defaultValue: "Göran" },
         { key: "role", label: "Roll / Företag", defaultValue: "Utvecklare" }
       ],
       render(ctx, W, H, v) {
-        renderHeaderBannerLayout(ctx, W, H, {
-          icon: "user", bannerText: v.banner, mainText: v.name, sub1: v.role
+        layoutBanner(ctx, W, H, {
+          frame: v._frame, icon: v._icon, bannerText: v.banner, mainText: v.name, sub1: v.role
         });
       }
     },
@@ -1005,31 +1225,52 @@
       name: "Prislapp / Loppis",
       category: "Kontor & QR",
       desc: "Stor tydlig prislapp med artikel & kommentar",
+      defaultFrame: "ticket", defaultIcon: "tag",
       fields: [
         { key: "item", label: "Artikel", defaultValue: "Retro-lampa i mässing" },
         { key: "price", label: "Pris", defaultValue: "150 kr" },
         { key: "note", label: "Info", defaultValue: "Swish går bra · Fint skick" }
       ],
       render(ctx, W, H, v) {
-        const m = Math.max(4, Math.round(Math.min(W, H) * 0.02));
-        ctx.strokeStyle = "#000000";
-        ctx.lineWidth = 3;
-        ctx.strokeRect(m, m, W - m * 2, H - m * 2);
-
-        const priceW = Math.round(W * 0.36);
-        const priceX = W - m - priceW;
-        ctx.fillStyle = "#000000";
-        ctx.fillRect(priceX, m, priceW, H - m * 2);
-        drawFittedLine(ctx, v.price, priceX + priceW / 2, H / 2, priceW - 18, H * 0.34, 16, {
-          color: "#ffffff", align: "center", baseline: "middle", bold: true
+        layoutSplitSide(ctx, W, H, {
+          frame: v._frame, icon: v._icon, sideText: v.price,
+          title: v.item, sub1: v.note, sideRight: true
         });
-
-        const pad = Math.round(W * 0.04);
-        const tagS = Math.round(Math.min(W, H) * 0.18);
-        drawIcon(ctx, "tag", m + pad, m + pad, tagS);
-        const tw = priceX - m - pad * 2;
-        drawFittedLine(ctx, v.item, m + pad, m + pad + tagS + Math.round(H * 0.05), tw, H * 0.22, 14, { bold: true });
-        drawFittedLine(ctx, v.note, m + pad, H - m - pad - Math.round(H * 0.16), tw, H * 0.13, 11, { bold: false });
+      }
+    },
+    {
+      id: "todo-checklist",
+      name: "Checklista / Att göra",
+      category: "Kontor & QR",
+      desc: "Modern att-göra-lapp med kryssrutor",
+      defaultFrame: "shadow3d", defaultIcon: "none",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "ATT GÖRA" },
+        { key: "i1", label: "Punkt 1", defaultValue: "Handla mat" },
+        { key: "i2", label: "Punkt 2", defaultValue: "Hämta paket" },
+        { key: "i3", label: "Punkt 3", defaultValue: "Ringa verkstad" }
+      ],
+      render(ctx, W, H, v) {
+        const A = window.LabelArtwork;
+        A.drawFrame(ctx, v._frame, W, H);
+        const padX = Math.round(W * 0.07);
+        const padY = Math.round(H * 0.10);
+        drawFittedLine(ctx, v.title, padX, padY, W - padX * 2, H * 0.16, 14, { bold: true });
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(padX, padY + Math.round(H * 0.19), W - padX * 2, 3);
+        const items = [v.i1, v.i2, v.i3].filter((s) => s && s.trim());
+        const startY = padY + Math.round(H * 0.25);
+        const step = Math.round((H - startY - padY) / Math.max(1, items.length));
+        const box = Math.round(Math.min(26, step * 0.55));
+        items.forEach((txt, idx) => {
+          const y = startY + idx * step;
+          ctx.strokeStyle = "#000000";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(padX, y + 4, box, box);
+          drawFittedLine(ctx, txt, padX + box + 14, y + 4 + box / 2, W - padX * 2 - box - 14, box * 0.95, 12, {
+            bold: false, baseline: "middle"
+          });
+        });
       }
     }
   ];
