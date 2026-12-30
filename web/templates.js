@@ -356,7 +356,7 @@
       fields: [
         { key: "title", label: "Hälsning", defaultValue: "GOD JUL" },
         { key: "to", label: "Till", defaultValue: "Anna & Erik" },
-        { key: "from", label: "Från", defaultValue: "Göran" }
+        { key: "from", label: "Från", defaultValue: "Goran" }
       ],
       render(ctx, W, H, v) {
         layoutStickerLeft(ctx, W, H, {
@@ -546,7 +546,7 @@
       fields: [
         { key: "side", label: "Sidomärke", defaultValue: "GÅVA" },
         { key: "to", label: "Till", defaultValue: "Till: Anna" },
-        { key: "from", label: "Från", defaultValue: "Från: Göran" },
+        { key: "from", label: "Från", defaultValue: "Från: Goran" },
         { key: "note", label: "Hälsning", defaultValue: "Bara för att du är bäst" }
       ],
       render(ctx, W, H, v) {
@@ -1016,7 +1016,7 @@
       fields: [
         { key: "title", label: "Rubrik", defaultValue: "RETURPAKET" },
         { key: "orderId", label: "Order- / Kolli-ID", defaultValue: "ORD-2026-48291" },
-        { key: "sender", label: "Avsändare", defaultValue: "Göran Ageton" }
+        { key: "sender", label: "Avsändare", defaultValue: "Goran Ageton" }
       ],
       render(ctx, W, H, v) {
         layoutQrCard(ctx, W, H, {
@@ -1191,7 +1191,7 @@
       desc: "Skanna för att spara kontakt i telefonen",
       defaultFrame: "shadow3d", defaultIcon: "user",
       fields: [
-        { key: "name", label: "Namn", defaultValue: "Göran Ageton" },
+        { key: "name", label: "Namn", defaultValue: "Goran Ageton" },
         { key: "phone", label: "Telefon", defaultValue: "+46 70 000 00 00" },
         { key: "email", label: "E-post", defaultValue: "namn@exempel.se" }
       ],
@@ -1211,7 +1211,7 @@
       defaultFrame: "rounded", defaultIcon: "user",
       fields: [
         { key: "banner", label: "Topptext", defaultValue: "HEJ! JAG HETER" },
-        { key: "name", label: "Namn", defaultValue: "Göran" },
+        { key: "name", label: "Namn", defaultValue: "Goran" },
         { key: "role", label: "Roll / Företag", defaultValue: "Utvecklare" }
       ],
       render(ctx, W, H, v) {
