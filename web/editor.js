@@ -341,9 +341,12 @@
       const uThickScale = clamp(Number(obj.underlineThickness ?? 1), 0.5, 3.0);
       const uWidthScale = clamp(Number(obj.underlineWidthPct ?? 100) / 100, 0.1, 1.5);
       const uAlign = obj.underlineAlign || obj.align || "left";
+      const uOffsetY = clamp(Number(obj.underlineOffsetY ?? 0), -20, 30);
       const uThick = Math.max(1, Math.round(Math.max(2, fontSize * 0.075) * uThickScale));
       const uRanges = Array.isArray(obj.underlineRanges) ? obj.underlineRanges : [];
+      const uRects = [];
 
+      ctx.save();
       ctx.beginPath();
       ctx.rect(obj.x, obj.y, obj.w, obj.h);
       ctx.clip();
@@ -356,14 +359,14 @@
         else if (obj.align === "right") tx = obj.x + obj.w - padX - lw;
 
         ctx.fillText(line, tx, y);
-        const uy = Math.round(y + fontSize * 1.02);
+        const uy = Math.round(y + fontSize * 1.02 + uOffsetY);
 
         if (obj.underline && line.trim() !== "") {
           const drawW = Math.max(4, Math.round(lw * uWidthScale));
           let ux = tx;
           if (uAlign === "center") ux = Math.round(tx + (lw - drawW) / 2);
           else if (uAlign === "right") ux = Math.round(tx + (lw - drawW));
-          ctx.fillRect(ux, uy, drawW, uThick);
+          uRects.push([ux, uy, drawW, uThick]);
         } else if (uRanges.length > 0 && line.length > 0) {
           for (const [rs, re] of uRanges) {
             const ovStart = Math.max(rs, lineObj.start);
@@ -378,12 +381,17 @@
                 let ux = Math.round(tx + offX);
                 if (uAlign === "center") ux = Math.round(tx + offX + (segW - drawW) / 2);
                 else if (uAlign === "right") ux = Math.round(tx + offX + (segW - drawW));
-                ctx.fillRect(ux, uy, drawW, uThick);
+                uRects.push([ux, uy, drawW, uThick]);
               }
             }
           }
         }
         y += lineH;
+      }
+      ctx.restore();
+
+      for (const [ux, uy, uw, uh] of uRects) {
+        ctx.fillRect(ux, uy, uw, uh);
       }
     }
 

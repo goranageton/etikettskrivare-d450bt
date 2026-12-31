@@ -1312,20 +1312,19 @@
         el.tplInspector.appendChild(mkUSlider("Understrykningens längd", 10, 150, 5, sel.underlineWidthPct ?? 100, (n) => `${Math.round(n)}%`, "underlineWidthPct"));
 
         const uAlignRow = document.createElement("div");
-        uAlignRow.className = "tpl-toggle-row";
-        uAlignRow.style.marginTop = "4px";
-        uAlignRow.style.alignItems = "center";
+        uAlignRow.className = "ed-fmt-row";
+        uAlignRow.style.marginTop = "2px";
         const uAlignLbl = document.createElement("span");
         uAlignLbl.textContent = "Placering:";
         uAlignLbl.style.fontSize = "12px";
-        uAlignLbl.style.color = "var(--muted)";
-        uAlignLbl.style.marginRight = "4px";
+        uAlignLbl.style.color = "var(--text-muted)";
+        uAlignLbl.style.marginRight = "2px";
         uAlignRow.appendChild(uAlignLbl);
         const curUAlign = sel.underlineAlign || sel.align || "left";
         for (const [lbl, val] of [["Vänster", "left"], ["Centrerad", "center"], ["Höger", "right"]]) {
           const ab = document.createElement("button");
           ab.type = "button";
-          ab.className = `tpl-toggle-btn${curUAlign === val ? " active" : ""}`;
+          ab.className = `ed-toggle-btn${curUAlign === val ? " active" : ""}`;
           ab.textContent = lbl;
           ab.title = `Placera understrykningen: ${lbl.toLowerCase()}`;
           ab.addEventListener("click", () => tplEditor.updateSelected({ underlineAlign: val }, true));
@@ -1334,6 +1333,7 @@
         el.tplInspector.appendChild(uAlignRow);
 
         el.tplInspector.appendChild(mkUSlider("Understrykningens tjocklek", 0.5, 3.0, 0.1, sel.underlineThickness ?? 1.0, (n) => `${n.toFixed(1)}×`, "underlineThickness"));
+        el.tplInspector.appendChild(mkUSlider("Understrykningens höjd", -20, 30, 1, sel.underlineOffsetY ?? 0, (n) => `${n > 0 ? "+" : ""}${Math.round(n)} px`, "underlineOffsetY"));
       }
     } else if (sel.type === "icon" && window.LabelArtwork) {
       const row = document.createElement("div");
