@@ -492,6 +492,36 @@
     }
   }
 
+  function layoutScandiXmasCard(ctx, W, H, { frame = "none", sticker, title, sub, from }) {
+    const A = window.LabelArtwork;
+    if (frame && frame !== "none") {
+      A.drawFrame(ctx, frame, W, H);
+    }
+    const imgS = Math.round(Math.min(H * 0.88, W * 0.40));
+    const imgX = Math.round(W * 0.04);
+    const imgY = Math.round((H - imgS) / 2);
+    drawSticker(ctx, `./stickers/${sticker}.png`, imgX, imgY, imgS, imgS);
+
+    const txLeft = imgX + imgS + Math.round(W * 0.025);
+    const txRight = Math.round(W * 0.965);
+    const tw = Math.max(80, txRight - txLeft);
+    const cx = Math.round(txLeft + tw / 2);
+
+    drawFittedLine(ctx, title || "GOD JUL!", cx, Math.round(H * 0.32), tw, H * 0.22, 14, {
+      align: "center", baseline: "middle", bold: false, font: "Permanent Marker", canvasH: H
+    });
+    if (sub) {
+      drawFittedLine(ctx, sub, cx, Math.round(H * 0.58), tw, H * 0.13, 10, {
+        align: "center", baseline: "middle", bold: false, font: "Dancing Script", canvasH: H
+      });
+    }
+    if (from) {
+      drawFittedLine(ctx, from, cx, Math.round(H * 0.77), tw, H * 0.145, 11, {
+        align: "center", baseline: "middle", bold: true, font: "Playfair Display", canvasH: H
+      });
+    }
+  }
+
   function layoutRetroTag(ctx, W, H, { frame = "gift_tag_h", line1, line2, sub, font = "Bungee" }) {
     const A = window.LabelArtwork;
     A.drawFrame(ctx, frame, W, H);
@@ -541,7 +571,97 @@
 
   // ===== 56 MALLAR =====
   const TEMPLATES = [
-    // ================== JUL & VINTER (19) ==================
+    // ================== JUL & VINTER (25) ==================
+    {
+      id: "xmas-scandi-tree",
+      name: "Skandi Jul – Keramikgran",
+      category: "Jul & Vinter",
+      desc: "Modern skandinavisk gran med handskriven rubrik",
+      defaultFrame: "none", defaultIcon: "none",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "GOD JUL!" },
+        { key: "sub", label: "Hälsning", defaultValue: "med kärlek," },
+        { key: "from", label: "Namn", defaultValue: "Goran" }
+      ],
+      render(ctx, W, H, v) {
+        layoutScandiXmasCard(ctx, W, H, { frame: v._frame, sticker: "xmas_mod_tree", title: v.title, sub: v.sub, from: v.from });
+      }
+    },
+    {
+      id: "xmas-scandi-bowwreath",
+      name: "Skandi Jul – Rosettkrans",
+      category: "Jul & Vinter",
+      desc: "Lekfull julkrans med rosetter & band",
+      defaultFrame: "none", defaultIcon: "none",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "GOD JUL!" },
+        { key: "sub", label: "Hälsning", defaultValue: "med kärlek," },
+        { key: "from", label: "Namn", defaultValue: "Goran" }
+      ],
+      render(ctx, W, H, v) {
+        layoutScandiXmasCard(ctx, W, H, { frame: v._frame, sticker: "xmas_mod_bowwreath", title: v.title, sub: v.sub, from: v.from });
+      }
+    },
+    {
+      id: "xmas-scandi-stocking",
+      name: "Skandi Jul – Stickad Strumpa",
+      category: "Jul & Vinter",
+      desc: "Stickad skandinavisk julstrumpa med tofs",
+      defaultFrame: "none", defaultIcon: "none",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "GOD JUL!" },
+        { key: "sub", label: "Hälsning", defaultValue: "med kärlek," },
+        { key: "from", label: "Namn", defaultValue: "Mamma & Pappa" }
+      ],
+      render(ctx, W, H, v) {
+        layoutScandiXmasCard(ctx, W, H, { frame: v._frame, sticker: "xmas_mod_stocking", title: v.title, sub: v.sub, from: v.from });
+      }
+    },
+    {
+      id: "xmas-scandi-starball",
+      name: "Skandi Jul – Stjärnjulkula",
+      category: "Jul & Vinter",
+      desc: "Retro-modern stjärnmönstrad julkula",
+      defaultFrame: "none", defaultIcon: "none",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "GOD HELG!" },
+        { key: "sub", label: "Hälsning", defaultValue: "med kärlek," },
+        { key: "from", label: "Namn", defaultValue: "Goran" }
+      ],
+      render(ctx, W, H, v) {
+        layoutScandiXmasCard(ctx, W, H, { frame: v._frame, sticker: "xmas_mod_starball", title: v.title, sub: v.sub, from: v.from });
+      }
+    },
+    {
+      id: "xmas-scandi-giftbox",
+      name: "Skandi Jul – Rutigt Paket",
+      category: "Jul & Vinter",
+      desc: "Handmålat rutigt paket med rosett",
+      defaultFrame: "none", defaultIcon: "none",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "GOD JUL!" },
+        { key: "sub", label: "Hälsning", defaultValue: "med kärlek," },
+        { key: "from", label: "Namn", defaultValue: "Goran" }
+      ],
+      render(ctx, W, H, v) {
+        layoutScandiXmasCard(ctx, W, H, { frame: v._frame, sticker: "xmas_mod_giftbox", title: v.title, sub: v.sub, from: v.from });
+      }
+    },
+    {
+      id: "xmas-scandi-wreath",
+      name: "Skandi Jul – Granriskrans",
+      category: "Jul & Vinter",
+      desc: "Klassisk granriskrans med stor rosett",
+      defaultFrame: "none", defaultIcon: "none",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "GOD JUL!" },
+        { key: "sub", label: "Hälsning", defaultValue: "med kärlek," },
+        { key: "from", label: "Namn", defaultValue: "Familjen" }
+      ],
+      render(ctx, W, H, v) {
+        layoutScandiXmasCard(ctx, W, H, { frame: v._frame, sticker: "xmas_mod_wreath", title: v.title, sub: v.sub, from: v.from });
+      }
+    },
     {
       id: "xmas-vtag-bauble",
       name: "Vintage Tag – Julkula",
