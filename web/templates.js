@@ -579,6 +579,41 @@
     }
   }
 
+  function layoutNordicFolkXmas(ctx, W, H, { frame = "none", icon, title, sub, fromVal, toVal }) {
+    const A = window.LabelArtwork;
+    if (frame && frame !== "none") {
+      A.drawFrame(ctx, frame, W, H);
+    }
+    const icS = Math.round(Math.min(H * 0.84, W * 0.38));
+    const icX = Math.round(W * 0.045);
+    const icY = Math.round((H - icS) / 2);
+    if (icon && icon !== "none") {
+      A.drawIcon(ctx, icon, icX, icY, icS, "#000000");
+    }
+
+    const txLeft = icX + icS + Math.round(W * 0.03);
+    const txRight = Math.round(W * 0.955);
+    const tw = Math.max(80, txRight - txLeft);
+    const cx = Math.round(txLeft + tw / 2);
+
+    drawFittedLine(ctx, title || "God Jul", cx, Math.round(H * 0.25), tw, H * 0.24, 15, {
+      align: "center", baseline: "middle", bold: true, font: "Playfair Display", canvasH: H
+    });
+    if (sub) {
+      drawFittedLine(ctx, sub, cx, Math.round(H * 0.43), tw, H * 0.072, 8, {
+        align: "center", baseline: "middle", bold: true, font: "Cinzel", canvasH: H
+      });
+    }
+    const fromLine = fromVal ? `FRÅN: ${fromVal}` : "FRÅN: ___________________";
+    const toLine = toVal ? `TILL: ${toVal}` : "TILL: ___________________";
+    drawFittedLine(ctx, fromLine, txLeft, Math.round(H * 0.65), tw, H * 0.095, 9, {
+      align: "left", baseline: "middle", bold: false, font: "Montserrat", canvasH: H
+    });
+    drawFittedLine(ctx, toLine, txLeft, Math.round(H * 0.80), tw, H * 0.095, 9, {
+      align: "left", baseline: "middle", bold: false, font: "Montserrat", canvasH: H
+    });
+  }
+
   function layoutRetroTag(ctx, W, H, { frame = "gift_tag_h", line1, line2, sub, font = "Bungee" }) {
     const A = window.LabelArtwork;
     A.drawFrame(ctx, frame, W, H);
@@ -628,7 +663,103 @@
 
   // ===== 56 MALLAR =====
   const TEMPLATES = [
-    // ================== JUL & VINTER (25) ==================
+    // ================== JUL & VINTER (31) ==================
+    {
+      id: "xmas-folk-lantern",
+      name: "Nordisk Jul – Jullykta",
+      category: "Jul & Vinter",
+      desc: "Allmoge-jullykta med bärkvistar & FRÅN/TILL-linjer",
+      defaultFrame: "none", defaultIcon: "folk_lantern",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "God Jul" },
+        { key: "sub", label: "Undertext", defaultValue: "OCH GOTT NYTT ÅR" },
+        { key: "from", label: "Från (lämna tomt för skrivlinje)", defaultValue: "" },
+        { key: "to", label: "Till (lämna tomt för skrivlinje)", defaultValue: "" }
+      ],
+      render(ctx, W, H, v) {
+        layoutNordicFolkXmas(ctx, W, H, { frame: v._frame, icon: v._icon, title: v.title, sub: v.sub, fromVal: v.from, toVal: v.to });
+      }
+    },
+    {
+      id: "xmas-folk-cocoa",
+      name: "Nordisk Jul – Varm Choklad",
+      category: "Jul & Vinter",
+      desc: "Mysig chokladmugg med grädde, snöflinga & polkagris",
+      defaultFrame: "none", defaultIcon: "folk_cocoa",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "God Jul" },
+        { key: "sub", label: "Undertext", defaultValue: "OCH GOTT NYTT ÅR" },
+        { key: "from", label: "Från", defaultValue: "" },
+        { key: "to", label: "Till", defaultValue: "" }
+      ],
+      render(ctx, W, H, v) {
+        layoutNordicFolkXmas(ctx, W, H, { frame: v._frame, icon: v._icon, title: v.title, sub: v.sub, fromVal: v.from, toVal: v.to });
+      }
+    },
+    {
+      id: "xmas-folk-mushroom",
+      name: "Nordisk Jul – Sagosvamp",
+      category: "Jul & Vinter",
+      desc: "Prickig sagosvamp-stuga med dörr & kvistar",
+      defaultFrame: "none", defaultIcon: "folk_mushroom",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "God Jul" },
+        { key: "sub", label: "Undertext", defaultValue: "OCH GOTT NYTT ÅR" },
+        { key: "from", label: "Från", defaultValue: "" },
+        { key: "to", label: "Till", defaultValue: "" }
+      ],
+      render(ctx, W, H, v) {
+        layoutNordicFolkXmas(ctx, W, H, { frame: v._frame, icon: v._icon, title: v.title, sub: v.sub, fromVal: v.from, toVal: v.to });
+      }
+    },
+    {
+      id: "xmas-folk-bells",
+      name: "Nordisk Jul – Julklockor",
+      category: "Jul & Vinter",
+      desc: "Två julklockor med rosett, hjärtan & grankvistar",
+      defaultFrame: "none", defaultIcon: "folk_bells",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "God Jul" },
+        { key: "sub", label: "Undertext", defaultValue: "OCH GOTT NYTT ÅR" },
+        { key: "from", label: "Från", defaultValue: "" },
+        { key: "to", label: "Till", defaultValue: "" }
+      ],
+      render(ctx, W, H, v) {
+        layoutNordicFolkXmas(ctx, W, H, { frame: v._frame, icon: v._icon, title: v.title, sub: v.sub, fromVal: v.from, toVal: v.to });
+      }
+    },
+    {
+      id: "xmas-folk-candles",
+      name: "Nordisk Jul – Tre Adventsljus",
+      category: "Jul & Vinter",
+      desc: "Tre adventsljus med rosett & bärkvistar",
+      defaultFrame: "none", defaultIcon: "folk_candles",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "God Jul" },
+        { key: "sub", label: "Undertext", defaultValue: "OCH GOTT NYTT ÅR" },
+        { key: "from", label: "Från", defaultValue: "" },
+        { key: "to", label: "Till", defaultValue: "" }
+      ],
+      render(ctx, W, H, v) {
+        layoutNordicFolkXmas(ctx, W, H, { frame: v._frame, icon: v._icon, title: v.title, sub: v.sub, fromVal: v.from, toVal: v.to });
+      }
+    },
+    {
+      id: "xmas-folk-bauble",
+      name: "Nordisk Jul – Allmoge-julkula",
+      category: "Jul & Vinter",
+      desc: "Mönstrad allmoge-julkula med bärkvistar",
+      defaultFrame: "none", defaultIcon: "folk_bauble",
+      fields: [
+        { key: "title", label: "Rubrik", defaultValue: "God Jul" },
+        { key: "sub", label: "Undertext", defaultValue: "OCH GOTT NYTT ÅR" },
+        { key: "from", label: "Från", defaultValue: "" },
+        { key: "to", label: "Till", defaultValue: "" }
+      ],
+      render(ctx, W, H, v) {
+        layoutNordicFolkXmas(ctx, W, H, { frame: v._frame, icon: v._icon, title: v.title, sub: v.sub, fromVal: v.from, toVal: v.to });
+      }
+    },
     {
       id: "xmas-scandi-tree",
       name: "Skandi Jul – Keramikgran",
