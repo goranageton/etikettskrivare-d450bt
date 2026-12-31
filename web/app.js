@@ -1425,6 +1425,7 @@
       fmtRow.appendChild(mkTog("V", sel.align === "left", "Vänsterjustera", () => tplEditor.updateSelected({ align: "left" }, true)));
       fmtRow.appendChild(mkTog("C", sel.align === "center", "Centrera", () => tplEditor.updateSelected({ align: "center" }, true)));
       fmtRow.appendChild(mkTog("H", sel.align === "right", "Högerjustera", () => tplEditor.updateSelected({ align: "right" }, true)));
+      fmtRow.appendChild(mkTog("3D", Boolean(sel.shadow3d), "Retro 3D-skugga på texten", () => tplEditor.updateSelected({ shadow3d: !sel.shadow3d }, true)));
       fmtRow.appendChild(mkTog("Vit/Svart", Boolean(sel.inverted), "Vit text på svart bakgrund", () => tplEditor.updateSelected({ inverted: !sel.inverted }, true)));
       el.tplInspector.appendChild(fmtRow);
 

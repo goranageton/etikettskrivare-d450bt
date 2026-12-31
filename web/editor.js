@@ -369,7 +369,22 @@
         if (obj.align === "center") tx = obj.x + Math.round((obj.w - lw) / 2);
         else if (obj.align === "right") tx = obj.x + obj.w - padX - lw;
 
-        ctx.fillText(line, tx, y);
+        if (obj.shadow3d && !obj.inverted) {
+          const dOff = Math.max(3, Math.round(fontSize * 0.075));
+          const haloW = Math.max(2, Math.round(fontSize * 0.055));
+          ctx.save();
+          ctx.fillStyle = "#000000";
+          ctx.fillText(line, tx + dOff, y + dOff);
+          ctx.lineWidth = haloW;
+          ctx.lineJoin = "round";
+          ctx.strokeStyle = "#ffffff";
+          ctx.strokeText(line, tx, y);
+          ctx.fillStyle = obj.color || "#000000";
+          ctx.fillText(line, tx, y);
+          ctx.restore();
+        } else {
+          ctx.fillText(line, tx, y);
+        }
         const uy = Math.round(y + fontSize * 1.02 + uOffsetY);
 
         if (obj.underline && line.trim() !== "") {

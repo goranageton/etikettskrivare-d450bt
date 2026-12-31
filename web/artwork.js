@@ -23,6 +23,8 @@
     { id: "spice_baroque",    label: "Gourmet / Barockram" },
     { id: "spice_seal",       label: "Sigill / Tandad cirkel" },
     { id: "spice_modern",     label: "Kryddetikett Modern" },
+    { id: "gift_tag_h",       label: "Hänglapp (Liggande)" },
+    { id: "gift_tag_v",       label: "Hänglapp (Stående)" },
     { id: "none",             label: "Ingen ram" }
   ];
 
@@ -455,6 +457,147 @@
           ctx.closePath();
           ctx.fill();
         });
+        break;
+      }
+      case "gift_tag_h": {
+        // Retro hänglapp (liggande): avfasad svart topp med vit öljett till vänster + snedrandig kant till höger
+        const pad = m + 2;
+        const x1 = pad;
+        const x2 = W - pad;
+        const y1 = pad;
+        const y2 = H - pad;
+        const rw = Math.max(40, x2 - x1);
+        const rh = Math.max(40, y2 - y1);
+        const cut = Math.round(Math.min(rw * 0.14, rh * 0.28));
+        const hdrW = Math.round(rw * 0.24);
+        const stripeW = Math.max(14, Math.round(rw * 0.065));
+
+        const traceTag = () => {
+          ctx.beginPath();
+          ctx.moveTo(x1 + cut, y1);
+          ctx.lineTo(x2, y1);
+          ctx.lineTo(x2, y2);
+          ctx.lineTo(x1 + cut, y2);
+          ctx.lineTo(x1, y2 - cut);
+          ctx.lineTo(x1, y1 + cut);
+          ctx.closePath();
+        };
+
+        ctx.save();
+        traceTag();
+        ctx.clip();
+
+        // Fylld svart vänster-spets
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(x1, y1, hdrW, rh);
+
+        // Vit öljett-ring med svart hål
+        const hx = x1 + Math.round(hdrW * 0.52);
+        const hy = Math.round((y1 + y2) / 2);
+        const outerR = Math.max(12, Math.round(Math.min(hdrW, rh) * 0.22));
+        const innerR = Math.max(5, Math.round(outerR * 0.46));
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(hx, hy, outerR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#000000";
+        ctx.beginPath();
+        ctx.arc(hx, hy, innerR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Snedrandig bård längs högerkanten
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x2 - stripeW, y1, stripeW, rh);
+        ctx.clip();
+        ctx.fillStyle = "#000000";
+        const st = Math.max(10, Math.round(stripeW * 0.55));
+        for (let sy = y1 - stripeW * 2; sy < y2 + stripeW * 2; sy += st * 2) {
+          ctx.beginPath();
+          ctx.moveTo(x2 - stripeW, sy + stripeW);
+          ctx.lineTo(x2, sy);
+          ctx.lineTo(x2, sy + st);
+          ctx.lineTo(x2 - stripeW, sy + stripeW + st);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+        ctx.restore();
+
+        // Skarp ytterkontur
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = lw(Math.max(3, Math.round(u * 0.011)));
+        traceTag();
+        ctx.stroke();
+        break;
+      }
+      case "gift_tag_v": {
+        // Retro hänglapp (stående): avfasad svart topp med öljett upptill + snedrandig kant nedtill
+        const pad = m + 2;
+        const x1 = pad;
+        const x2 = W - pad;
+        const y1 = pad;
+        const y2 = H - pad;
+        const rw = Math.max(40, x2 - x1);
+        const rh = Math.max(40, y2 - y1);
+        const cut = Math.round(Math.min(rw * 0.24, rh * 0.16));
+        const hdrH = Math.round(rh * 0.27);
+        const stripeH = Math.max(12, Math.round(rh * 0.085));
+
+        const traceTag = () => {
+          ctx.beginPath();
+          ctx.moveTo(x1 + cut, y1);
+          ctx.lineTo(x2 - cut, y1);
+          ctx.lineTo(x2, y1 + cut);
+          ctx.lineTo(x2, y2);
+          ctx.lineTo(x1, y2);
+          ctx.lineTo(x1, y1 + cut);
+          ctx.closePath();
+        };
+
+        ctx.save();
+        traceTag();
+        ctx.clip();
+
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(x1, y1, rw, hdrH);
+
+        const hx = Math.round((x1 + x2) / 2);
+        const hy = y1 + Math.round(hdrH * 0.52);
+        const outerR = Math.max(10, Math.round(Math.min(rw, hdrH) * 0.28));
+        const innerR = Math.max(4, Math.round(outerR * 0.46));
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(hx, hy, outerR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#000000";
+        ctx.beginPath();
+        ctx.arc(hx, hy, innerR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Snedrandig bård längst ner
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x1, y2 - stripeH, rw, stripeH);
+        ctx.clip();
+        ctx.fillStyle = "#000000";
+        const st = Math.max(10, Math.round(stripeH * 0.65));
+        for (let sx = x1 - stripeH * 2; sx < x2 + stripeH * 2; sx += st * 2) {
+          ctx.beginPath();
+          ctx.moveTo(sx, y2);
+          ctx.lineTo(sx + stripeH, y2 - stripeH);
+          ctx.lineTo(sx + stripeH + st, y2 - stripeH);
+          ctx.lineTo(sx + st, y2);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+        ctx.restore();
+
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = lw(Math.max(3, Math.round(u * 0.011)));
+        traceTag();
+        ctx.stroke();
         break;
       }
       default:

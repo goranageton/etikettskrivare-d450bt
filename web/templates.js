@@ -29,13 +29,32 @@
   function drawFittedLine(ctx, text, x, y, maxW, maxSize, minSize, opts = {}) {
     const str = String(text || "").trim();
     if (!str) return 0;
-    const { bold = true, align = "left", color = "#000000", font = "Arial", baseline = "top", canvasH = 400 } = opts;
+    const { bold = true, align = "left", color = "#000000", font = "Arial", baseline = "top", canvasH = 400, shadow3d = false } = opts;
     const sz = fitText(ctx, str, maxW, maxSize, minSize, bold, font, canvasH);
     ctx.font = `${bold ? "bold " : ""}${sz}px "${font}", Arial, sans-serif`;
     ctx.fillStyle = color;
     ctx.textBaseline = baseline;
     ctx.textAlign = align;
-    ctx.fillText(str, x, y);
+    if (shadow3d && ctx._isRecorder) {
+      ctx._nextShadow3d = true;
+      ctx.fillText(str, x, y);
+      ctx._nextShadow3d = false;
+    } else if (shadow3d) {
+      const dOff = Math.max(2, Math.round(sz * 0.075));
+      const haloW = Math.max(2, Math.round(sz * 0.055));
+      ctx.save();
+      ctx.fillStyle = "#000000";
+      ctx.fillText(str, x + dOff, y + dOff);
+      ctx.lineWidth = haloW;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#ffffff";
+      ctx.strokeText(str, x, y);
+      ctx.fillStyle = color;
+      ctx.fillText(str, x, y);
+      ctx.restore();
+    } else {
+      ctx.fillText(str, x, y);
+    }
     ctx.textAlign = "left";
     return sz;
   }
@@ -392,6 +411,38 @@
     if (sub) {
       drawFittedLine(ctx, sub, W / 2, Math.round(H * 0.78), W * 0.72, H * 0.095, 10, {
         align: "center", baseline: "middle", bold: false, font: "Montserrat", canvasH: H
+      });
+    }
+  }
+
+  function layoutRetroTag(ctx, W, H, { frame = "gift_tag_h", line1, line2, sub, font = "Bungee" }) {
+    const A = window.LabelArtwork;
+    A.drawFrame(ctx, frame, W, H);
+    // Hänglappens fria textyta ligger mellan vänstra svarta toppen (24%) och högra randiga kanten (7%)
+    const areaX = Math.round(W * 0.27);
+    const areaW = Math.round(W * 0.63);
+    const cx = Math.round(areaX + areaW / 2);
+
+    if (line1 && line2 && sub) {
+      drawFittedLine(ctx, line1, cx, Math.round(H * 0.27), areaW, H * 0.24, 14, {
+        align: "center", baseline: "middle", bold: true, font, canvasH: H, shadow3d: true
+      });
+      drawFittedLine(ctx, line2, cx, Math.round(H * 0.56), areaW, H * 0.26, 14, {
+        align: "center", baseline: "middle", bold: true, font, canvasH: H, shadow3d: true
+      });
+      drawFittedLine(ctx, sub, cx, Math.round(H * 0.81), areaW, H * 0.10, 10, {
+        align: "center", baseline: "middle", bold: true, font: "Montserrat", canvasH: H
+      });
+    } else if (line1 && line2) {
+      drawFittedLine(ctx, line1, cx, Math.round(H * 0.34), areaW, H * 0.28, 15, {
+        align: "center", baseline: "middle", bold: true, font, canvasH: H, shadow3d: true
+      });
+      drawFittedLine(ctx, line2, cx, Math.round(H * 0.67), areaW, H * 0.30, 15, {
+        align: "center", baseline: "middle", bold: true, font, canvasH: H, shadow3d: true
+      });
+    } else if (line1) {
+      drawFittedLine(ctx, line1, cx, Math.round(H * 0.50), areaW, H * 0.34, 16, {
+        align: "center", baseline: "middle", bold: true, font, canvasH: H, shadow3d: true
       });
     }
   }
@@ -804,6 +855,128 @@
         layoutCenteredCard(ctx, W, H, {
           frame: v._frame, icon: v._icon, title: v.title, sub1: v.sub, sideStars: true
         });
+      }
+    },
+
+    // ================== RETRO HÄNGLAPPAR (8) ==================
+    {
+      id: "tag-best",
+      name: "Hänglapp – Du är bäst!",
+      category: "Present & Dekor",
+      desc: "Retro present-tag med öljett, ränder & 3D-text",
+      defaultFrame: "gift_tag_h", defaultIcon: "none",
+      fields: [
+        { key: "l1", label: "Rad 1", defaultValue: "DU ÄR" },
+        { key: "l2", label: "Rad 2", defaultValue: "BÄST!" },
+        { key: "sub", label: "Undertext (valfri)", defaultValue: "" }
+      ],
+      render(ctx, W, H, v) {
+        layoutRetroTag(ctx, W, H, { frame: v._frame, line1: v.l1, line2: v.l2, sub: v.sub, font: "Bungee" });
+      }
+    },
+    {
+      id: "tag-hurra",
+      name: "Hänglapp – Hipp Hipp Hurra!",
+      category: "Present & Dekor",
+      desc: "Glad fest-tag med retro 3D-bokstäver",
+      defaultFrame: "gift_tag_h", defaultIcon: "none",
+      fields: [
+        { key: "l1", label: "Rad 1", defaultValue: "HIPP HIPP" },
+        { key: "l2", label: "Rad 2", defaultValue: "HURRA!" },
+        { key: "sub", label: "Undertext (valfri)", defaultValue: "GRATTIS PÅ FÖDELSEDAGEN" }
+      ],
+      render(ctx, W, H, v) {
+        layoutRetroTag(ctx, W, H, { frame: v._frame, line1: v.l1, line2: v.l2, sub: v.sub, font: "Bungee" });
+      }
+    },
+    {
+      id: "tag-love",
+      name: "Hänglapp – Älskar dig!",
+      category: "Present & Dekor",
+      desc: "Lekfull retro hänglapp med kärlekshälsning",
+      defaultFrame: "gift_tag_h", defaultIcon: "none",
+      fields: [
+        { key: "l1", label: "Rad 1", defaultValue: "ÄLSKAR" },
+        { key: "l2", label: "Rad 2", defaultValue: "DIG!" },
+        { key: "sub", label: "Undertext (valfri)", defaultValue: "FRÅN MIG TILL DIG" }
+      ],
+      render(ctx, W, H, v) {
+        layoutRetroTag(ctx, W, H, { frame: v._frame, line1: v.l1, line2: v.l2, sub: v.sub, font: "Bangers" });
+      }
+    },
+    {
+      id: "tag-getwell",
+      name: "Hänglapp – Krya på dig!",
+      category: "Present & Dekor",
+      desc: "Omtänksam retro-tag till blomma eller present",
+      defaultFrame: "gift_tag_h", defaultIcon: "none",
+      fields: [
+        { key: "l1", label: "Rad 1", defaultValue: "KRYA PÅ" },
+        { key: "l2", label: "Rad 2", defaultValue: "DIG!" },
+        { key: "sub", label: "Undertext (valfri)", defaultValue: "SKICKAR VARMA KRAMAR" }
+      ],
+      render(ctx, W, H, v) {
+        layoutRetroTag(ctx, W, H, { frame: v._frame, line1: v.l1, line2: v.l2, sub: v.sub, font: "Bungee" });
+      }
+    },
+    {
+      id: "tag-grattis",
+      name: "Hänglapp – Stort Grattis!",
+      category: "Present & Dekor",
+      desc: "Tuff grattis-tag i retro-stil med 3D-skugga",
+      defaultFrame: "gift_tag_h", defaultIcon: "none",
+      fields: [
+        { key: "l1", label: "Rad 1", defaultValue: "STORT" },
+        { key: "l2", label: "Rad 2", defaultValue: "GRATTIS!" },
+        { key: "sub", label: "Undertext (valfri)", defaultValue: "" }
+      ],
+      render(ctx, W, H, v) {
+        layoutRetroTag(ctx, W, H, { frame: v._frame, line1: v.l1, line2: v.l2, sub: v.sub, font: "Bangers" });
+      }
+    },
+    {
+      id: "tag-thanks",
+      name: "Hänglapp – Tack så mycket!",
+      category: "Present & Dekor",
+      desc: "Modern present-tag för att säga tack",
+      defaultFrame: "gift_tag_h", defaultIcon: "none",
+      fields: [
+        { key: "l1", label: "Rad 1", defaultValue: "TACK SÅ" },
+        { key: "l2", label: "Rad 2", defaultValue: "MYCKET!" },
+        { key: "sub", label: "Undertext (valfri)", defaultValue: "DU GJORDE MIN DAG" }
+      ],
+      render(ctx, W, H, v) {
+        layoutRetroTag(ctx, W, H, { frame: v._frame, line1: v.l1, line2: v.l2, sub: v.sub, font: "Bungee" });
+      }
+    },
+    {
+      id: "tag-foryou",
+      name: "Hänglapp – En liten present",
+      category: "Present & Dekor",
+      desc: "Allround retro present-tag för paket & påsar",
+      defaultFrame: "gift_tag_h", defaultIcon: "none",
+      fields: [
+        { key: "l1", label: "Rad 1", defaultValue: "EN LITEN" },
+        { key: "l2", label: "Rad 2", defaultValue: "PRESENT" },
+        { key: "sub", label: "Undertext (valfri)", defaultValue: "TILL DIG · FRÅN GORAN" }
+      ],
+      render(ctx, W, H, v) {
+        layoutRetroTag(ctx, W, H, { frame: v._frame, line1: v.l1, line2: v.l2, sub: v.sub, font: "Anton" });
+      }
+    },
+    {
+      id: "tag-xmas",
+      name: "Hänglapp – God Jul!",
+      category: "Present & Dekor",
+      desc: "Retro julklapps-tag med öljett & snedränder",
+      defaultFrame: "gift_tag_h", defaultIcon: "none",
+      fields: [
+        { key: "l1", label: "Rad 1", defaultValue: "GOD JUL!" },
+        { key: "l2", label: "Rad 2", defaultValue: "HO HO HO" },
+        { key: "sub", label: "Undertext (valfri)", defaultValue: "TILL: FAMILJEN · FRÅN: TOMTEN" }
+      ],
+      render(ctx, W, H, v) {
+        layoutRetroTag(ctx, W, H, { frame: v._frame, line1: v.l1, line2: v.l2, sub: v.sub, font: "Bungee" });
       }
     },
 
@@ -1692,6 +1865,8 @@
     };
     const noop = () => {};
     const recCtx = {
+      _isRecorder: true,
+      _nextShadow3d: false,
       save: noop, restore: noop, translate: noop, rotate: noop, clip: noop,
       beginPath: () => { recState.lastRect = null; },
       closePath: noop, moveTo: noop, lineTo: noop, arc: noop, arcTo: noop, ellipse: noop,
@@ -1752,6 +1927,7 @@
           bold,
           italic,
           underline: false,
+          shadow3d: Boolean(recCtx._nextShadow3d),
           align: recState.textAlign || "left",
           inverted: false,
           color: isWhiteText ? "#ffffff" : "#000000"
