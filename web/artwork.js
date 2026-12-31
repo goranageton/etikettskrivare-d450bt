@@ -46,8 +46,26 @@
     { id: "folk_cocoa",    label: "☕ Varm Choklad",        group: "Jul & Högtider", tags: "jul varm choklad mugg polkagris" },
     { id: "folk_mushroom", label: "🍄 Sagosvamp-stuga",     group: "Jul & Högtider", tags: "jul svamp tomtestuga skog nordisk" },
     { id: "folk_bells",    label: "🔔 Julklockor & Rosett", group: "Jul & Högtider", tags: "jul klockor bjällra rosett hjärta" },
-    { id: "folk_candles",  label: "🕯️ Tre Adventsljus",     group: "Jul & Högtider", tags: "jul advent ljus rosett kvist" },
-    { id: "folk_bauble",   label: "🔮 Allmoge-julkula",     group: "Jul & Högtider", tags: "jul kula allmoge nordisk pynt" },
+    { id: "folk_candles",     label: "🕯️ Tre Adventsljus",     group: "Jul & Högtider", tags: "jul advent ljus rosett kvist" },
+    { id: "folk_bauble",      label: "🔮 Allmoge-julkula",     group: "Jul & Högtider", tags: "jul kula allmoge nordisk pynt" },
+    { id: "xmas_mrs_claus",   label: "🤶 Tomtemor",            group: "Jul & Högtider", tags: "jul tomtemor kakor bak" },
+    { id: "xmas_elf",         label: "🧝 Tomtenisse",          group: "Jul & Högtider", tags: "jul nisse tomtenisse alv" },
+    { id: "xmas_penguin",     label: "🐧 Julpingvin",          group: "Jul & Högtider", tags: "jul pingvin vinter djur skridskor" },
+    { id: "xmas_polarbear",   label: "🐻‍❄️ Isbjörn i halsduk",  group: "Jul & Högtider", tags: "jul isbjörn björn vinter halsduk" },
+    { id: "xmas_angel",       label: "👼 Julängel",            group: "Jul & Högtider", tags: "jul ängel gloria stjärna" },
+    { id: "xmas_nutcracker",  label: "💂 Nötknäppare",         group: "Jul & Högtider", tags: "jul nötknäppare soldat klassisk" },
+    { id: "xmas_gingerhouse", label: "🏠 Pepparkakshus",       group: "Jul & Högtider", tags: "jul pepparkakshus hus godis" },
+    { id: "xmas_snowglobe",   label: "🔮 Snöglob",             group: "Jul & Högtider", tags: "jul snöglob snö gran kula" },
+    { id: "xmas_holly",       label: "🌿 Järnek & Bär",        group: "Jul & Högtider", tags: "jul järnek blad bär mistel" },
+    { id: "xmas_sweater",     label: "🧶 Jultröja",            group: "Jul & Högtider", tags: "jul tröja jultröja stickad" },
+    { id: "xmas_santahat",    label: "🎅 Tomteluva",           group: "Jul & Högtider", tags: "jul luva tomteluva mössa" },
+    { id: "xmas_teddy",       label: "🧸 Julnalle",            group: "Jul & Högtider", tags: "jul nalle björn leksak barn" },
+    { id: "xmas_shootingstar",label: "🌠 Stjärnfall",          group: "Jul & Högtider", tags: "jul stjärna stjärnfall komet" },
+    { id: "xmas_chimney",     label: "🧱 Skorsten med krans",  group: "Jul & Högtider", tags: "jul skorsten rök krans tomte" },
+    { id: "xmas_cookies",     label: "🍪 Kakor & Mjölk",       group: "Jul & Högtider", tags: "jul kakor mjölk fika tomte" },
+    { id: "xmas_lights",      label: "💡 Ljusslinga",          group: "Jul & Högtider", tags: "jul ljusslinga lampor belysning" },
+    { id: "xmas_poinsettia",  label: "🌺 Julstjärna (Blomma)", group: "Jul & Högtider", tags: "jul blomma julstjärna växt" },
+    { id: "xmas_gift_stack",  label: "🎁 Pakethög",            group: "Jul & Högtider", tags: "jul paket julklappar hög present" },
     // Present & Dekor
     { id: "gift",        label: "🎁 Presentpaket",      group: "Present & Dekor" },
     { id: "cake",        label: "🎂 Födelsedagstårta",  group: "Present & Dekor" },
@@ -1491,6 +1509,467 @@
         for (let px = 0.30; px <= 0.71; px += 0.08) {
           ctx.beginPath(); ctx.arc(s * px, s * 0.71, s * 0.016, 0, Math.PI * 2); ctx.fill();
         }
+        break;
+      }
+      // ---------- 18 EXTRA JULFIGURER & JULIKONER ----------
+      case "xmas_mrs_claus": {
+        // Hårknut upptill
+        ctx.beginPath(); ctx.arc(s * 0.50, s * 0.14, s * 0.09, 0, Math.PI * 2); ctx.stroke();
+        // Huvud & hår
+        ctx.fillStyle = inv;
+        ctx.beginPath(); ctx.arc(s * 0.50, s * 0.33, s * 0.16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(s * 0.50, s * 0.28, s * 0.16, Math.PI, 0); ctx.stroke();
+        // Glasögon & leende
+        ctx.beginPath(); ctx.arc(s * 0.43, s * 0.33, s * 0.045, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(s * 0.57, s * 0.33, s * 0.045, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(s * 0.475, s * 0.33); ctx.lineTo(s * 0.525, s * 0.33); ctx.stroke();
+        ctx.beginPath(); ctx.arc(s * 0.50, s * 0.39, s * 0.045, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+        // Klänning (svart med vitt förkläde)
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.34, s * 0.49); ctx.lineTo(s * 0.66, s * 0.49);
+        ctx.lineTo(s * 0.78, s * 0.84); ctx.lineTo(s * 0.22, s * 0.84);
+        ctx.closePath(); ctx.fill();
+        // Vitt förkläde & kakplåt
+        ctx.fillStyle = inv;
+        ctx.fillRect(s * 0.32, s * 0.56, s * 0.36, s * 0.14);
+        ctx.strokeRect(s * 0.32, s * 0.56, s * 0.36, s * 0.14);
+        ctx.fillStyle = color;
+        [0.40, 0.50, 0.60].forEach((cx) => {
+          ctx.beginPath(); ctx.arc(s * cx, s * 0.63, s * 0.032, 0, Math.PI * 2); ctx.fill();
+        });
+        // Fötter
+        ctx.beginPath(); ctx.arc(s * 0.40, s * 0.88, s * 0.045, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(s * 0.60, s * 0.88, s * 0.045, 0, Math.PI * 2); ctx.fill();
+        break;
+      }
+      case "xmas_elf": {
+        // Spetsig nisseluva med boll
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.26, s * 0.36);
+        ctx.quadraticCurveTo(s * 0.48, s * 0.06, s * 0.78, s * 0.16);
+        ctx.quadraticCurveTo(s * 0.68, s * 0.26, s * 0.74, s * 0.36);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = inv;
+        ctx.beginPath(); ctx.arc(s * 0.81, s * 0.18, s * 0.05, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Spetsiga öron
+        ctx.beginPath();
+        ctx.moveTo(s * 0.32, s * 0.40); ctx.lineTo(s * 0.18, s * 0.36); ctx.lineTo(s * 0.32, s * 0.48);
+        ctx.moveTo(s * 0.68, s * 0.40); ctx.lineTo(s * 0.82, s * 0.36); ctx.lineTo(s * 0.68, s * 0.48);
+        ctx.stroke();
+        // Ansikte
+        ctx.beginPath(); ctx.arc(s * 0.50, s * 0.44, s * 0.18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Luvbrätt
+        ctx.fillRect(s * 0.26, s * 0.31, s * 0.48, s * 0.08);
+        ctx.strokeRect(s * 0.26, s * 0.31, s * 0.48, s * 0.08);
+        // Ögon & stort leende
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(s * 0.43, s * 0.44, s * 0.028, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(s * 0.57, s * 0.44, s * 0.028, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(s * 0.50, s * 0.49, s * 0.065, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+        // Taggig nissekrage & kropp
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.30, s * 0.62); ctx.lineTo(s * 0.70, s * 0.62);
+        ctx.lineTo(s * 0.74, s * 0.84); ctx.lineTo(s * 0.26, s * 0.84);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = inv;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.30, s * 0.62); ctx.lineTo(s * 0.40, s * 0.70);
+        ctx.lineTo(s * 0.50, s * 0.63); ctx.lineTo(s * 0.60, s * 0.70);
+        ctx.lineTo(s * 0.70, s * 0.62); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Bältesspänne
+        ctx.strokeRect(s * 0.45, s * 0.74, s * 0.10, s * 0.07);
+        break;
+      }
+      case "xmas_penguin": {
+        // Tomteluva
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.32, s * 0.28);
+        ctx.quadraticCurveTo(s * 0.48, s * 0.06, s * 0.72, s * 0.18);
+        ctx.lineTo(s * 0.68, s * 0.28); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = inv;
+        ctx.beginPath(); ctx.arc(s * 0.75, s * 0.20, s * 0.045, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Pingvinkropp (svart oval)
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.ellipse(s * 0.50, s * 0.56, s * 0.26, s * 0.30, 0, 0, Math.PI * 2); ctx.fill();
+        // Vingar
+        ctx.beginPath(); ctx.ellipse(s * 0.22, s * 0.56, s * 0.07, s * 0.16, 0.35, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(s * 0.78, s * 0.56, s * 0.07, s * 0.16, -0.35, 0, Math.PI * 2); ctx.fill();
+        // Vit mage & ansikte
+        ctx.fillStyle = inv;
+        ctx.beginPath(); ctx.ellipse(s * 0.50, s * 0.62, s * 0.17, s * 0.21, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(s * 0.43, s * 0.41, s * 0.09, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(s * 0.57, s * 0.41, s * 0.09, 0, Math.PI * 2); ctx.fill();
+        // Ögon & näbb
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(s * 0.43, s * 0.41, s * 0.025, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(s * 0.57, s * 0.41, s * 0.025, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(s * 0.46, s * 0.45); ctx.lineTo(s * 0.54, s * 0.45); ctx.lineTo(s * 0.50, s * 0.50); ctx.closePath(); ctx.fill();
+        // Halsduk
+        ctx.fillStyle = color;
+        ctx.fillRect(s * 0.28, s * 0.50, s * 0.44, s * 0.08);
+        ctx.strokeStyle = inv;
+        ctx.strokeRect(s * 0.28, s * 0.50, s * 0.44, s * 0.08);
+        ctx.strokeStyle = color;
+        ctx.fillRect(s * 0.58, s * 0.57, s * 0.10, s * 0.16);
+        // Fötter
+        ctx.beginPath(); ctx.ellipse(s * 0.40, s * 0.88, s * 0.07, s * 0.035, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(s * 0.60, s * 0.88, s * 0.07, s * 0.035, 0, 0, Math.PI * 2); ctx.fill();
+        break;
+      }
+      case "xmas_polarbear": {
+        // Liten toppluva
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(s * 0.50, s * 0.20, s * 0.11, Math.PI, 0); ctx.fill();
+        ctx.beginPath(); ctx.arc(s * 0.50, s * 0.09, s * 0.04, 0, Math.PI * 2); ctx.fill();
+        // Öron
+        ctx.fillStyle = inv;
+        ctx.beginPath(); ctx.arc(s * 0.31, s * 0.28, s * 0.075, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(s * 0.69, s * 0.28, s * 0.075, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Kropp & huvud
+        ctx.beginPath(); ctx.ellipse(s * 0.50, s * 0.72, s * 0.24, s * 0.20, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(s * 0.50, s * 0.42, s * 0.21, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Glada ögon & nos
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(s * 0.42, s * 0.39, s * 0.03, Math.PI, 0); ctx.stroke();
+        ctx.beginPath(); ctx.arc(s * 0.58, s * 0.39, s * 0.03, Math.PI, 0); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(s * 0.50, s * 0.46, s * 0.045, s * 0.032, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(s * 0.50, s * 0.50, s * 0.045, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+        // Kraftig halsduk
+        ctx.fillStyle = color;
+        roundRect(ctx, s * 0.26, s * 0.58, s * 0.48, s * 0.11, s * 0.04); ctx.fill();
+        ctx.fillRect(s * 0.30, s * 0.67, s * 0.12, s * 0.18);
+        break;
+      }
+      case "xmas_angel": {
+        // Gloria
+        ctx.beginPath(); ctx.ellipse(s * 0.50, s * 0.13, s * 0.14, s * 0.04, 0, 0, Math.PI * 2); ctx.stroke();
+        // Vingar
+        ctx.fillStyle = inv;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.40, s * 0.52);
+        ctx.bezierCurveTo(s * 0.10, s * 0.36, s * 0.10, s * 0.70, s * 0.34, s * 0.68);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(s * 0.60, s * 0.52);
+        ctx.bezierCurveTo(s * 0.90, s * 0.36, s * 0.90, s * 0.70, s * 0.66, s * 0.68);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Hår & huvud
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(s * 0.50, s * 0.36, s * 0.18, Math.PI * 0.85, Math.PI * 2.15); ctx.fill();
+        ctx.fillStyle = inv;
+        ctx.beginPath(); ctx.arc(s * 0.50, s * 0.38, s * 0.14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(s * 0.45, s * 0.38, s * 0.022, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(s * 0.55, s * 0.38, s * 0.022, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(s * 0.50, s * 0.42, s * 0.04, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+        // Klänning
+        ctx.fillStyle = inv;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.40, s * 0.52); ctx.lineTo(s * 0.60, s * 0.52);
+        ctx.lineTo(s * 0.72, s * 0.86); ctx.lineTo(s * 0.28, s * 0.86);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Stjärnstav till vänster
+        ctx.beginPath(); ctx.moveTo(s * 0.22, s * 0.42); ctx.lineTo(s * 0.28, s * 0.68); ctx.stroke();
+        drawMiniStar(ctx, s * 0.21, s * 0.38, s * 0.08, color);
+        break;
+      }
+      case "xmas_nutcracker": {
+        // Hög hatt med stjärna
+        ctx.fillStyle = color;
+        ctx.fillRect(s * 0.30, s * 0.08, s * 0.40, s * 0.24);
+        ctx.fillRect(s * 0.24, s * 0.29, s * 0.52, s * 0.05);
+        drawMiniStar(ctx, s * 0.50, s * 0.19, s * 0.065, inv);
+        // Ansikte
+        ctx.fillStyle = inv;
+        ctx.fillRect(s * 0.33, s * 0.34, s * 0.34, s * 0.22);
+        ctx.strokeRect(s * 0.33, s * 0.34, s * 0.34, s * 0.22);
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(s * 0.43, s * 0.41, s * 0.025, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(s * 0.57, s * 0.41, s * 0.025, 0, Math.PI * 2); ctx.fill();
+        // Mustasch & pipskägg
+        ctx.beginPath();
+        ctx.moveTo(s * 0.50, s * 0.47);
+        ctx.quadraticCurveTo(s * 0.38, s * 0.44, s * 0.32, s * 0.50);
+        ctx.quadraticCurveTo(s * 0.42, s * 0.52, s * 0.50, s * 0.49);
+        ctx.quadraticCurveTo(s * 0.58, s * 0.52, s * 0.68, s * 0.50);
+        ctx.quadraticCurveTo(s * 0.62, s * 0.44, s * 0.50, s * 0.47);
+        ctx.fill();
+        // Uniformsjacka med revärer
+        ctx.fillRect(s * 0.28, s * 0.56, s * 0.44, s * 0.26);
+        ctx.strokeStyle = inv;
+        [0.62, 0.70, 0.77].forEach((ry) => {
+          ctx.beginPath(); ctx.moveTo(s * 0.36, s * ry); ctx.lineTo(s * 0.64, s * ry); ctx.stroke();
+        });
+        ctx.strokeStyle = color;
+        // Stövlar
+        ctx.fillRect(s * 0.33, s * 0.82, s * 0.13, s * 0.10);
+        ctx.fillRect(s * 0.54, s * 0.82, s * 0.13, s * 0.10);
+        break;
+      }
+      case "xmas_gingerhouse": {
+        // Polkagris-skorsten
+        ctx.fillRect(s * 0.64, s * 0.16, s * 0.11, s * 0.18);
+        // Husväggar
+        ctx.fillStyle = inv;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.20, s * 0.48); ctx.lineTo(s * 0.50, s * 0.20); ctx.lineTo(s * 0.80, s * 0.48);
+        ctx.lineTo(s * 0.80, s * 0.86); ctx.lineTo(s * 0.20, s * 0.86);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Tjockt snötak
+        ctx.lineWidth = Math.max(4, s * 0.08);
+        ctx.beginPath();
+        ctx.moveTo(s * 0.12, s * 0.50); ctx.lineTo(s * 0.50, s * 0.16); ctx.lineTo(s * 0.88, s * 0.50);
+        ctx.stroke();
+        ctx.lineWidth = lw;
+        // Dörr & fönster
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(s * 0.50, s * 0.68, s * 0.10, Math.PI, 0);
+        ctx.lineTo(s * 0.60, s * 0.86); ctx.lineTo(s * 0.40, s * 0.86); ctx.closePath(); ctx.fill();
+        ctx.strokeRect(s * 0.26, s * 0.56, s * 0.11, s * 0.11);
+        ctx.strokeRect(s * 0.63, s * 0.56, s * 0.11, s * 0.11);
+        // Litet hjärta under nocken
+        ctx.beginPath(); ctx.arc(s * 0.50, s * 0.39, s * 0.055, 0, Math.PI * 2); ctx.stroke();
+        break;
+      }
+      case "xmas_snowglobe": {
+        // Glaskula
+        ctx.fillStyle = inv;
+        ctx.beginPath(); ctx.arc(s * 0.50, s * 0.45, s * 0.34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Liten gran inuti
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.50, s * 0.22); ctx.lineTo(s * 0.66, s * 0.44); ctx.lineTo(s * 0.58, s * 0.44);
+        ctx.lineTo(s * 0.69, s * 0.62); ctx.lineTo(s * 0.31, s * 0.62); ctx.lineTo(s * 0.42, s * 0.44);
+        ctx.lineTo(s * 0.34, s * 0.44); ctx.closePath(); ctx.fill();
+        // Snöprickar
+        [[0.30, 0.32], [0.70, 0.30], [0.27, 0.48], [0.73, 0.50]].forEach(([px, py]) => {
+          ctx.beginPath(); ctx.arc(s * px, s * py, s * 0.022, 0, Math.PI * 2); ctx.fill();
+        });
+        // Sockel
+        ctx.beginPath();
+        ctx.moveTo(s * 0.26, s * 0.74); ctx.lineTo(s * 0.74, s * 0.74);
+        ctx.lineTo(s * 0.80, s * 0.88); ctx.lineTo(s * 0.20, s * 0.88);
+        ctx.closePath(); ctx.fill();
+        break;
+      }
+      case "xmas_holly": {
+        // Tre järneksblad
+        [-0.85, 0, 0.85].forEach((ang, idx) => {
+          ctx.save();
+          ctx.translate(s * 0.50, s * 0.56);
+          ctx.rotate(ang + (idx === 1 ? -Math.PI / 2 : idx === 0 ? -Math.PI * 0.65 : -Math.PI * 0.35));
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(s * 0.14, s * -0.14, s * 0.36, 0);
+          ctx.quadraticCurveTo(s * 0.14, s * 0.14, 0, 0);
+          ctx.fill();
+          ctx.strokeStyle = inv;
+          ctx.beginPath(); ctx.moveTo(s * 0.06, 0); ctx.lineTo(s * 0.28, 0); ctx.stroke();
+          ctx.restore();
+        });
+        // Tre bär i mitten med vit kant
+        [[0.50, 0.54], [0.43, 0.64], [0.57, 0.64]].forEach(([bx, by]) => {
+          ctx.fillStyle = inv;
+          ctx.beginPath(); ctx.arc(s * bx, s * by, s * 0.09, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = color;
+          ctx.beginPath(); ctx.arc(s * bx, s * by, s * 0.072, 0, Math.PI * 2); ctx.fill();
+        });
+        break;
+      }
+      case "xmas_sweater": {
+        // Tröjform
+        ctx.fillStyle = inv;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.34, s * 0.16); ctx.lineTo(s * 0.66, s * 0.16);
+        ctx.lineTo(s * 0.88, s * 0.36); ctx.lineTo(s * 0.78, s * 0.54); ctx.lineTo(s * 0.70, s * 0.44);
+        ctx.lineTo(s * 0.70, s * 0.84); ctx.lineTo(s * 0.30, s * 0.84); ctx.lineTo(s * 0.30, s * 0.44);
+        ctx.lineTo(s * 0.22, s * 0.54); ctx.lineTo(s * 0.12, s * 0.36);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Julmönster (svart band + sicksack + stjärnor)
+        ctx.fillStyle = color;
+        ctx.fillRect(s * 0.30, s * 0.36, s * 0.40, s * 0.18);
+        ctx.fillRect(s * 0.30, s * 0.76, s * 0.40, s * 0.08);
+        [0.40, 0.50, 0.60].forEach((sx) => drawMiniStar(ctx, s * sx, s * 0.45, s * 0.045, inv));
+        ctx.beginPath();
+        ctx.moveTo(s * 0.32, s * 0.66); ctx.lineTo(s * 0.38, s * 0.60); ctx.lineTo(s * 0.44, s * 0.66);
+        ctx.lineTo(s * 0.50, s * 0.60); ctx.lineTo(s * 0.56, s * 0.66); ctx.lineTo(s * 0.62, s * 0.60);
+        ctx.lineTo(s * 0.68, s * 0.66); ctx.stroke();
+        break;
+      }
+      case "xmas_santahat": {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.16, s * 0.66);
+        ctx.quadraticCurveTo(s * 0.36, s * 0.14, s * 0.82, s * 0.36);
+        ctx.quadraticCurveTo(s * 0.68, s * 0.44, s * 0.76, s * 0.66);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = inv;
+        roundRect(ctx, s * 0.12, s * 0.64, s * 0.68, s * 0.18, s * 0.09); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(s * 0.84, s * 0.42, s * 0.09, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        break;
+      }
+      case "xmas_teddy": {
+        // Tomteluva
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.moveTo(s * 0.36, s * 0.24); ctx.lineTo(s * 0.52, s * 0.08); ctx.lineTo(s * 0.68, s * 0.24); ctx.closePath(); ctx.fill();
+        // Öron
+        ctx.fillStyle = inv;
+        ctx.beginPath(); ctx.arc(s * 0.30, s * 0.28, s * 0.08, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(s * 0.70, s * 0.28, s * 0.08, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Armar & ben
+        ctx.beginPath(); ctx.ellipse(s * 0.22, s * 0.58, s * 0.09, s * 0.13, 0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(s * 0.78, s * 0.58, s * 0.09, s * 0.13, -0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(s * 0.34, s * 0.82, s * 0.10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(s * 0.66, s * 0.82, s * 0.10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Kropp & huvud
+        ctx.beginPath(); ctx.ellipse(s * 0.50, s * 0.68, s * 0.21, s * 0.18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(s * 0.50, s * 0.40, s * 0.20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(s * 0.42, s * 0.37, s * 0.025, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(s * 0.58, s * 0.37, s * 0.025, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(s * 0.50, s * 0.44, s * 0.045, s * 0.032, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(s * 0.50, s * 0.48, s * 0.045, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+        break;
+      }
+      case "xmas_shootingstar": {
+        // Svepande stjärnsvans
+        ctx.beginPath();
+        ctx.moveTo(s * 0.10, s * 0.30); ctx.quadraticCurveTo(s * 0.42, s * 0.26, s * 0.64, s * 0.50);
+        ctx.moveTo(s * 0.14, s * 0.42); ctx.quadraticCurveTo(s * 0.40, s * 0.40, s * 0.58, s * 0.56);
+        ctx.moveTo(s * 0.22, s * 0.54); ctx.quadraticCurveTo(s * 0.40, s * 0.52, s * 0.54, s * 0.62);
+        ctx.stroke();
+        // Stor 5-uddig stjärna
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const rad = i % 2 === 0 ? s * 0.22 : s * 0.095;
+          const a = (i * Math.PI) / 5 - Math.PI / 2;
+          const px = s * 0.72 + Math.cos(a) * rad;
+          const py = s * 0.60 + Math.sin(a) * rad;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath(); ctx.fill();
+        drawMiniStar(ctx, s * 0.50, s * 0.22, s * 0.06, color);
+        drawMiniStar(ctx, s * 0.34, s * 0.68, s * 0.055, color);
+        break;
+      }
+      case "xmas_chimney": {
+        // Rök
+        ctx.beginPath(); ctx.arc(s * 0.56, s * 0.20, s * 0.08, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(s * 0.46, s * 0.26, s * 0.06, 0, Math.PI * 2); ctx.stroke();
+        // Tegelskorsten
+        ctx.fillStyle = inv;
+        ctx.fillRect(s * 0.24, s * 0.44, s * 0.52, s * 0.44);
+        ctx.strokeRect(s * 0.24, s * 0.44, s * 0.52, s * 0.44);
+        roundRect(ctx, s * 0.18, s * 0.36, s * 0.64, s * 0.10, s * 0.04); ctx.fill(); ctx.stroke();
+        // Tegellinjer
+        [0.58, 0.72].forEach((ry) => {
+          ctx.beginPath(); ctx.moveTo(s * 0.24, s * ry); ctx.lineTo(s * 0.76, s * ry); ctx.stroke();
+        });
+        ctx.beginPath();
+        ctx.moveTo(s * 0.50, s * 0.44); ctx.lineTo(s * 0.50, s * 0.58);
+        ctx.moveTo(s * 0.38, s * 0.58); ctx.lineTo(s * 0.38, s * 0.72);
+        ctx.moveTo(s * 0.62, s * 0.58); ctx.lineTo(s * 0.62, s * 0.72);
+        ctx.stroke();
+        // Krans mitt på skorstenen
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(s * 0.50, s * 0.64, s * 0.13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = inv;
+        ctx.beginPath(); ctx.arc(s * 0.50, s * 0.64, s * 0.06, 0, Math.PI * 2); ctx.fill();
+        break;
+      }
+      case "xmas_cookies": {
+        // Mjölkglas till höger
+        ctx.fillStyle = inv;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.58, s * 0.22); ctx.lineTo(s * 0.84, s * 0.22);
+        ctx.lineTo(s * 0.80, s * 0.72); ctx.lineTo(s * 0.62, s * 0.72);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(s * 0.60, s * 0.36); ctx.lineTo(s * 0.82, s * 0.36); ctx.stroke();
+        // Tallrik med två kakor till vänster
+        ctx.beginPath(); ctx.ellipse(s * 0.38, s * 0.78, s * 0.26, s * 0.08, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        [[0.30, 0.66], [0.46, 0.68], [0.38, 0.56]].forEach(([cx, cy]) => {
+          ctx.fillStyle = inv;
+          ctx.beginPath(); ctx.arc(s * cx, s * cy, s * 0.10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = color;
+          [[-0.04, -0.02], [0.03, -0.03], [0.01, 0.04]].forEach(([dx, dy]) => {
+            ctx.beginPath(); ctx.arc(s * (cx + dx), s * (cy + dy), s * 0.016, 0, Math.PI * 2); ctx.fill();
+          });
+        });
+        break;
+      }
+      case "xmas_lights": {
+        // Böjd sladd
+        ctx.beginPath();
+        ctx.moveTo(s * 0.06, s * 0.30);
+        ctx.quadraticCurveTo(s * 0.50, s * 0.48, s * 0.94, s * 0.30);
+        ctx.stroke();
+        // 4 julgranslampor
+        [[0.20, 0.37, 0.25], [0.40, 0.40, 0.08], [0.60, 0.40, -0.08], [0.80, 0.37, -0.25]].forEach(([lx, ly, rot], idx) => {
+          ctx.save();
+          ctx.translate(s * lx, s * ly);
+          ctx.rotate(rot);
+          ctx.fillStyle = color;
+          ctx.fillRect(s * -0.04, 0, s * 0.08, s * 0.06);
+          ctx.fillStyle = idx % 2 === 0 ? color : inv;
+          ctx.beginPath();
+          ctx.ellipse(0, s * 0.17, s * 0.075, s * 0.12, 0, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        });
+        break;
+      }
+      case "xmas_poinsettia": {
+        // 8 stora kronblad
+        for (let i = 0; i < 8; i++) {
+          ctx.save();
+          ctx.translate(s * 0.50, s * 0.50);
+          ctx.rotate((i * Math.PI) / 4);
+          ctx.fillStyle = i % 2 === 0 ? color : inv;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(s * 0.14, s * -0.14, s * 0.38, 0);
+          ctx.quadraticCurveTo(s * 0.14, s * 0.14, 0, 0);
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+        // Mittbär
+        ctx.fillStyle = inv;
+        ctx.beginPath(); ctx.arc(s * 0.50, s * 0.50, s * 0.09, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = color;
+        [[0.48, 0.48], [0.53, 0.49], [0.50, 0.53]].forEach(([px, py]) => {
+          ctx.beginPath(); ctx.arc(s * px, s * py, s * 0.022, 0, Math.PI * 2); ctx.fill();
+        });
+        break;
+      }
+      case "xmas_gift_stack": {
+        // Stort paket längst ner
+        ctx.fillStyle = inv;
+        ctx.fillRect(s * 0.16, s * 0.58, s * 0.68, s * 0.28);
+        ctx.strokeRect(s * 0.16, s * 0.58, s * 0.68, s * 0.28);
+        ctx.fillStyle = color;
+        ctx.fillRect(s * 0.45, s * 0.58, s * 0.10, s * 0.28);
+        // Mellanpaket
+        ctx.fillStyle = color;
+        ctx.fillRect(s * 0.24, s * 0.36, s * 0.52, s * 0.22);
+        ctx.fillStyle = inv;
+        ctx.fillRect(s * 0.46, s * 0.36, s * 0.08, s * 0.22);
+        // Litet topp-paket + rosett
+        ctx.fillStyle = inv;
+        ctx.fillRect(s * 0.34, s * 0.20, s * 0.32, s * 0.16);
+        ctx.strokeRect(s * 0.34, s * 0.20, s * 0.32, s * 0.16);
+        ctx.fillStyle = color;
+        ctx.fillRect(s * 0.47, s * 0.20, s * 0.06, s * 0.16);
+        ctx.beginPath();
+        ctx.ellipse(s * 0.44, s * 0.15, s * 0.07, s * 0.045, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(s * 0.56, s * 0.15, s * 0.07, s * 0.045, 0.3, 0, Math.PI * 2);
+        ctx.fill();
         break;
       }
       default:
