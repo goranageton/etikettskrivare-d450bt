@@ -1310,6 +1310,29 @@
           return wrap;
         };
         el.tplInspector.appendChild(mkUSlider("Understrykningens längd", 10, 150, 5, sel.underlineWidthPct ?? 100, (n) => `${Math.round(n)}%`, "underlineWidthPct"));
+
+        const uAlignRow = document.createElement("div");
+        uAlignRow.className = "tpl-toggle-row";
+        uAlignRow.style.marginTop = "4px";
+        uAlignRow.style.alignItems = "center";
+        const uAlignLbl = document.createElement("span");
+        uAlignLbl.textContent = "Placering:";
+        uAlignLbl.style.fontSize = "12px";
+        uAlignLbl.style.color = "var(--muted)";
+        uAlignLbl.style.marginRight = "4px";
+        uAlignRow.appendChild(uAlignLbl);
+        const curUAlign = sel.underlineAlign || sel.align || "left";
+        for (const [lbl, val] of [["Vänster", "left"], ["Centrerad", "center"], ["Höger", "right"]]) {
+          const ab = document.createElement("button");
+          ab.type = "button";
+          ab.className = `tpl-toggle-btn${curUAlign === val ? " active" : ""}`;
+          ab.textContent = lbl;
+          ab.title = `Placera understrykningen: ${lbl.toLowerCase()}`;
+          ab.addEventListener("click", () => tplEditor.updateSelected({ underlineAlign: val }, true));
+          uAlignRow.appendChild(ab);
+        }
+        el.tplInspector.appendChild(uAlignRow);
+
         el.tplInspector.appendChild(mkUSlider("Understrykningens tjocklek", 0.5, 3.0, 0.1, sel.underlineThickness ?? 1.0, (n) => `${n.toFixed(1)}×`, "underlineThickness"));
       }
     } else if (sel.type === "icon" && window.LabelArtwork) {
