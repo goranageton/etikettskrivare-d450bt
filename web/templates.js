@@ -522,6 +522,63 @@
     }
   }
 
+  function layoutBirthdayRibbon(ctx, W, H, { frame = "none", sticker, eyebrow, ribbonText, scriptTitle, fromLabel, fromName }) {
+    const A = window.LabelArtwork;
+    if (frame && frame !== "none") {
+      A.drawFrame(ctx, frame, W, H);
+    }
+    const imgS = Math.round(Math.min(H * 0.86, W * 0.39));
+    const imgX = Math.round(W * 0.04);
+    const imgY = Math.round((H - imgS) / 2);
+    drawSticker(ctx, `./stickers/${sticker}.png`, imgX, imgY, imgS, imgS);
+
+    const txLeft = imgX + imgS + Math.round(W * 0.03);
+    const txRight = Math.round(W * 0.96);
+    const tw = Math.max(80, txRight - txLeft);
+    const cx = Math.round(txLeft + tw / 2);
+
+    let yRib = Math.round(H * 0.24);
+    if (eyebrow) {
+      drawFittedLine(ctx, eyebrow, cx, Math.round(H * 0.15), tw, H * 0.09, 9, {
+        align: "center", baseline: "middle", bold: true, font: "Oswald", canvasH: H
+      });
+      yRib = Math.round(H * 0.27);
+    }
+
+    // Svart festbanderoll med vit text
+    const ribW = Math.round(tw * 0.92);
+    const ribH = Math.round(H * 0.165);
+    const ribX = Math.round(cx - ribW / 2);
+    ctx.fillStyle = "#000000";
+    A.roundRect(ctx, ribX, yRib, ribW, ribH, 6);
+    ctx.fill();
+    drawFittedLine(ctx, ribbonText || "GRATTIS!", cx, yRib + Math.round(ribH / 2), ribW - 18, ribH * 0.62, 10, {
+      align: "center", baseline: "middle", bold: true, color: "#ffffff", font: "Oswald", canvasH: H
+    });
+
+    let curY = yRib + ribH + Math.round(H * 0.12);
+    if (scriptTitle) {
+      drawFittedLine(ctx, scriptTitle, cx, curY, tw, H * 0.22, 13, {
+        align: "center", baseline: "middle", bold: true, font: "Dancing Script", canvasH: H
+      });
+      curY += Math.round(H * 0.15);
+    } else {
+      curY += Math.round(H * 0.03);
+    }
+
+    if (fromLabel) {
+      drawFittedLine(ctx, fromLabel, cx, curY, tw, H * 0.075, 9, {
+        align: "center", baseline: "middle", bold: false, font: "Montserrat", canvasH: H
+      });
+      curY += Math.round(H * 0.105);
+    }
+    if (fromName) {
+      drawFittedLine(ctx, fromName, cx, curY, tw, H * 0.115, 10, {
+        align: "center", baseline: "middle", bold: true, font: "Montserrat", canvasH: H
+      });
+    }
+  }
+
   function layoutRetroTag(ctx, W, H, { frame = "gift_tag_h", line1, line2, sub, font = "Bungee" }) {
     const A = window.LabelArtwork;
     A.drawFrame(ctx, frame, W, H);
@@ -974,7 +1031,102 @@
       }
     },
 
-    // ================== PRESENT & DEKOR (12 MODERNA) ==================
+    // ================== PRESENT & DEKOR (26 MODERNA) ==================
+    {
+      id: "bday-ribbon-cupcake",
+      name: "Kalas – Grattis Cupcake",
+      category: "Present & Dekor",
+      desc: "Handritad cupcake med strålar & festbanderoll",
+      defaultFrame: "none", defaultIcon: "none",
+      fields: [
+        { key: "eyebrow", label: "Övertext", defaultValue: "GRATTIS! DET ÄR DIN" },
+        { key: "ribbon", label: "Banderoll", defaultValue: "FÖDELSEDAG!" },
+        { key: "fromLbl", label: "Hälsning", defaultValue: "Med kärlek från" },
+        { key: "from", label: "Namn", defaultValue: "Goran" }
+      ],
+      render(ctx, W, H, v) {
+        layoutBirthdayRibbon(ctx, W, H, { frame: v._frame, sticker: "bday_cupcake", eyebrow: v.eyebrow, ribbonText: v.ribbon, fromLabel: v.fromLbl, fromName: v.from });
+      }
+    },
+    {
+      id: "bday-ribbon-balloons",
+      name: "Kalas – Ballong & Partyhattar",
+      category: "Present & Dekor",
+      desc: "Randig ballong & partyhattar med skrivstil",
+      defaultFrame: "none", defaultIcon: "none",
+      fields: [
+        { key: "ribbon", label: "Banderoll", defaultValue: "STORT GRATTIS" },
+        { key: "script", label: "Skrivstil", defaultValue: "Födelsedag!" },
+        { key: "fromLbl", label: "Hälsning", defaultValue: "Från" },
+        { key: "from", label: "Namn", defaultValue: "Goran" }
+      ],
+      render(ctx, W, H, v) {
+        layoutBirthdayRibbon(ctx, W, H, { frame: v._frame, sticker: "bday_balloons", ribbonText: v.ribbon, scriptTitle: v.script, fromLabel: v.fromLbl, fromName: v.from });
+      }
+    },
+    {
+      id: "bday-ribbon-twotier",
+      name: "Kalas – Tvåvåningstårta",
+      category: "Present & Dekor",
+      desc: "Festlig tvåvåningstårta med ljus & banderoll",
+      defaultFrame: "none", defaultIcon: "none",
+      fields: [
+        { key: "ribbon", label: "Banderoll", defaultValue: "GRATTIS PÅ DAGEN!" },
+        { key: "fromLbl", label: "Hälsning", defaultValue: "Med kärlek från" },
+        { key: "from", label: "Namn", defaultValue: "Familjen" }
+      ],
+      render(ctx, W, H, v) {
+        layoutBirthdayRibbon(ctx, W, H, { frame: v._frame, sticker: "bday_twotier", ribbonText: v.ribbon, fromLabel: v.fromLbl, fromName: v.from });
+      }
+    },
+    {
+      id: "bday-ribbon-cakeballoon",
+      name: "Kalas – Tårta & Ballong",
+      category: "Present & Dekor",
+      desc: "Födelsedagstårta med ballong, strålar & banderoll",
+      defaultFrame: "none", defaultIcon: "none",
+      fields: [
+        { key: "ribbon", label: "Banderoll", defaultValue: "HIPP HIPP HURRA!" },
+        { key: "script", label: "Skrivstil", defaultValue: "Grattis!" },
+        { key: "fromLbl", label: "Hälsning", defaultValue: "Med kärlek från" },
+        { key: "from", label: "Namn", defaultValue: "Goran" }
+      ],
+      render(ctx, W, H, v) {
+        layoutBirthdayRibbon(ctx, W, H, { frame: v._frame, sticker: "bday_cake_balloon", ribbonText: v.ribbon, scriptTitle: v.script, fromLabel: v.fromLbl, fromName: v.from });
+      }
+    },
+    {
+      id: "bday-ribbon-cakehat",
+      name: "Kalas – Tårta & Partyhatt",
+      category: "Present & Dekor",
+      desc: "Födelsedagstårta med partyhatt & festbanderoll",
+      defaultFrame: "none", defaultIcon: "none",
+      fields: [
+        { key: "ribbon", label: "Banderoll", defaultValue: "ÖNSKAR DIG EN" },
+        { key: "script", label: "Skrivstil", defaultValue: "Härlig dag!" },
+        { key: "fromLbl", label: "Hälsning", defaultValue: "Med kärlek från" },
+        { key: "from", label: "Namn", defaultValue: "Familjen" }
+      ],
+      render(ctx, W, H, v) {
+        layoutBirthdayRibbon(ctx, W, H, { frame: v._frame, sticker: "bday_cake_hat", ribbonText: v.ribbon, scriptTitle: v.script, fromLabel: v.fromLbl, fromName: v.from });
+      }
+    },
+    {
+      id: "bday-ribbon-candle",
+      name: "Kalas – Cupcake med Ljus",
+      category: "Present & Dekor",
+      desc: "Festlig cupcake med ljus, konfetti & skrivstil",
+      defaultFrame: "none", defaultIcon: "none",
+      fields: [
+        { key: "ribbon", label: "Banderoll", defaultValue: "GRATTIS!" },
+        { key: "script", label: "Skrivstil", defaultValue: "Födelsedag!" },
+        { key: "fromLbl", label: "Hälsning", defaultValue: "Med kärlek från" },
+        { key: "from", label: "Namn", defaultValue: "Goran" }
+      ],
+      render(ctx, W, H, v) {
+        layoutBirthdayRibbon(ctx, W, H, { frame: v._frame, sticker: "bday_cupcake_candle", ribbonText: v.ribbon, scriptTitle: v.script, fromLabel: v.fromLbl, fromName: v.from });
+      }
+    },
     {
       id: "decor-cake",
       name: "Födelsedagstårta – Grattis!",
