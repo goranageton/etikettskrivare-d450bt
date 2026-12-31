@@ -1651,10 +1651,24 @@
         fSel.appendChild(o);
       }
       fSel.value = sel.frameId || "simple";
-      fSel.addEventListener("change", () => tplEditor.updateSelected({ frameId: fSel.value }, true));
+      fSel.addEventListener("change", () => {
+        if (fSel.value === "none") {
+          tplEditor.deleteSelected();
+          return;
+        }
+        const patch = { frameId: fSel.value };
+        if (fSel.value === "spice_seal" && Math.abs(sel.w - sel.h) > 40) {
+          const side = Math.min(LABEL_W, LABEL_H);
+          patch.x = Math.round((LABEL_W - side) / 2);
+          patch.y = Math.round((LABEL_H - side) / 2);
+          patch.w = side;
+          patch.h = side;
+        }
+        tplEditor.updateSelected(patch, true);
+      });
       el.tplInspector.appendChild(fSel);
 
-      const mkFrameSlider = (label, min, max, step, val, fmt, key) => {
+      const mkFrameSlider = (label, min, max, step, val, fmt, onChange) => {
         const wrap = document.createElement("div");
         wrap.className = "slider-field";
         const h = document.createElement("div");
@@ -1667,13 +1681,48 @@
         r.addEventListener("input", () => {
           const num = parseFloat(r.value);
           v.textContent = fmt(num);
-          tplEditor.updateSelected({ [key]: num }, false, true);
+          onChange(num);
         });
         wrap.appendChild(h); wrap.appendChild(r);
         return wrap;
       };
-      el.tplInspector.appendChild(mkFrameSlider("Ramens tjocklek", 0.4, 2.5, 0.1, sel.thickness ?? 1, (n) => `${n.toFixed(1)}×`, "thickness"));
-      el.tplInspector.appendChild(mkFrameSlider("Avstånd / Marginal", 0, 40, 1, sel.margin ?? 0, (n) => `${Math.round(n)} px`, "margin"));
+      el.tplInspector.appendChild(mkFrameSlider("Ramens bredd", 80, LABEL_W, 4, clamp(Math.round(sel.w), 80, LABEL_W), (n) => `${Math.round(n)} px`, (nw) => {
+        const cx = sel.x + sel.w / 2;
+        tplEditor.updateSelected({ w: nw, x: Math.round(clamp(cx - nw / 2, 0, Math.max(0, LABEL_W - nw))) }, false, true);
+      }));
+      el.tplInspector.appendChild(mkFrameSlider("Ramens höjd", 60, LABEL_H, 4, clamp(Math.round(sel.h), 60, LABEL_H), (n) => `${Math.round(n)} px`, (nh) => {
+        const cy = sel.y + sel.h / 2;
+        tplEditor.updateSelected({ h: nh, y: Math.round(clamp(cy - nh / 2, 0, Math.max(0, LABEL_H - nh))) }, false, true);
+      }));
+      el.tplInspector.appendChild(mkFrameSlider("Ramens tjocklek", 0.4, 2.5, 0.1, sel.thickness ?? 1, (n) => `${n.toFixed(1)}×`, (num) => {
+        tplEditor.updateSelected({ thickness: num }, false, true);
+      }));
+      el.tplInspector.appendChild(mkFrameSlider("Avstånd / Marginal", 0, 40, 1, sel.margin ?? 0, (n) => `${Math.round(n)} px`, (num) => {
+        tplEditor.updateSelected({ margin: num }, false, true);
+      }));
+
+      const fBtnRow = document.createElement("div");
+      fBtnRow.className = "ed-fmt-row";
+      const fitBtn = document.createElement("button");
+      fitBtn.type = "button";
+      fitBtn.className = "btn btn-sm btn-secondary";
+      fitBtn.textContent = "⤢ Anpassa till hela etiketten";
+      fitBtn.addEventListener("click", () => {
+        if (sel.frameId === "spice_seal") {
+          const side = Math.min(LABEL_W, LABEL_H);
+          tplEditor.updateSelected({ x: Math.round((LABEL_W - side) / 2), y: Math.round((LABEL_H - side) / 2), w: side, h: side, margin: 0 }, true);
+        } else {
+          tplEditor.updateSelected({ x: 0, y: 0, w: LABEL_W, h: LABEL_H, margin: 0 }, true);
+        }
+      });
+      const delFrameBtn = document.createElement("button");
+      delFrameBtn.type = "button";
+      delFrameBtn.className = "btn btn-sm btn-secondary ed-danger";
+      delFrameBtn.textContent = "🗑 Ta bort ram";
+      delFrameBtn.addEventListener("click", () => tplEditor.deleteSelected());
+      fBtnRow.appendChild(fitBtn);
+      fBtnRow.appendChild(delFrameBtn);
+      el.tplInspector.appendChild(fBtnRow);
     } else if (sel.type === "qr") {
       const inp = document.createElement("input");
       inp.type = "text";

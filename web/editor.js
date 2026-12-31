@@ -585,7 +585,7 @@
     function hitHandle(sel, px, py) {
       if (!sel) return null;
       const hs = Math.max(12, Math.min(18, Math.round(Math.min(scene.baseW, scene.baseH) * 0.036)));
-      const r = Math.max(18, Math.round(Math.min(scene.baseW, scene.baseH) * 0.048));
+      const r = Math.max(22, Math.round(Math.min(scene.baseW, scene.baseH) * 0.055));
       const pts = getClampedHandles(sel.x, sel.y, sel.w, sel.h, scene.baseW, scene.baseH, hs);
       for (const p of pts) {
         if (Math.hypot(px - p.x, py - p.y) <= r) return p.name;
@@ -602,16 +602,13 @@
           return o;
         }
       }
-      // 2. Träffa ram-objekt om man klickar nära kanten (eller på en ram utan inre objekt)
+      // 2. Träffa ram-objekt var som helst inom ramens yta (så även Sigill, Hexagon & Gourmet alltid är lätta att markera!)
       for (let i = scene.objects.length - 1; i >= 0; i--) {
         const o = scene.objects[i];
         if (o.type !== "frame") continue;
-        const inOuter = px >= o.x - 6 && px <= o.x + o.w + 6 && py >= o.y - 6 && py <= o.y + o.h + 6;
-        const edge = 24;
-        const nearBorder =
-          Math.abs(px - o.x) <= edge || Math.abs(px - (o.x + o.w)) <= edge ||
-          Math.abs(py - o.y) <= edge || Math.abs(py - (o.y + o.h)) <= edge;
-        if (inOuter && nearBorder) return o;
+        if (px >= o.x - 8 && px <= o.x + o.w + 8 && py >= o.y - 8 && py <= o.y + o.h + 8) {
+          return o;
+        }
       }
       return null;
     }
@@ -701,7 +698,8 @@
           ny = drag.origY + (drag.origH - nh);
         }
 
-        if (o.type === "qr" || o.type === "icon") {
+        const isCorner = drag.handle.length === 2;
+        if (o.type === "qr" || o.type === "icon" || (o.type === "frame" && o.frameId === "spice_seal" && isCorner)) {
           const side = Math.max(minW, Math.round((nw + nh) / 2));
           if (drag.handle.includes("w")) nx = drag.origX + (drag.origW - side);
           if (drag.handle.includes("n")) ny = drag.origY + (drag.origH - side);

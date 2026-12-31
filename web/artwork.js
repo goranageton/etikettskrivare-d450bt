@@ -431,18 +431,18 @@
         break;
       }
       case "spice_seal": {
-        // Runt tandat sigill (perfekt för kryddlock & runda stämplar)
+        // Runt/ovalt tandat sigill – följer både bredd och höjd (1:1 kvadrat ger perfekt cirkel!)
         const cx = W / 2;
         const cy = H / 2;
-        const outerR = Math.max(24, Math.min(W, H) / 2 - m - 2);
+        const rx = Math.max(24, W / 2 - m - 2);
+        const ry = Math.max(24, H / 2 - m - 2);
         const teeth = 48;
-        const innerToothR = outerR * 0.92;
         ctx.beginPath();
         for (let i = 0; i < teeth * 2; i++) {
           const a = (i * Math.PI) / teeth;
-          const rad = i % 2 === 0 ? outerR : innerToothR;
-          const px = cx + Math.cos(a) * rad;
-          const py = cy + Math.sin(a) * rad;
+          const k = i % 2 === 0 ? 1.0 : 0.92;
+          const px = cx + Math.cos(a) * rx * k;
+          const py = cy + Math.sin(a) * ry * k;
           if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
         }
         ctx.closePath();
@@ -451,11 +451,11 @@
         // Dubbel innerring
         ctx.lineWidth = lw(Math.max(4, Math.round(u * 0.013)));
         ctx.beginPath();
-        ctx.arc(cx, cy, outerR * 0.85, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, rx * 0.85, ry * 0.85, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.lineWidth = lw(Math.max(1.8, Math.round(u * 0.005)));
         ctx.beginPath();
-        ctx.arc(cx, cy, outerR * 0.78, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, rx * 0.78, ry * 0.78, 0, 0, Math.PI * 2);
         ctx.stroke();
         break;
       }

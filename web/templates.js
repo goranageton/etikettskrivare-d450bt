@@ -373,8 +373,16 @@
 
   function layoutSpiceSeal(ctx, W, H, { frame, icon, topLabel, title, sub }) {
     const A = window.LabelArtwork;
-    A.drawFrame(ctx, frame || "spice_seal", W, H);
     const d = Math.min(W, H);
+    const fId = frame || "spice_seal";
+    if (fId === "spice_seal") {
+      ctx.save();
+      ctx.translate(Math.round((W - d) / 2), Math.round((H - d) / 2));
+      A.drawFrame(ctx, fId, d, d);
+      ctx.restore();
+    } else {
+      A.drawFrame(ctx, fId, W, H);
+    }
     if (icon && icon !== "none") {
       const icS = Math.round(d * 0.24);
       A.drawIcon(ctx, icon, Math.round(W / 2 - icS / 2), Math.round(H / 2 - d * 0.30), icS, "#000000");
@@ -2437,7 +2445,22 @@
     window.LabelArtwork.drawFrame = (_ctx, frameId, fw, fh) => {
       if (!frameAdded && frameId && frameId !== "none") {
         frameAdded = true;
-        objects.push({ id: mkId("frame"), type: "frame", x: 0, y: 0, w: fw, h: fh, frameId, thickness: 1, margin: 0 });
+        if (frameId === "spice_seal") {
+          const side = Math.min(W, H);
+          objects.push({
+            id: mkId("frame"),
+            type: "frame",
+            x: Math.round((W - side) / 2),
+            y: Math.round((H - side) / 2),
+            w: side,
+            h: side,
+            frameId,
+            thickness: 1,
+            margin: 0
+          });
+        } else {
+          objects.push({ id: mkId("frame"), type: "frame", x: 0, y: 0, w: fw, h: fh, frameId, thickness: 1, margin: 0 });
+        }
       }
     };
     window.LabelArtwork.drawIcon = (_ctx, iconId, ix, iy, is, color) => {
