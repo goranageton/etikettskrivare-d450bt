@@ -906,6 +906,99 @@ input[type="range"] {
   color: var(--danger);
 }
 
+/* VISUELLT IKON-GALLERI */
+.icon-gallery-search {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.icon-cat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.icon-cat-pill {
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 11.5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.icon-cat-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  gap: 6px;
+  max-height: 250px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-input);
+}
+
+.icon-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 3px 4px;
+  border-radius: 7px;
+  border: 2px solid transparent;
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.icon-cell:hover {
+  border-color: var(--border-strong, #556070);
+  color: var(--text-main);
+}
+
+.icon-cell.active {
+  border-color: var(--accent);
+  background: rgba(37, 99, 235, 0.16);
+  color: #ffffff;
+}
+
+.icon-cell img {
+  width: 38px;
+  height: 38px;
+  border-radius: 5px;
+  background: #ffffff;
+  display: block;
+  object-fit: contain;
+}
+
+.icon-cell span {
+  font-size: 10.5px;
+  line-height: 1.15;
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* POCKET PORTRAIT */
 .portrait-api-bar {
   display: flex;

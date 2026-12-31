@@ -295,9 +295,20 @@
     } else if (obj.type === "icon") {
       if (A && obj.iconId && obj.iconId !== "none") {
         const s = Math.max(12, Math.min(obj.w, obj.h));
-        const ox = obj.x + (obj.w - s) / 2;
-        const oy = obj.y + (obj.h - s) / 2;
-        A.drawIcon(ctx, obj.iconId, ox, oy, s, obj.color || "#000000");
+        const cx = obj.x + obj.w / 2;
+        const cy = obj.y + obj.h / 2;
+        const rot = ((Number(obj.rotation) || 0) % 360) * (Math.PI / 180);
+        const flipX = obj.flipX ? -1 : 1;
+        if (rot !== 0 || flipX !== 1) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          if (rot !== 0) ctx.rotate(rot);
+          if (flipX !== 1) ctx.scale(flipX, 1);
+          A.drawIcon(ctx, obj.iconId, -s / 2, -s / 2, s, obj.color || "#000000");
+          ctx.restore();
+        } else {
+          A.drawIcon(ctx, obj.iconId, cx - s / 2, cy - s / 2, s, obj.color || "#000000");
+        }
       }
     } else if (obj.type === "qr") {
       if (window.QrCode && obj.text) {

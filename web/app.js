@@ -1336,33 +1336,136 @@
         el.tplInspector.appendChild(mkUSlider("Understrykningens höjd", -20, 30, 1, sel.underlineOffsetY ?? 0, (n) => `${n > 0 ? "+" : ""}${Math.round(n)} px`, "underlineOffsetY"));
       }
     } else if (sel.type === "icon" && window.LabelArtwork) {
-      const row = document.createElement("div");
-      row.className = "tpl-style-row";
-      const icSel = document.createElement("select");
-      const groups = new Map();
-      for (const ic of window.LabelArtwork.ICONS) {
-        if (ic.id === "none") continue;
-        if (!groups.has(ic.group)) {
-          const og = document.createElement("optgroup");
-          og.label = ic.group;
-          groups.set(ic.group, og);
-          icSel.appendChild(og);
-        }
-        const o = document.createElement("option");
-        o.value = ic.id; o.textContent = ic.label;
-        groups.get(ic.group).appendChild(o);
-      }
-      icSel.value = sel.iconId || "star";
-      icSel.addEventListener("change", () => tplEditor.updateSelected({ iconId: icSel.value }, true));
+      const A = window.LabelArtwork;
+      const ctrlRow = document.createElement("div");
+      ctrlRow.className = "ed-fmt-row";
 
       const colSel = document.createElement("select");
+      colSel.style.flex = "1 1 130px";
       colSel.innerHTML = '<option value="#000000">Svart ikon</option><option value="#ffffff">Vit ikon (på svart)</option>';
       colSel.value = sel.color || "#000000";
       colSel.addEventListener("change", () => tplEditor.updateSelected({ color: colSel.value }, true));
+      ctrlRow.appendChild(colSel);
 
-      row.appendChild(icSel);
-      row.appendChild(colSel);
-      el.tplInspector.appendChild(row);
+      const mkIconAct = (lbl, title, active, fn) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `ed-toggle-btn${active ? " active" : ""}`;
+        b.textContent = lbl;
+        b.title = title;
+        b.addEventListener("click", fn);
+        return b;
+      };
+      const curRot = ((Number(sel.rotation) || 0) % 360 + 360) % 360;
+      ctrlRow.appendChild(mkIconAct("↺ -90°", "Rotera 90° moturs", false, () => {
+        tplEditor.updateSelected({ rotation: (curRot + 270) % 360 }, true);
+      }));
+      ctrlRow.appendChild(mkIconAct("↻ +90°", "Rotera 90° medurs", false, () => {
+        tplEditor.updateSelected({ rotation: (curRot + 90) % 360 }, true);
+      }));
+      ctrlRow.appendChild(mkIconAct("⇄ Spegelvänd", "Spegelvänd ikonen horisontellt", !!sel.flipX, () => {
+        tplEditor.updateSelected({ flipX: !sel.flipX }, true);
+      }));
+      el.tplInspector.appendChild(ctrlRow);
+
+      // Visuellt ikon-galleri med sök + 8 kategorier
+      const allIcons = A.ICONS.filter((ic) => ic.id !== "none");
+      if (!window.__iconThumbCache) window.__iconThumbCache = new Map();
+      const thumbCache = window.__iconThumbCache;
+      const getThumbUrl = (iconId) => {
+        if (thumbCache.has(iconId)) return thumbCache.get(iconId);
+        const c = document.createElement("canvas");
+        c.width = 44; c.height = 44;
+        const cctx = c.getContext("2d");
+        cctx.fillStyle = "#ffffff";
+        cctx.fillRect(0, 0, 44, 44);
+        A.drawIcon(cctx, iconId, 4, 4, 36, "#000000");
+        const url = c.toDataURL("image/png");
+        thumbCache.set(iconId, url);
+        return url;
+      };
+
+      const searchInp = document.createElement("input");
+      searchInp.type = "search";
+      searchInp.className = "icon-gallery-search";
+      searchInp.placeholder = `Sök bland ${allIcons.length} ikoner (t.ex. jul, katt, pil, kaffe, wifi)...`;
+      searchInp.value = window.__iconPickerQuery || "";
+      el.tplInspector.appendChild(searchInp);
+
+      const catWrap = document.createElement("div");
+      catWrap.className = "icon-cat-pills";
+      const cats = ["Alla", ...(A.ICON_CATEGORIES || Array.from(new Set(allIcons.map((i) => i.group))))];
+      if (!window.__iconPickerCat || !cats.includes(window.__iconPickerCat)) {
+        window.__iconPickerCat = "Alla";
+      }
+      el.tplInspector.appendChild(catWrap);
+
+      const grid = document.createElement("div");
+      grid.className = "icon-grid";
+      el.tplInspector.appendChild(grid);
+
+      const renderIconGrid = () => {
+        catWrap.innerHTML = "";
+        for (const cat of cats) {
+          const p = document.createElement("button");
+          p.type = "button";
+          p.className = `icon-cat-pill${window.__iconPickerCat === cat ? " active" : ""}`;
+          p.textContent = cat;
+          p.addEventListener("click", () => {
+            window.__iconPickerCat = cat;
+            renderIconGrid();
+          });
+          catWrap.appendChild(p);
+        }
+
+        const q = (window.__iconPickerQuery || "").trim().toLowerCase();
+        const filtered = allIcons.filter((ic) => {
+          if (window.__iconPickerCat !== "Alla" && ic.group !== window.__iconPickerCat) return false;
+          if (!q) return true;
+          const hay = `${ic.label} ${ic.group} ${ic.tags || ""} ${ic.id}`.toLowerCase();
+          return hay.includes(q);
+        });
+
+        grid.innerHTML = "";
+        if (filtered.length === 0) {
+          const empty = document.createElement("div");
+          empty.style.gridColumn = "1 / -1";
+          empty.style.padding = "12px";
+          empty.style.textAlign = "center";
+          empty.style.fontSize = "12px";
+          empty.style.color = "var(--text-muted)";
+          empty.textContent = "Inga ikoner matchade sökningen.";
+          grid.appendChild(empty);
+          return;
+        }
+
+        for (const ic of filtered) {
+          const cell = document.createElement("button");
+          cell.type = "button";
+          cell.className = `icon-cell${sel.iconId === ic.id ? " active" : ""}`;
+          const cleanName = ic.label.replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").trim() || ic.label;
+          cell.title = `${cleanName} (${ic.group})`;
+          const img = document.createElement("img");
+          img.src = getThumbUrl(ic.id);
+          img.alt = cleanName;
+          const sp = document.createElement("span");
+          sp.textContent = cleanName;
+          cell.appendChild(img);
+          cell.appendChild(sp);
+          cell.addEventListener("click", () => {
+            tplEditor.updateSelected({ iconId: ic.id }, true);
+          });
+          grid.appendChild(cell);
+        }
+      };
+
+      searchInp.addEventListener("input", () => {
+        window.__iconPickerQuery = searchInp.value;
+        if (searchInp.value.trim()) window.__iconPickerCat = "Alla";
+        renderIconGrid();
+      });
+
+      renderIconGrid();
     } else if (sel.type === "frame" && window.LabelArtwork) {
       const fSel = document.createElement("select");
       for (const fr of window.LabelArtwork.FRAMES) {
