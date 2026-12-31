@@ -1007,7 +1007,108 @@
   // =========================================================================
   const TPL_FAV_KEY = "d450bt_fav_templates_v1";
   const TPL_SAVED_KEY = "d450bt_saved_templates_v1";
-  const EDITOR_FONTS = ["Arial", "Segoe UI", "Calibri", "Tahoma", "Consolas", "Times New Roman", "Georgia", "Impact"];
+  const FONT_GROUPS = [
+    {
+      label: "Fristil",
+      fullLabel: "Fristil & Handskrivet",
+      fonts: [
+        { name: "Pacifico",           fallback: "cursive" },
+        { name: "Dancing Script",     fallback: "cursive" },
+        { name: "Caveat",             fallback: "cursive" },
+        { name: "Permanent Marker",   fallback: "cursive" },
+        { name: "Kalam",              fallback: "cursive" },
+        { name: "Shadows Into Light", fallback: "cursive" }
+      ]
+    },
+    {
+      label: "Tufft",
+      fullLabel: "Tufft & Poster",
+      fonts: [
+        { name: "Bebas Neue",    fallback: "sans-serif" },
+        { name: "Anton",         fallback: "sans-serif" },
+        { name: "Oswald",        fallback: "sans-serif" },
+        { name: "Bangers",       fallback: "cursive" },
+        { name: "Black Ops One", fallback: "sans-serif" },
+        { name: "Bungee",        fallback: "sans-serif" }
+      ]
+    },
+    {
+      label: "Modernt",
+      fullLabel: "Modernt & Stilrent",
+      fonts: [
+        { name: "Montserrat",    fallback: "sans-serif" },
+        { name: "Poppins",       fallback: "sans-serif" },
+        { name: "Space Grotesk", fallback: "sans-serif" },
+        { name: "Outfit",        fallback: "sans-serif" },
+        { name: "Comfortaa",     fallback: "sans-serif" }
+      ]
+    },
+    {
+      label: "Lyx",
+      fullLabel: "Lyx & Present",
+      fonts: [
+        { name: "Playfair Display", fallback: "serif" },
+        { name: "Lobster",          fallback: "cursive" },
+        { name: "Cinzel",           fallback: "serif" },
+        { name: "Abril Fatface",    fallback: "serif" }
+      ]
+    },
+    {
+      label: "Teknik",
+      fullLabel: "Teknik & Retro",
+      fonts: [
+        { name: "Orbitron",       fallback: "sans-serif" },
+        { name: "JetBrains Mono", fallback: "monospace" },
+        { name: "Press Start 2P", fallback: "monospace" }
+      ]
+    },
+    {
+      label: "Klassiska",
+      fullLabel: "Klassiska",
+      fonts: [
+        { name: "Arial",           fallback: "sans-serif" },
+        { name: "Georgia",         fallback: "serif" },
+        { name: "Impact",          fallback: "sans-serif" },
+        { name: "Consolas",        fallback: "monospace" },
+        { name: "Times New Roman", fallback: "serif" }
+      ]
+    }
+  ];
+
+  const ALL_FONTS = FONT_GROUPS.flatMap((g) => g.fonts.map((f) => ({ ...f, group: g.label, fullLabel: g.fullLabel })));
+  const EDITOR_FONTS = ALL_FONTS.map((f) => f.name);
+
+  function ensureFontLoaded(fontName, onLoaded) {
+    if (!fontName || !document.fonts || typeof document.fonts.load !== "function") return;
+    const spec = `700 32px "${fontName}"`;
+    const specReg = `400 32px "${fontName}"`;
+    Promise.all([
+      document.fonts.load(spec).catch(() => {}),
+      document.fonts.load(specReg).catch(() => {})
+    ]).then(() => {
+      if (typeof onLoaded === "function") onLoaded();
+    });
+  }
+
+  function populateFontSelect(selectEl) {
+    if (!selectEl) return;
+    const cur = selectEl.value || "Arial";
+    selectEl.innerHTML = "";
+    for (const grp of FONT_GROUPS) {
+      const og = document.createElement("optgroup");
+      og.label = grp.fullLabel;
+      for (const f of grp.fonts) {
+        const o = document.createElement("option");
+        o.value = f.name;
+        o.textContent = f.name;
+        o.style.fontFamily = `"${f.name}", ${f.fallback}`;
+        og.appendChild(o);
+      }
+      selectEl.appendChild(og);
+    }
+    if (EDITOR_FONTS.includes(cur)) selectEl.value = cur;
+    else selectEl.value = "Arial";
+  }
 
   let tplEditor = null;
   let tplEditorInitialized = false;
@@ -1183,17 +1284,24 @@
       tf.appendChild(ta);
       el.tplInspector.appendChild(tf);
 
-      // Font + Storlek
+      // Font + Storlek (visuell typsnittsväljare med förhandsvisning i varje typsnitts stil)
       const fontRow = document.createElement("div");
       fontRow.className = "tpl-style-row";
-      const fSel = document.createElement("select");
-      for (const fn of EDITOR_FONTS) {
-        const o = document.createElement("option");
-        o.value = fn; o.textContent = fn;
-        fSel.appendChild(o);
-      }
-      fSel.value = sel.font || "Arial";
-      fSel.addEventListener("change", () => tplEditor.updateSelected({ font: fSel.value }, true));
+      const curFont = sel.font || "Arial";
+      const curFontObj = ALL_FONTS.find((f) => f.name === curFont);
+
+      const fTrigger = document.createElement("button");
+      fTrigger.type = "button";
+      fTrigger.className = "font-picker-trigger";
+      fTrigger.title = "Klicka för att välja typsnitt med förhandsvisning";
+      const fNameSpan = document.createElement("span");
+      fNameSpan.textContent = curFont;
+      fNameSpan.style.fontFamily = `"${curFont}", ${curFontObj ? curFontObj.fallback : "sans-serif"}`;
+      const fCaret = document.createElement("span");
+      fCaret.className = "font-picker-caret";
+      fCaret.textContent = window.__fontPickerOpen ? "▲ Dölj" : "▼ Byt font";
+      fTrigger.appendChild(fNameSpan);
+      fTrigger.appendChild(fCaret);
 
       const szInp = document.createElement("input");
       szInp.type = "number";
@@ -1202,9 +1310,77 @@
       szInp.title = "Textstorlek (px)";
       szInp.addEventListener("change", () => tplEditor.updateSelected({ fontSize: clamp(parseInt(szInp.value, 10) || 32, 10, 160) }, true));
 
-      fontRow.appendChild(fSel);
+      fontRow.appendChild(fTrigger);
       fontRow.appendChild(szInp);
       el.tplInspector.appendChild(fontRow);
+
+      const fontPanel = document.createElement("div");
+      fontPanel.className = "font-picker-panel";
+      fontPanel.style.display = window.__fontPickerOpen ? "flex" : "none";
+
+      const fCatWrap = document.createElement("div");
+      fCatWrap.className = "icon-cat-pills";
+      const fCats = ["Alla", ...FONT_GROUPS.map((g) => g.label)];
+      if (!window.__fontPickerCat || !fCats.includes(window.__fontPickerCat)) {
+        window.__fontPickerCat = "Alla";
+      }
+      fontPanel.appendChild(fCatWrap);
+
+      const fGrid = document.createElement("div");
+      fGrid.className = "font-grid";
+      fontPanel.appendChild(fGrid);
+
+      const renderFontGrid = () => {
+        fCatWrap.innerHTML = "";
+        for (const cat of fCats) {
+          const p = document.createElement("button");
+          p.type = "button";
+          p.className = `icon-cat-pill${window.__fontPickerCat === cat ? " active" : ""}`;
+          p.textContent = cat;
+          p.addEventListener("click", () => {
+            window.__fontPickerCat = cat;
+            renderFontGrid();
+          });
+          fCatWrap.appendChild(p);
+        }
+
+        fGrid.innerHTML = "";
+        const list = window.__fontPickerCat === "Alla"
+          ? ALL_FONTS
+          : ALL_FONTS.filter((f) => f.group === window.__fontPickerCat);
+
+        for (const f of list) {
+          const cell = document.createElement("button");
+          cell.type = "button";
+          cell.className = `font-cell${curFont === f.name ? " active" : ""}`;
+          cell.title = `${f.name} (${f.fullLabel})`;
+          const sample = document.createElement("span");
+          sample.className = "font-cell-sample";
+          sample.textContent = f.name;
+          sample.style.fontFamily = `"${f.name}", ${f.fallback}`;
+          if (f.name === "Press Start 2P") sample.style.fontSize = "11px";
+          const meta = document.createElement("span");
+          meta.className = "font-cell-meta";
+          meta.textContent = `${f.group} · ÅÄÖ`;
+          cell.appendChild(sample);
+          cell.appendChild(meta);
+          cell.addEventListener("click", () => {
+            tplEditor.updateSelected({ font: f.name }, true);
+            ensureFontLoaded(f.name, () => tplEditor && tplEditor.render());
+          });
+          fGrid.appendChild(cell);
+        }
+      };
+
+      fTrigger.addEventListener("click", () => {
+        window.__fontPickerOpen = !window.__fontPickerOpen;
+        fontPanel.style.display = window.__fontPickerOpen ? "flex" : "none";
+        fCaret.textContent = window.__fontPickerOpen ? "▲ Dölj" : "▼ Byt font";
+        if (window.__fontPickerOpen) renderFontGrid();
+      });
+
+      if (window.__fontPickerOpen) renderFontGrid();
+      el.tplInspector.appendChild(fontPanel);
 
       // B / I / U (stöder både markerade ord och hela rutan!) / Justering / Vit på svart
       const fmtRow = document.createElement("div");
@@ -2795,9 +2971,21 @@
       });
     });
 
+    populateFontSelect(el.cmbAddrFont);
+    populateFontSelect(el.cmbFreetextFont);
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        updateAddressPreview();
+        updateFreetextPreview();
+        if (tplEditor) tplEditor.render();
+      });
+    }
+
     [el.cmbAddrFont, el.numAddrSize, el.chkAddrBold, el.chkAddrAutoFit, el.chkAddrShowAvs].forEach((c) => {
       c.addEventListener("change", () => {
         updateAddressPreview();
+        if (c === el.cmbAddrFont) ensureFontLoaded(el.cmbAddrFont.value, updateAddressPreview);
         saveConfigDebounced();
       });
     });
@@ -2822,6 +3010,7 @@
     [el.cmbFreetextFont, el.numFreetextSize, el.chkFreetextBold, el.chkFreetextAutoFit, el.chkFreetextCenterV, el.chkFreetextBorder].forEach((c) => {
       c.addEventListener("change", () => {
         updateFreetextPreview();
+        if (c === el.cmbFreetextFont) ensureFontLoaded(el.cmbFreetextFont.value, updateFreetextPreview);
         saveConfigDebounced();
       });
     });

@@ -1,4 +1,4 @@
-const CACHE_NAME = "d450bt-pwa-v18";
+const CACHE_NAME = "d450bt-pwa-v19";
 const SHARE_CACHE = "d450bt-share-v1";
 const ASSETS = [
   "./",
@@ -77,6 +77,23 @@ self.addEventListener("fetch", (event) => {
 
   // Hoppa över lokalt PC-API
   if (url.pathname.startsWith("/api/")) {
+    return;
+  }
+
+  // Cache-first för Google Fonts (CSS + woff2) så typsnitten funkar offline
+  if (event.request.method === "GET" && (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com")) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request).then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+          }
+          return res;
+        });
+      })
+    );
     return;
   }
 
