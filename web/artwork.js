@@ -1,8 +1,8 @@
-(() => {
+﻿(() => {
   "use strict";
 
-  // Vektorbaserad illustrations- och rammotor för Phomemo D450BT (203 DPI).
-  // 14 moderna & klassiska ramar + 37 skarpa klistermärkes-/stämpelillustrationer (Jul, Fest, Present, Kök, Hem, Teknik).
+  // Vektorbaserad illustrations- och rammotor fÃ¶r Phomemo D450BT (203 DPI).
+  // 14 moderna & klassiska ramar + 37 skarpa klistermÃ¤rkes-/stÃ¤mpelillustrationer (Jul, Fest, Present, KÃ¶k, Hem, Teknik).
 
   const FRAMES = [
     { id: "simple",    label: "Enkel modern" },
@@ -10,68 +10,70 @@
     { id: "rounded",   label: "Rundad modern" },
     { id: "double",    label: "Dubbel klassisk" },
     { id: "dashed",    label: "Sydd / Streckad" },
-    { id: "dotted",    label: "Pärlram / Prickad" },
-    { id: "brackets",  label: "Hörnklammer (Minimal)" },
-    { id: "scalloped", label: "Vågig (Labelife)" },
+    { id: "dotted",    label: "PÃ¤rlram / Prickad" },
+    { id: "brackets",  label: "HÃ¶rnklammer (Minimal)" },
+    { id: "scalloped", label: "VÃ¥gig (Labelife)" },
     { id: "ticket",    label: "Biljett / Kupong" },
-    { id: "stamp",     label: "Frimärke / Tandad" },
+    { id: "stamp",     label: "FrimÃ¤rke / Tandad" },
     { id: "shadow3d",  label: "Modern 3D-skugga" },
-    { id: "ornate",           label: "Dekorhörn (Lyx)" },
-    { id: "holiday",          label: "Julstjärnor & snö" },
-    { id: "spice_apothecary", label: "Apotekar / Kryddsköld" },
+    { id: "ornate",           label: "DekorhÃ¶rn (Lyx)" },
+    { id: "holiday",          label: "JulstjÃ¤rnor & snÃ¶" },
+    { id: "spice_apothecary", label: "Apotekar / KryddskÃ¶ld" },
     { id: "spice_hexagon",    label: "Hexagon / Kryddburk" },
     { id: "spice_baroque",    label: "Gourmet / Barockram" },
     { id: "spice_seal",       label: "Sigill / Tandad cirkel" },
     { id: "spice_modern",     label: "Kryddetikett Modern" },
-    { id: "gift_tag_h",       label: "Hänglapp (Liggande)" },
-    { id: "gift_tag_v",       label: "Hänglapp (Stående)" },
+    { id: "gift_tag_h",       label: "HÃ¤nglapp (Liggande)" },
+    { id: "gift_tag_v",       label: "HÃ¤nglapp (StÃ¥ende)" },
+    { id: "vintage_tag_h",    label: "Vintage HÃ¤nglapp (Liggande)" },
+    { id: "vintage_tag_v",    label: "Vintage HÃ¤nglapp (StÃ¥ende)" },
     { id: "none",             label: "Ingen ram" }
   ];
 
   const ICONS = [
     // Jul & Vinter
-    { id: "santa",       label: "🎅 Glad Tomte",        group: "Jul & Vinter" },
-    { id: "snowman",     label: "⛄ Snögubbe",           group: "Jul & Vinter" },
-    { id: "reindeer",    label: "🦌 Rudolf / Ren",      group: "Jul & Vinter" },
-    { id: "xmastree",    label: "🎄 Julgran",           group: "Jul & Vinter" },
-    { id: "gingerbread", label: "🍪 Pepparkaksgubbe",   group: "Jul & Vinter" },
-    { id: "stocking",    label: "🧦 Julstrumpa",        group: "Jul & Vinter" },
-    { id: "candycane",   label: "🍬 Polkagris",         group: "Jul & Vinter" },
-    { id: "wreath",      label: "🎀 Julkrans",          group: "Jul & Vinter" },
-    { id: "sleigh",      label: "🛷 Julklappssäck",     group: "Jul & Vinter" },
-    { id: "snowflake",   label: "❄️ Snöflinga",         group: "Jul & Vinter" },
+    { id: "santa",       label: "ðŸŽ… Glad Tomte",        group: "Jul & Vinter" },
+    { id: "snowman",     label: "â›„ SnÃ¶gubbe",           group: "Jul & Vinter" },
+    { id: "reindeer",    label: "ðŸ¦Œ Rudolf / Ren",      group: "Jul & Vinter" },
+    { id: "xmastree",    label: "ðŸŽ„ Julgran",           group: "Jul & Vinter" },
+    { id: "gingerbread", label: "ðŸª Pepparkaksgubbe",   group: "Jul & Vinter" },
+    { id: "stocking",    label: "ðŸ§¦ Julstrumpa",        group: "Jul & Vinter" },
+    { id: "candycane",   label: "ðŸ¬ Polkagris",         group: "Jul & Vinter" },
+    { id: "wreath",      label: "ðŸŽ€ Julkrans",          group: "Jul & Vinter" },
+    { id: "sleigh",      label: "ðŸ›· JulklappssÃ¤ck",     group: "Jul & Vinter" },
+    { id: "snowflake",   label: "â„ï¸ SnÃ¶flinga",         group: "Jul & Vinter" },
     // Present & Dekor
-    { id: "gift",        label: "🎁 Presentpaket",      group: "Present & Dekor" },
-    { id: "cake",        label: "🎂 Födelsedagstårta",  group: "Present & Dekor" },
-    { id: "balloons",    label: "🎈 Ballonger & fest",  group: "Present & Dekor" },
-    { id: "champagne",   label: "🥂 Skål / Champagne",  group: "Present & Dekor" },
-    { id: "heart",       label: "❤️ Hjärta",            group: "Present & Dekor" },
-    { id: "star",        label: "✨ Stjärnor / Gnista", group: "Present & Dekor" },
-    { id: "crown",       label: "👑 Krona / VIP",       group: "Present & Dekor" },
-    { id: "envelope",    label: "💌 Kärleksbrev",       group: "Present & Dekor" },
-    { id: "flower",      label: "🌸 Botanisk blomma",   group: "Present & Dekor" },
-    { id: "coffee",      label: "☕ Kaffekopp / Fika",  group: "Present & Dekor" },
-    { id: "paw",         label: "🐾 Husdjur / Tass",    group: "Present & Dekor" },
-    { id: "bone",        label: "🦴 Hundben",           group: "Present & Dekor" },
-    // Hem, Kök, Frakt & Teknik
-    { id: "box",         label: "📦 Låda / Kartong",    group: "Hem & Kök" },
-    { id: "house",       label: "🏠 Hus / Hem",         group: "Hem & Kök" },
-    { id: "wrench",      label: "🔧 Verktyg",           group: "Hem & Kök" },
-    { id: "recycle",     label: "♻️ Återvinning",       group: "Hem & Kök" },
-    { id: "leaf",        label: "🌿 Blad / Krydda",     group: "Hem & Kök" },
-    { id: "jar",         label: "🫙 Glasburk / Sylt",   group: "Hem & Kök" },
-    { id: "chef",        label: "👨‍🍳 Kockmössa",        group: "Hem & Kök" },
-    { id: "fragile",     label: "🍷 Bräckligt glas",    group: "Frakt & Teknik" },
-    { id: "arrows_up",   label: "⬆️ Denna sida upp",    group: "Frakt & Teknik" },
-    { id: "warning",     label: "⚠️ Varning",           group: "Frakt & Teknik" },
-    { id: "no_knife",    label: "🚫 Ej kniv",           group: "Frakt & Teknik" },
-    { id: "wifi",        label: "📶 WiFi",              group: "Frakt & Teknik" },
-    { id: "bolt",        label: "⚡ El / Laddare",       group: "Frakt & Teknik" },
-    { id: "server",      label: "🖥️ Server / Nätverk",  group: "Frakt & Teknik" },
-    { id: "battery",     label: "🔋 Batteri",           group: "Frakt & Teknik" },
-    { id: "tag",         label: "🏷️ Prislapp",          group: "Frakt & Teknik" },
-    { id: "user",        label: "👤 Person / Kontakt",  group: "Frakt & Teknik" },
-    { id: "none",        label: "— Ingen bild —",       group: "Övrigt" }
+    { id: "gift",        label: "ðŸŽ Presentpaket",      group: "Present & Dekor" },
+    { id: "cake",        label: "ðŸŽ‚ FÃ¶delsedagstÃ¥rta",  group: "Present & Dekor" },
+    { id: "balloons",    label: "ðŸŽˆ Ballonger & fest",  group: "Present & Dekor" },
+    { id: "champagne",   label: "ðŸ¥‚ SkÃ¥l / Champagne",  group: "Present & Dekor" },
+    { id: "heart",       label: "â¤ï¸ HjÃ¤rta",            group: "Present & Dekor" },
+    { id: "star",        label: "âœ¨ StjÃ¤rnor / Gnista", group: "Present & Dekor" },
+    { id: "crown",       label: "ðŸ‘‘ Krona / VIP",       group: "Present & Dekor" },
+    { id: "envelope",    label: "ðŸ’Œ KÃ¤rleksbrev",       group: "Present & Dekor" },
+    { id: "flower",      label: "ðŸŒ¸ Botanisk blomma",   group: "Present & Dekor" },
+    { id: "coffee",      label: "â˜• Kaffekopp / Fika",  group: "Present & Dekor" },
+    { id: "paw",         label: "ðŸ¾ Husdjur / Tass",    group: "Present & Dekor" },
+    { id: "bone",        label: "ðŸ¦´ Hundben",           group: "Present & Dekor" },
+    // Hem, KÃ¶k, Frakt & Teknik
+    { id: "box",         label: "ðŸ“¦ LÃ¥da / Kartong",    group: "Hem & KÃ¶k" },
+    { id: "house",       label: "ðŸ  Hus / Hem",         group: "Hem & KÃ¶k" },
+    { id: "wrench",      label: "ðŸ”§ Verktyg",           group: "Hem & KÃ¶k" },
+    { id: "recycle",     label: "â™»ï¸ Ã…tervinning",       group: "Hem & KÃ¶k" },
+    { id: "leaf",        label: "ðŸŒ¿ Blad / Krydda",     group: "Hem & KÃ¶k" },
+    { id: "jar",         label: "ðŸ«™ Glasburk / Sylt",   group: "Hem & KÃ¶k" },
+    { id: "chef",        label: "ðŸ‘¨â€ðŸ³ KockmÃ¶ssa",        group: "Hem & KÃ¶k" },
+    { id: "fragile",     label: "ðŸ· BrÃ¤ckligt glas",    group: "Frakt & Teknik" },
+    { id: "arrows_up",   label: "â¬†ï¸ Denna sida upp",    group: "Frakt & Teknik" },
+    { id: "warning",     label: "âš ï¸ Varning",           group: "Frakt & Teknik" },
+    { id: "no_knife",    label: "ðŸš« Ej kniv",           group: "Frakt & Teknik" },
+    { id: "wifi",        label: "ðŸ“¶ WiFi",              group: "Frakt & Teknik" },
+    { id: "bolt",        label: "âš¡ El / Laddare",       group: "Frakt & Teknik" },
+    { id: "server",      label: "ðŸ–¥ï¸ Server / NÃ¤tverk",  group: "Frakt & Teknik" },
+    { id: "battery",     label: "ðŸ”‹ Batteri",           group: "Frakt & Teknik" },
+    { id: "tag",         label: "ðŸ·ï¸ Prislapp",          group: "Frakt & Teknik" },
+    { id: "user",        label: "ðŸ‘¤ Person / Kontakt",  group: "Frakt & Teknik" },
+    { id: "none",        label: "â€” Ingen bild â€”",       group: "Ã–vrigt" }
   ];
 
   function roundRect(ctx, x, y, w, h, r) {
@@ -297,7 +299,7 @@
         break;
       }
       case "spice_apothecary": {
-        // Välvd apotekarsköld med dubbel kontur och horisontella skiljelinjer (som klassisk kryddetikett)
+        // VÃ¤lvd apotekarskÃ¶ld med dubbel kontur och horisontella skiljelinjer (som klassisk kryddetikett)
         const drawShield = (inset) => {
           const x1 = m + inset;
           const x2 = W - m - inset;
@@ -367,7 +369,7 @@
         break;
       }
       case "spice_baroque": {
-        // Fransk gourmet-/barockram med inåtsvängda hörn och dubbel linje
+        // Fransk gourmet-/barockram med inÃ¥tsvÃ¤ngda hÃ¶rn och dubbel linje
         const drawBaroque = (inset) => {
           const x1 = m + inset;
           const x2 = W - m - inset;
@@ -405,7 +407,7 @@
         break;
       }
       case "spice_seal": {
-        // Runt tandat sigill (perfekt för kryddlock & runda stämplar)
+        // Runt tandat sigill (perfekt fÃ¶r kryddlock & runda stÃ¤mplar)
         const cx = W / 2;
         const cy = H / 2;
         const outerR = Math.max(24, Math.min(W, H) / 2 - m - 2);
@@ -434,7 +436,7 @@
         break;
       }
       case "spice_modern": {
-        // Modern minimalistisk kryddram med kraftiga hörnmarkeringar & sidodiamanter
+        // Modern minimalistisk kryddram med kraftiga hÃ¶rnmarkeringar & sidodiamanter
         const pad = m + 3;
         const rw = Math.max(20, W - pad * 2);
         const rh = Math.max(20, H - pad * 2);
@@ -446,7 +448,7 @@
         ctx.fillStyle = "#000000";
         ctx.fillRect(pad + Math.round(rw * 0.12), pad + 6, Math.round(rw * 0.76), barH);
         ctx.fillRect(pad + Math.round(rw * 0.12), H - pad - 6 - barH, Math.round(rw * 0.76), barH);
-        // Små romber på vänster & höger sida
+        // SmÃ¥ romber pÃ¥ vÃ¤nster & hÃ¶ger sida
         const dr = Math.max(6, Math.round(u * 0.022));
         [pad + 14, W - pad - 14].forEach((dx) => {
           ctx.beginPath();
@@ -460,7 +462,7 @@
         break;
       }
       case "gift_tag_h": {
-        // Retro hänglapp (liggande): avfasad svart topp med vit öljett till vänster + snedrandig kant till höger
+        // Retro hÃ¤nglapp (liggande): avfasad svart topp med vit Ã¶ljett till vÃ¤nster + snedrandig kant till hÃ¶ger
         const pad = m + 2;
         const x1 = pad;
         const x2 = W - pad;
@@ -487,11 +489,11 @@
         traceTag();
         ctx.clip();
 
-        // Fylld svart vänster-spets
+        // Fylld svart vÃ¤nster-spets
         ctx.fillStyle = "#000000";
         ctx.fillRect(x1, y1, hdrW, rh);
 
-        // Vit öljett-ring med svart hål
+        // Vit Ã¶ljett-ring med svart hÃ¥l
         const hx = x1 + Math.round(hdrW * 0.52);
         const hy = Math.round((y1 + y2) / 2);
         const outerR = Math.max(12, Math.round(Math.min(hdrW, rh) * 0.22));
@@ -505,7 +507,7 @@
         ctx.arc(hx, hy, innerR, 0, Math.PI * 2);
         ctx.fill();
 
-        // Snedrandig bård längs högerkanten
+        // Snedrandig bÃ¥rd lÃ¤ngs hÃ¶gerkanten
         ctx.save();
         ctx.beginPath();
         ctx.rect(x2 - stripeW, y1, stripeW, rh);
@@ -532,7 +534,7 @@
         break;
       }
       case "gift_tag_v": {
-        // Retro hänglapp (stående): avfasad svart topp med öljett upptill + snedrandig kant nedtill
+        // Retro hÃ¤nglapp (stÃ¥ende): avfasad svart topp med Ã¶ljett upptill + snedrandig kant nedtill
         const pad = m + 2;
         const x1 = pad;
         const x2 = W - pad;
@@ -575,7 +577,7 @@
         ctx.arc(hx, hy, innerR, 0, Math.PI * 2);
         ctx.fill();
 
-        // Snedrandig bård längst ner
+        // Snedrandig bÃ¥rd lÃ¤ngst ner
         ctx.save();
         ctx.beginPath();
         ctx.rect(x1, y2 - stripeH, rw, stripeH);
@@ -600,13 +602,115 @@
         ctx.stroke();
         break;
       }
+      case "vintage_tag_h": {
+        // Klassisk tunn vintage jul-hÃ¤nglapp (liggande): avfasad vÃ¤nsterspets + fin Ã¶ljett + stjÃ¤rnprickar
+        const pad = m + 3;
+        const x1 = pad;
+        const x2 = W - pad;
+        const y1 = pad;
+        const y2 = H - pad;
+        const rw = Math.max(40, x2 - x1);
+        const rh = Math.max(40, y2 - y1);
+        const cut = Math.round(Math.min(rw * 0.12, rh * 0.24));
+
+        const traceVintage = (inset) => {
+          const ix1 = x1 + inset, ix2 = x2 - inset, iy1 = y1 + inset, iy2 = y2 - inset;
+          const icut = Math.max(6, cut - Math.round(inset * 0.5));
+          ctx.beginPath();
+          ctx.moveTo(ix1 + icut, iy1);
+          ctx.lineTo(ix2, iy1);
+          ctx.lineTo(ix2, iy2);
+          ctx.lineTo(ix1 + icut, iy2);
+          ctx.lineTo(ix1, iy2 - icut);
+          ctx.lineTo(ix1, iy1 + icut);
+          ctx.closePath();
+          ctx.stroke();
+        };
+
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = lw(Math.max(2.5, Math.round(u * 0.008)));
+        traceVintage(0);
+        ctx.lineWidth = lw(Math.max(1.2, Math.round(u * 0.004)));
+        traceVintage(Math.max(6, Math.round(u * 0.018)));
+
+        // Liten elegant Ã¶ljett vid vÃ¤nsterspetsen
+        const hx = x1 + Math.round(cut * 0.62);
+        const hy = Math.round((y1 + y2) / 2);
+        const rOut = Math.max(9, Math.round(rh * 0.065));
+        const rIn = Math.max(4, Math.round(rOut * 0.5));
+        ctx.lineWidth = lw(Math.max(2.5, Math.round(u * 0.009)));
+        ctx.beginPath();
+        ctx.arc(hx, hy, rOut, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#000000";
+        ctx.beginPath();
+        ctx.arc(hx, hy, rIn, 0, Math.PI * 2);
+        ctx.fill();
+
+        // SmÃ¥ fina julstjÃ¤rnor i hÃ¶rnen
+        const sr = Math.max(5, Math.round(u * 0.022));
+        drawMiniStar(ctx, x2 - sr * 3.2, y1 + sr * 3.0, sr, "#000000");
+        drawMiniStar(ctx, x2 - sr * 3.2, y2 - sr * 3.0, sr * 0.8, "#000000");
+        drawMiniStar(ctx, x1 + cut + sr * 1.4, y1 + sr * 2.8, sr * 0.7, "#000000");
+        drawMiniStar(ctx, x1 + cut + sr * 1.4, y2 - sr * 2.8, sr * 0.7, "#000000");
+        break;
+      }
+      case "vintage_tag_v": {
+        // Klassisk tunn vintage jul-hÃ¤nglapp (stÃ¥ende): avfasad topp med Ã¶ljett + stjÃ¤rnprickar
+        const pad = m + 3;
+        const x1 = pad;
+        const x2 = W - pad;
+        const y1 = pad;
+        const y2 = H - pad;
+        const rw = Math.max(40, x2 - x1);
+        const rh = Math.max(40, y2 - y1);
+        const cut = Math.round(Math.min(rw * 0.22, rh * 0.14));
+
+        const traceVintage = (inset) => {
+          const ix1 = x1 + inset, ix2 = x2 - inset, iy1 = y1 + inset, iy2 = y2 - inset;
+          const icut = Math.max(6, cut - Math.round(inset * 0.5));
+          ctx.beginPath();
+          ctx.moveTo(ix1 + icut, iy1);
+          ctx.lineTo(ix2 - icut, iy1);
+          ctx.lineTo(ix2, iy1 + icut);
+          ctx.lineTo(ix2, iy2);
+          ctx.lineTo(ix1, iy2);
+          ctx.lineTo(ix1, iy1 + icut);
+          ctx.closePath();
+          ctx.stroke();
+        };
+
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = lw(Math.max(2.5, Math.round(u * 0.008)));
+        traceVintage(0);
+        ctx.lineWidth = lw(Math.max(1.2, Math.round(u * 0.004)));
+        traceVintage(Math.max(6, Math.round(u * 0.018)));
+
+        const hx = Math.round((x1 + x2) / 2);
+        const hy = y1 + Math.round(cut * 0.65);
+        const rOut = Math.max(9, Math.round(rw * 0.065));
+        const rIn = Math.max(4, Math.round(rOut * 0.5));
+        ctx.lineWidth = lw(Math.max(2.5, Math.round(u * 0.009)));
+        ctx.beginPath();
+        ctx.arc(hx, hy, rOut, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#000000";
+        ctx.beginPath();
+        ctx.arc(hx, hy, rIn, 0, Math.PI * 2);
+        ctx.fill();
+
+        const sr = Math.max(5, Math.round(u * 0.022));
+        drawMiniStar(ctx, x1 + sr * 3.0, y2 - sr * 3.0, sr * 0.8, "#000000");
+        drawMiniStar(ctx, x2 - sr * 3.0, y2 - sr * 3.0, sr * 0.8, "#000000");
+        break;
+      }
       default:
         break;
     }
     ctx.restore();
   }
 
-  // ===== 37 SKARPA VEKTORILLUSTRATIONER (203 DPI klistermärkes-/stämpelstil) =====
+  // ===== 37 SKARPA VEKTORILLUSTRATIONER (203 DPI klistermÃ¤rkes-/stÃ¤mpelstil) =====
   function drawIcon(ctx, name, x, y, s, color = "#000000") {
     if (!name || name === "none") return;
     ctx.save();
@@ -629,7 +733,7 @@
         ctx.quadraticCurveTo(s * 0.68, s * 0.28, s * 0.78, s * 0.38);
         ctx.closePath();
         ctx.fill();
-        // Vit boll på luvan
+        // Vit boll pÃ¥ luvan
         ctx.fillStyle = inv;
         ctx.beginPath(); ctx.arc(s * 0.85, s * 0.24, s * 0.08, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         // Vit luvkant
@@ -637,14 +741,14 @@
         ctx.fill(); ctx.stroke();
         // Ansikte
         ctx.beginPath(); ctx.arc(s * 0.49, s * 0.56, s * 0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        // Stort fluffigt skägg
+        // Stort fluffigt skÃ¤gg
         ctx.beginPath();
         ctx.moveTo(s * 0.22, s * 0.58);
         ctx.quadraticCurveTo(s * 0.18, s * 0.88, s * 0.49, s * 0.94);
         ctx.quadraticCurveTo(s * 0.80, s * 0.88, s * 0.76, s * 0.58);
         ctx.closePath();
         ctx.fill(); ctx.stroke();
-        // Ögon & glad näsa
+        // Ã–gon & glad nÃ¤sa
         ctx.fillStyle = color;
         ctx.beginPath(); ctx.arc(s * 0.40, s * 0.52, s * 0.036, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.arc(s * 0.58, s * 0.52, s * 0.036, 0, Math.PI * 2); ctx.fill();
@@ -674,14 +778,14 @@
         ctx.fillStyle = inv;
         ctx.beginPath(); ctx.arc(s * 0.5, s * 0.72, s * 0.22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.beginPath(); ctx.arc(s * 0.5, s * 0.40, s * 0.16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        // Hög hatt
+        // HÃ¶g hatt
         ctx.fillStyle = color;
         ctx.fillRect(s * 0.28, s * 0.22, s * 0.44, s * 0.055);
         ctx.fillRect(s * 0.35, s * 0.06, s * 0.30, s * 0.17);
         // Halsduk
         ctx.fillRect(s * 0.34, s * 0.52, s * 0.32, s * 0.065);
         ctx.fillRect(s * 0.56, s * 0.57, s * 0.09, s * 0.15);
-        // Ögon, morotsnäsa & knappar
+        // Ã–gon, morotsnÃ¤sa & knappar
         ctx.beginPath(); ctx.arc(s * 0.44, s * 0.37, s * 0.028, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.arc(s * 0.56, s * 0.37, s * 0.028, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath();
@@ -696,22 +800,22 @@
         // Horn (stora grenar!)
         ctx.lineWidth = Math.max(2.5, s * 0.06);
         ctx.beginPath();
-        // Vänster horn
+        // VÃ¤nster horn
         ctx.moveTo(s * 0.36, s * 0.40); ctx.lineTo(s * 0.20, s * 0.10);
         ctx.moveTo(s * 0.28, s * 0.25); ctx.lineTo(s * 0.14, s * 0.26);
         ctx.moveTo(s * 0.24, s * 0.18); ctx.lineTo(s * 0.34, s * 0.12);
-        // Höger horn
+        // HÃ¶ger horn
         ctx.moveTo(s * 0.64, s * 0.40); ctx.lineTo(s * 0.80, s * 0.10);
         ctx.moveTo(s * 0.72, s * 0.25); ctx.lineTo(s * 0.86, s * 0.26);
         ctx.moveTo(s * 0.76, s * 0.18); ctx.lineTo(s * 0.66, s * 0.12);
         ctx.stroke();
-        // Öron
+        // Ã–ron
         ctx.fillStyle = inv;
         ctx.beginPath(); ctx.ellipse(s * 0.22, s * 0.48, s * 0.11, s * 0.06, -0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.beginPath(); ctx.ellipse(s * 0.78, s * 0.48, s * 0.11, s * 0.06, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         // Huvud
         ctx.beginPath(); ctx.ellipse(s * 0.50, s * 0.62, s * 0.26, s * 0.28, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        // Ögon
+        // Ã–gon
         ctx.fillStyle = color;
         ctx.beginPath(); ctx.arc(s * 0.40, s * 0.54, s * 0.036, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.arc(s * 0.60, s * 0.54, s * 0.036, 0, Math.PI * 2); ctx.fill();
@@ -722,7 +826,7 @@
         break;
       }
       case "xmastree": {
-        // Toppstjärna
+        // ToppstjÃ¤rna
         drawMiniStar(ctx, s * 0.5, s * 0.12, s * 0.10, color);
         // 3 granlager
         ctx.fillStyle = color;
@@ -785,7 +889,7 @@
         ctx.fillStyle = inv;
         roundRect(ctx, s * 0.28, s * 0.12, s * 0.44, s * 0.17, s * 0.07);
         ctx.fill(); ctx.stroke();
-        // Vit hälprick
+        // Vit hÃ¤lprick
         ctx.beginPath(); ctx.arc(s * 0.56, s * 0.74, s * 0.06, 0, Math.PI * 2); ctx.fill();
         break;
       }
@@ -810,7 +914,7 @@
         const cx = s * 0.5, cy = s * 0.52, r = s * 0.30;
         ctx.lineWidth = Math.max(5, s * 0.12);
         ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
-        // Vita bär runt kransen
+        // Vita bÃ¤r runt kransen
         ctx.fillStyle = inv;
         for (let i = 0; i < 8; i++) {
           const a = (i * Math.PI) / 4;
@@ -825,7 +929,7 @@
         break;
       }
       case "sleigh": {
-        // Julklappssäck
+        // JulklappssÃ¤ck
         ctx.fillStyle = color;
         ctx.beginPath();
         ctx.moveTo(s * 0.34, s * 0.24);
@@ -867,18 +971,18 @@
       case "cake": {
         // Fat
         ctx.fillRect(s * 0.10, s * 0.84, s * 0.80, s * 0.06);
-        // Undervåning
+        // UndervÃ¥ning
         ctx.fillStyle = inv;
         roundRect(ctx, s * 0.16, s * 0.56, s * 0.68, s * 0.28, s * 0.04); ctx.fill(); ctx.stroke();
-        // Övervåning
+        // Ã–vervÃ¥ning
         roundRect(ctx, s * 0.26, s * 0.34, s * 0.48, s * 0.22, s * 0.04); ctx.fill(); ctx.stroke();
-        // Glasyr-vågor
+        // Glasyr-vÃ¥gor
         ctx.beginPath();
         ctx.moveTo(s * 0.26, s * 0.44);
         ctx.quadraticCurveTo(s * 0.38, s * 0.52, s * 0.50, s * 0.44);
         ctx.quadraticCurveTo(s * 0.62, s * 0.52, s * 0.74, s * 0.44);
         ctx.stroke();
-        // 3 ljus + lågor
+        // 3 ljus + lÃ¥gor
         ctx.fillStyle = color;
         [0.36, 0.50, 0.64].forEach((lx) => {
           ctx.fillRect(s * (lx - 0.025), s * 0.20, s * 0.05, s * 0.14);
@@ -889,7 +993,7 @@
         break;
       }
       case "balloons": {
-        // Snören
+        // SnÃ¶ren
         ctx.beginPath();
         ctx.moveTo(s * 0.32, s * 0.56); ctx.quadraticCurveTo(s * 0.38, s * 0.74, s * 0.48, s * 0.92);
         ctx.moveTo(s * 0.68, s * 0.58); ctx.quadraticCurveTo(s * 0.62, s * 0.76, s * 0.52, s * 0.92);
@@ -929,7 +1033,7 @@
         break;
       }
       case "coffee": {
-        // Ånga
+        // Ã…nga
         ctx.beginPath();
         [0.34, 0.50, 0.64].forEach((sx) => {
           ctx.moveTo(s * sx, s * 0.28);
@@ -944,7 +1048,7 @@
         ctx.beginPath(); ctx.arc(s * 0.72, s * 0.56, s * 0.12, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke();
         // Fat
         ctx.fillRect(s * 0.12, s * 0.82, s * 0.66, s * 0.06);
-        // Vitt hjärta på koppen
+        // Vitt hjÃ¤rta pÃ¥ koppen
         ctx.fillStyle = inv;
         ctx.beginPath(); ctx.arc(s * 0.44, s * 0.56, s * 0.08, 0, Math.PI * 2); ctx.fill();
         break;
@@ -1005,7 +1109,7 @@
         ctx.beginPath();
         ctx.moveTo(s * 0.12, s * 0.24); ctx.lineTo(s * 0.50, s * 0.54); ctx.lineTo(s * 0.88, s * 0.24);
         ctx.stroke();
-        // Litet hjärtsigill i mitten
+        // Litet hjÃ¤rtsigill i mitten
         drawIcon(ctx, "heart", s * 0.37, s * 0.42, s * 0.26, color);
         break;
       }
@@ -1039,7 +1143,7 @@
         break;
       }
 
-      // ---------- HEM, KÖK, FRAKT & TEKNIK ----------
+      // ---------- HEM, KÃ–K, FRAKT & TEKNIK ----------
       case "jar": {
         ctx.fillStyle = color;
         roundRect(ctx, s * 0.28, s * 0.12, s * 0.44, s * 0.12, s * 0.04); ctx.fill();

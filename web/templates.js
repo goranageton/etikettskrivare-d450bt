@@ -415,6 +415,81 @@
     }
   }
 
+  const stickerImgCache = new Map();
+
+  function drawSticker(ctx, src, x, y, w, h) {
+    if (!src) return;
+    if (ctx._isRecorder && Array.isArray(ctx._objects)) {
+      ctx._objects.push({
+        id: ctx._mkId("img"),
+        type: "image",
+        x: Math.round(x),
+        y: Math.round(y),
+        w: Math.round(w),
+        h: Math.round(h),
+        dataUrl: src,
+        algo: "Atkinson",
+        contrast: 115,
+        brightness: 5,
+        invert: false
+      });
+      return;
+    }
+    if (typeof Image === "undefined") return;
+    let entry = stickerImgCache.get(src);
+    if (!entry) {
+      const img = new Image();
+      entry = { img, listeners: [] };
+      img.onload = () => {
+        const list = entry.listeners.splice(0);
+        for (const fn of list) { try { fn(); } catch {} }
+      };
+      img.src = src;
+      stickerImgCache.set(src, entry);
+    }
+    if (entry.img.complete && entry.img.naturalWidth > 0) {
+      ctx.drawImage(entry.img, Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    } else if (typeof ctx._onAsyncLoad === "function") {
+      entry.listeners.push(ctx._onAsyncLoad);
+    }
+  }
+
+  function layoutVintageXmasTag(ctx, W, H, { frame = "vintage_tag_h", sticker, eyebrow, title, from }) {
+    const A = window.LabelArtwork;
+    A.drawFrame(ctx, frame, W, H);
+    // Vintage gravyr-illustration till vänster (precis efter öljetten)
+    const imgS = Math.round(Math.min(H * 0.78, W * 0.34));
+    const imgX = Math.round(W * 0.135);
+    const imgY = Math.round((H - imgS) / 2);
+    drawSticker(ctx, `./stickers/${sticker}.png`, imgX, imgY, imgS, imgS);
+
+    // Elegant kalligrafi & seriff-typografi till höger
+    const txLeft = imgX + imgS + Math.round(W * 0.025);
+    const txRight = Math.round(W * 0.94);
+    const tw = Math.max(80, txRight - txLeft);
+    const cx = Math.round(txLeft + tw / 2);
+
+    if (eyebrow) {
+      drawFittedLine(ctx, eyebrow, cx, Math.round(H * 0.22), tw, H * 0.075, 8, {
+        align: "center", baseline: "middle", bold: true, font: "Cinzel", canvasH: H
+      });
+    }
+    drawFittedLine(ctx, title || "God Jul", cx, Math.round(H * 0.44), tw, H * 0.27, 15, {
+      align: "center", baseline: "middle", bold: true, font: "Dancing Script", canvasH: H
+    });
+    drawFittedLine(ctx, "— ♥ —", cx, Math.round(H * 0.62), tw, H * 0.07, 8, {
+      align: "center", baseline: "middle", bold: false, font: "Georgia", canvasH: H
+    });
+    if (from) {
+      drawFittedLine(ctx, "FRÅN", cx, Math.round(H * 0.72), tw, H * 0.06, 8, {
+        align: "center", baseline: "middle", bold: true, font: "Cinzel", canvasH: H
+      });
+      drawFittedLine(ctx, from, cx, Math.round(H * 0.84), tw, H * 0.14, 11, {
+        align: "center", baseline: "middle", bold: true, font: "Dancing Script", canvasH: H
+      });
+    }
+  }
+
   function layoutRetroTag(ctx, W, H, { frame = "gift_tag_h", line1, line2, sub, font = "Bungee" }) {
     const A = window.LabelArtwork;
     A.drawFrame(ctx, frame, W, H);
@@ -464,7 +539,127 @@
 
   // ===== 56 MALLAR =====
   const TEMPLATES = [
-    // ================== JUL & VINTER (11) ==================
+    // ================== JUL & VINTER (19) ==================
+    {
+      id: "xmas-vtag-bauble",
+      name: "Vintage Tag – Julkula",
+      category: "Jul & Vinter",
+      desc: "Vintage gravyr-julkula med rosett & kalligrafi",
+      defaultFrame: "vintage_tag_h", defaultIcon: "none",
+      fields: [
+        { key: "eyebrow", label: "Övertext", defaultValue: "MED KÄRLEK" },
+        { key: "title", label: "Hälsning", defaultValue: "God Jul" },
+        { key: "from", label: "Från", defaultValue: "Goran" }
+      ],
+      render(ctx, W, H, v) {
+        layoutVintageXmasTag(ctx, W, H, { frame: v._frame, sticker: "xmas_bauble", eyebrow: v.eyebrow, title: v.title, from: v.from });
+      }
+    },
+    {
+      id: "xmas-vtag-tree",
+      name: "Vintage Tag – Julgran",
+      category: "Jul & Vinter",
+      desc: "Vintage graverad julgran i korg med skrivstil",
+      defaultFrame: "vintage_tag_h", defaultIcon: "none",
+      fields: [
+        { key: "eyebrow", label: "Övertext", defaultValue: "EN RIKTIGT" },
+        { key: "title", label: "Hälsning", defaultValue: "God Jul" },
+        { key: "from", label: "Från", defaultValue: "Goran" }
+      ],
+      render(ctx, W, H, v) {
+        layoutVintageXmasTag(ctx, W, H, { frame: v._frame, sticker: "xmas_tree", eyebrow: v.eyebrow, title: v.title, from: v.from });
+      }
+    },
+    {
+      id: "xmas-vtag-mistletoe",
+      name: "Vintage Tag – Mistel",
+      category: "Jul & Vinter",
+      desc: "Klassisk mistelbukett med rosett & kalligrafi",
+      defaultFrame: "vintage_tag_h", defaultIcon: "none",
+      fields: [
+        { key: "eyebrow", label: "Övertext", defaultValue: "VARMA ÖNSKNINGAR" },
+        { key: "title", label: "Hälsning", defaultValue: "God Jul" },
+        { key: "from", label: "Från", defaultValue: "Goran" }
+      ],
+      render(ctx, W, H, v) {
+        layoutVintageXmasTag(ctx, W, H, { frame: v._frame, sticker: "xmas_mistletoe", eyebrow: v.eyebrow, title: v.title, from: v.from });
+      }
+    },
+    {
+      id: "xmas-vtag-reindeer",
+      name: "Vintage Tag – Ren med rosett",
+      category: "Jul & Vinter",
+      desc: "Detaljerad vintage-ren med julrosett",
+      defaultFrame: "vintage_tag_h", defaultIcon: "none",
+      fields: [
+        { key: "eyebrow", label: "Övertext", defaultValue: "VARMA JULHÄLSNINGAR" },
+        { key: "title", label: "Hälsning", defaultValue: "God Jul" },
+        { key: "from", label: "Från", defaultValue: "Goran" }
+      ],
+      render(ctx, W, H, v) {
+        layoutVintageXmasTag(ctx, W, H, { frame: v._frame, sticker: "xmas_reindeer", eyebrow: v.eyebrow, title: v.title, from: v.from });
+      }
+    },
+    {
+      id: "xmas-vtag-star",
+      name: "Vintage Tag – Betlehemsstjärna",
+      category: "Jul & Vinter",
+      desc: "Graverad julstjärna med granris & rosett",
+      defaultFrame: "vintage_tag_h", defaultIcon: "none",
+      fields: [
+        { key: "eyebrow", label: "Övertext", defaultValue: "FRIDFULL JUL" },
+        { key: "title", label: "Hälsning", defaultValue: "God Jul" },
+        { key: "from", label: "Från", defaultValue: "Goran" }
+      ],
+      render(ctx, W, H, v) {
+        layoutVintageXmasTag(ctx, W, H, { frame: v._frame, sticker: "xmas_star", eyebrow: v.eyebrow, title: v.title, from: v.from });
+      }
+    },
+    {
+      id: "xmas-vtag-santa",
+      name: "Vintage Tag – Klassisk Tomte",
+      category: "Jul & Vinter",
+      desc: "Gammaldags gravyr-jultomte med paket",
+      defaultFrame: "vintage_tag_h", defaultIcon: "none",
+      fields: [
+        { key: "eyebrow", label: "Övertext", defaultValue: "JULHÄLSNING" },
+        { key: "title", label: "Hälsning", defaultValue: "God Jul" },
+        { key: "from", label: "Från", defaultValue: "Tomten" }
+      ],
+      render(ctx, W, H, v) {
+        layoutVintageXmasTag(ctx, W, H, { frame: v._frame, sticker: "xmas_santa", eyebrow: v.eyebrow, title: v.title, from: v.from });
+      }
+    },
+    {
+      id: "xmas-vtag-cottage",
+      name: "Vintage Tag – Vinterstuga",
+      category: "Jul & Vinter",
+      desc: "Snötäckt julstuga med rök ur skorstenen",
+      defaultFrame: "vintage_tag_h", defaultIcon: "none",
+      fields: [
+        { key: "eyebrow", label: "Övertext", defaultValue: "ÖNSKAR DIG EN" },
+        { key: "title", label: "Hälsning", defaultValue: "God Jul" },
+        { key: "from", label: "Från", defaultValue: "Familjen" }
+      ],
+      render(ctx, W, H, v) {
+        layoutVintageXmasTag(ctx, W, H, { frame: v._frame, sticker: "xmas_cottage", eyebrow: v.eyebrow, title: v.title, from: v.from });
+      }
+    },
+    {
+      id: "xmas-vtag-gingerbread",
+      name: "Vintage Tag – Pepparkaksgubbe",
+      category: "Jul & Vinter",
+      desc: "Klassisk graverad pepparkaksgubbe med rosett",
+      defaultFrame: "vintage_tag_h", defaultIcon: "none",
+      fields: [
+        { key: "eyebrow", label: "Övertext", defaultValue: "SÖTA JULHÄLSNINGAR" },
+        { key: "title", label: "Hälsning", defaultValue: "God Jul" },
+        { key: "from", label: "Från", defaultValue: "Goran" }
+      ],
+      render(ctx, W, H, v) {
+        layoutVintageXmasTag(ctx, W, H, { frame: v._frame, sticker: "xmas_gingerbread", eyebrow: v.eyebrow, title: v.title, from: v.from });
+      }
+    },
     {
       id: "xmas-santa",
       name: "God Jul – Glad Tomte",
@@ -1867,6 +2062,8 @@
     const recCtx = {
       _isRecorder: true,
       _nextShadow3d: false,
+      _objects: objects,
+      _mkId: mkId,
       save: noop, restore: noop, translate: noop, rotate: noop, clip: noop,
       beginPath: () => { recState.lastRect = null; },
       closePath: noop, moveTo: noop, lineTo: noop, arc: noop, arcTo: noop, ellipse: noop,

@@ -1812,12 +1812,16 @@
           onAsyncImageLoad: () => window.LabelEditor.renderSceneToCanvas(thumb, item.savedEntry.scene, { showSelection: false })
         });
       } else if (item.def) {
-        const ctx = thumb.getContext("2d", { willReadFrequently: true });
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, thumb.width, thumb.height);
-        ctx.save();
-        item.def.render(ctx, thumb.width, thumb.height, item.values || (item.savedEntry && item.savedEntry.values) || {});
-        ctx.restore();
+        const drawThumb = () => {
+          const ctx = thumb.getContext("2d", { willReadFrequently: true });
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, thumb.width, thumb.height);
+          ctx._onAsyncLoad = drawThumb;
+          ctx.save();
+          item.def.render(ctx, thumb.width, thumb.height, item.values || (item.savedEntry && item.savedEntry.values) || {});
+          ctx.restore();
+        };
+        drawThumb();
       }
       card.appendChild(thumb);
 
