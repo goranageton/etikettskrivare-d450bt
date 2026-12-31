@@ -1254,10 +1254,64 @@
 
       const uHint = document.createElement("div");
       uHint.className = "preview-hint";
-      uHint.textContent = hasPartialU
-        ? "Delvis understruken text aktiv · Markera fler ord och tryck U, eller klicka U utan markering för att rensa."
-        : "Tips: Markera enskilda ord i textrutan och klicka U för att stryka under bara dem.";
+      uHint.textContent = (sel.underline || hasPartialU)
+        ? "Klicka på orden nedan för att välja exakt vilka ord som ska vara understrukna (eller dra i reglagen)."
+        : "Tips: Tryck U för understrykning, eller markera enskilda ord i textrutan och tryck U.";
       el.tplInspector.appendChild(uHint);
+
+      // När understrykning är aktiv: visa klickbara ord-knappar + längd- & tjockleksreglage
+      if (sel.underline || hasPartialU) {
+        const words = [];
+        const rawT = String(sel.text || "");
+        const wr = /\S+/g;
+        let wm;
+        while ((wm = wr.exec(rawT)) !== null) {
+          words.push({ word: wm[0], start: wm.index, end: wm.index + wm[0].length });
+        }
+
+        if (words.length > 0) {
+          const wordBar = document.createElement("div");
+          wordBar.className = "tpl-layer-chips";
+          for (const w of words) {
+            const isWordU = Boolean(
+              sel.underline ||
+              (Array.isArray(sel.underlineRanges) && sel.underlineRanges.some(([rs, re]) => rs <= w.start && re >= w.end))
+            );
+            const wb = document.createElement("button");
+            wb.type = "button";
+            wb.className = "tpl-layer-chip" + (isWordU ? " active" : "");
+            wb.textContent = w.word;
+            wb.title = isWordU ? `Ta bort understrykning på "${w.word}"` : `Stryk under "${w.word}"`;
+            wb.addEventListener("click", () => {
+              window.LabelEditor.toggleUnderlineRange(sel, w.start, w.end);
+              tplEditor.updateSelected({ underline: sel.underline, underlineRanges: sel.underlineRanges }, true);
+            });
+            wordBar.appendChild(wb);
+          }
+          el.tplInspector.appendChild(wordBar);
+        }
+
+        const mkUSlider = (label, min, max, step, val, fmt, key) => {
+          const wrap = document.createElement("div");
+          wrap.className = "slider-field";
+          const h = document.createElement("div");
+          h.className = "slider-header";
+          const l = document.createElement("label"); l.textContent = label;
+          const v = document.createElement("span"); v.className = "slider-val"; v.textContent = fmt(val);
+          h.appendChild(l); h.appendChild(v);
+          const r = document.createElement("input");
+          r.type = "range"; r.min = String(min); r.max = String(max); r.step = String(step); r.value = String(val);
+          r.addEventListener("input", () => {
+            const num = parseFloat(r.value);
+            v.textContent = fmt(num);
+            tplEditor.updateSelected({ [key]: num }, false, true);
+          });
+          wrap.appendChild(h); wrap.appendChild(r);
+          return wrap;
+        };
+        el.tplInspector.appendChild(mkUSlider("Understrykningens längd", 10, 150, 5, sel.underlineWidthPct ?? 100, (n) => `${Math.round(n)}%`, "underlineWidthPct"));
+        el.tplInspector.appendChild(mkUSlider("Understrykningens tjocklek", 0.5, 3.0, 0.1, sel.underlineThickness ?? 1.0, (n) => `${n.toFixed(1)}×`, "underlineThickness"));
+      }
     } else if (sel.type === "icon" && window.LabelArtwork) {
       const row = document.createElement("div");
       row.className = "tpl-style-row";
