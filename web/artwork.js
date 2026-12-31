@@ -95,52 +95,55 @@
   }
 
   // ===== 14 RAMAR =====
-  function drawFrame(ctx, frameId, W, H) {
+  function drawFrame(ctx, frameId, W, H, opts = {}) {
     if (!frameId || frameId === "none") return;
     ctx.save();
     ctx.strokeStyle = "#000000";
     ctx.fillStyle = "#000000";
     const u = Math.min(W, H);
-    const m = Math.max(5, Math.round(u * 0.028));
+    const tScale = Math.max(0.4, Math.min(3.0, Number(opts.thickness) || 1));
+    const extraMargin = Math.max(0, Math.min(60, Number(opts.margin) || 0));
+    const m = Math.max(5, Math.round(u * 0.028)) + extraMargin;
+    const lw = (base) => Math.max(1, base * tScale);
 
     switch (frameId) {
       case "simple": {
-        ctx.lineWidth = Math.max(2, Math.round(u * 0.008));
-        ctx.strokeRect(m, m, W - m * 2, H - m * 2);
+        ctx.lineWidth = lw(Math.max(2, Math.round(u * 0.008)));
+        ctx.strokeRect(m, m, Math.max(8, W - m * 2), Math.max(8, H - m * 2));
         break;
       }
       case "bold": {
-        ctx.lineWidth = Math.max(5, Math.round(u * 0.022));
-        ctx.strokeRect(m + 2, m + 2, W - (m + 2) * 2, H - (m + 2) * 2);
+        ctx.lineWidth = lw(Math.max(5, Math.round(u * 0.022)));
+        ctx.strokeRect(m + 2, m + 2, Math.max(8, W - (m + 2) * 2), Math.max(8, H - (m + 2) * 2));
         break;
       }
       case "rounded": {
-        ctx.lineWidth = Math.max(3, Math.round(u * 0.012));
-        roundRect(ctx, m, m, W - m * 2, H - m * 2, Math.round(u * 0.09));
+        ctx.lineWidth = lw(Math.max(3, Math.round(u * 0.012)));
+        roundRect(ctx, m, m, Math.max(8, W - m * 2), Math.max(8, H - m * 2), Math.round(u * 0.09));
         ctx.stroke();
         break;
       }
       case "double": {
         const r = Math.max(8, Math.round(u * 0.055));
-        ctx.lineWidth = Math.max(3, Math.round(u * 0.013));
-        roundRect(ctx, m, m, W - m * 2, H - m * 2, r);
+        ctx.lineWidth = lw(Math.max(3, Math.round(u * 0.013)));
+        roundRect(ctx, m, m, Math.max(16, W - m * 2), Math.max(16, H - m * 2), r);
         ctx.stroke();
-        ctx.lineWidth = Math.max(2, Math.round(u * 0.006));
-        roundRect(ctx, m + 9, m + 9, W - (m + 9) * 2, H - (m + 9) * 2, Math.max(4, r - 6));
+        ctx.lineWidth = lw(Math.max(2, Math.round(u * 0.006)));
+        roundRect(ctx, m + 9, m + 9, Math.max(8, W - (m + 9) * 2), Math.max(8, H - (m + 9) * 2), Math.max(4, r - 6));
         ctx.stroke();
         break;
       }
       case "dashed": {
-        ctx.lineWidth = Math.max(3, Math.round(u * 0.01));
+        ctx.lineWidth = lw(Math.max(3, Math.round(u * 0.01)));
         ctx.setLineDash([Math.max(10, Math.round(u * 0.038)), Math.max(6, Math.round(u * 0.022))]);
-        roundRect(ctx, m + 2, m + 2, W - (m + 2) * 2, H - (m + 2) * 2, Math.round(u * 0.06));
+        roundRect(ctx, m + 2, m + 2, Math.max(8, W - (m + 2) * 2), Math.max(8, H - (m + 2) * 2), Math.round(u * 0.06));
         ctx.stroke();
         ctx.setLineDash([]);
         break;
       }
       case "dotted": {
         const step = Math.max(12, Math.round(u * 0.045));
-        const r = Math.max(2.5, u * 0.011);
+        const r = Math.max(2, u * 0.011 * tScale);
         const pad = m + r + 2;
         for (let x = pad; x <= W - pad; x += step) {
           ctx.beginPath(); ctx.arc(x, pad, r, 0, Math.PI * 2); ctx.fill();
@@ -154,17 +157,13 @@
       }
       case "brackets": {
         const len = Math.max(22, Math.round(u * 0.16));
-        ctx.lineWidth = Math.max(4, Math.round(u * 0.016));
+        ctx.lineWidth = lw(Math.max(4, Math.round(u * 0.016)));
         ctx.lineCap = "square";
         const x1 = m + 4, y1 = m + 4, x2 = W - m - 4, y2 = H - m - 4;
         ctx.beginPath();
-        // Top-left
         ctx.moveTo(x1, y1 + len); ctx.lineTo(x1, y1); ctx.lineTo(x1 + len, y1);
-        // Top-right
         ctx.moveTo(x2 - len, y1); ctx.lineTo(x2, y1); ctx.lineTo(x2, y1 + len);
-        // Bottom-right
         ctx.moveTo(x2, y2 - len); ctx.lineTo(x2, y2); ctx.lineTo(x2 - len, y2);
-        // Bottom-left
         ctx.moveTo(x1 + len, y2); ctx.lineTo(x1, y2); ctx.lineTo(x1, y2 - len);
         ctx.stroke();
         break;
@@ -172,17 +171,16 @@
       case "scalloped": {
         const r = Math.max(9, Math.round(u * 0.036));
         const pad = m + r;
-        ctx.lineWidth = Math.max(2.5, Math.round(u * 0.009));
-        // Top & bottom scallops
+        ctx.lineWidth = lw(Math.max(2.5, Math.round(u * 0.009)));
         const countX = Math.max(4, Math.floor((W - pad * 2) / (r * 2)));
-        const stepX = (W - pad * 2) / countX;
+        const stepX = Math.max(8, (W - pad * 2) / countX);
         for (let i = 0; i < countX; i++) {
           const cx = pad + (i + 0.5) * stepX;
           ctx.beginPath(); ctx.arc(cx, pad, stepX * 0.5, Math.PI, 0); ctx.stroke();
           ctx.beginPath(); ctx.arc(cx, H - pad, stepX * 0.5, 0, Math.PI); ctx.stroke();
         }
         const countY = Math.max(2, Math.floor((H - pad * 2) / (r * 2)));
-        const stepY = (H - pad * 2) / countY;
+        const stepY = Math.max(8, (H - pad * 2) / countY);
         for (let i = 0; i < countY; i++) {
           const cy = pad + (i + 0.5) * stepY;
           ctx.beginPath(); ctx.arc(pad, cy, stepY * 0.5, Math.PI * 0.5, Math.PI * 1.5); ctx.stroke();
@@ -193,7 +191,7 @@
       case "ticket": {
         const notch = Math.max(16, Math.round(u * 0.08));
         const x1 = m + 2, y1 = m + 2, x2 = W - m - 2, y2 = H - m - 2;
-        ctx.lineWidth = Math.max(3, Math.round(u * 0.012));
+        ctx.lineWidth = lw(Math.max(3, Math.round(u * 0.012)));
         ctx.beginPath();
         ctx.moveTo(x1 + notch, y1);
         ctx.lineTo(x2 - notch, y1);
@@ -207,21 +205,21 @@
         ctx.closePath();
         ctx.stroke();
 
-        // Inre streckad kuponglinje
-        ctx.lineWidth = 2;
+        ctx.lineWidth = lw(2);
         ctx.setLineDash([7, 6]);
-        ctx.strokeRect(x1 + notch * 0.7, y1 + notch * 0.7, (x2 - x1) - notch * 1.4, (y2 - y1) - notch * 1.4);
+        ctx.strokeRect(x1 + notch * 0.7, y1 + notch * 0.7, Math.max(8, (x2 - x1) - notch * 1.4), Math.max(8, (y2 - y1) - notch * 1.4));
         ctx.setLineDash([]);
         break;
       }
       case "stamp": {
         const x1 = m + 4, y1 = m + 4, x2 = W - m - 4, y2 = H - m - 4;
         ctx.fillStyle = "#000000";
-        ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
-        const holeR = Math.max(5, Math.round(u * 0.022));
+        ctx.fillRect(x1, y1, Math.max(12, x2 - x1), Math.max(12, y2 - y1));
+        const holeR = Math.max(4, Math.round(u * 0.022));
         const step = holeR * 3.1;
+        const innerOff = holeR * (1.4 + 0.35 * tScale);
         ctx.fillStyle = "#ffffff";
-        ctx.fillRect(x1 + holeR * 1.7, y1 + holeR * 1.7, (x2 - x1) - holeR * 3.4, (y2 - y1) - holeR * 3.4);
+        ctx.fillRect(x1 + innerOff, y1 + innerOff, Math.max(4, (x2 - x1) - innerOff * 2), Math.max(4, (y2 - y1) - innerOff * 2));
         for (let x = x1 + holeR; x <= x2 - holeR; x += step) {
           ctx.beginPath(); ctx.arc(x, y1, holeR, 0, Math.PI * 2); ctx.fill();
           ctx.beginPath(); ctx.arc(x, y2, holeR, 0, Math.PI * 2); ctx.fill();
@@ -231,15 +229,15 @@
           ctx.beginPath(); ctx.arc(x2, y, holeR, 0, Math.PI * 2); ctx.fill();
         }
         ctx.strokeStyle = "#000000";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(x1 + holeR * 2.2, y1 + holeR * 2.2, (x2 - x1) - holeR * 4.4, (y2 - y1) - holeR * 4.4);
+        ctx.lineWidth = lw(2);
+        ctx.strokeRect(x1 + innerOff + 4, y1 + innerOff + 4, Math.max(4, (x2 - x1) - (innerOff + 4) * 2), Math.max(4, (y2 - y1) - (innerOff + 4) * 2));
         break;
       }
       case "shadow3d": {
-        const off = Math.max(7, Math.round(u * 0.028));
+        const off = Math.max(5, Math.round(u * 0.028 * tScale));
         const r = Math.max(8, Math.round(u * 0.04));
-        const w = W - m * 2 - off;
-        const h = H - m * 2 - off;
+        const w = Math.max(12, W - m * 2 - off);
+        const h = Math.max(12, H - m * 2 - off);
         ctx.fillStyle = "#000000";
         roundRect(ctx, m + off, m + off, w, h, r);
         ctx.fill();
@@ -247,17 +245,17 @@
         roundRect(ctx, m, m, w, h, r);
         ctx.fill();
         ctx.strokeStyle = "#000000";
-        ctx.lineWidth = Math.max(4, Math.round(u * 0.014));
+        ctx.lineWidth = lw(Math.max(4, Math.round(u * 0.014)));
         roundRect(ctx, m, m, w, h, r);
         ctx.stroke();
         break;
       }
       case "ornate": {
         const pad = m + 4;
-        ctx.lineWidth = Math.max(3, Math.round(u * 0.01));
-        ctx.strokeRect(pad, pad, W - pad * 2, H - pad * 2);
-        ctx.lineWidth = 2;
-        ctx.strokeRect(pad + 8, pad + 8, W - (pad + 8) * 2, H - (pad + 8) * 2);
+        ctx.lineWidth = lw(Math.max(3, Math.round(u * 0.01)));
+        ctx.strokeRect(pad, pad, Math.max(16, W - pad * 2), Math.max(16, H - pad * 2));
+        ctx.lineWidth = lw(2);
+        ctx.strokeRect(pad + 8, pad + 8, Math.max(8, W - (pad + 8) * 2), Math.max(8, H - (pad + 8) * 2));
         const cr = Math.max(10, Math.round(u * 0.042));
         [[pad, pad], [W - pad, pad], [pad, H - pad], [W - pad, H - pad]].forEach(([cx, cy]) => {
           ctx.fillStyle = "#ffffff";
@@ -275,8 +273,8 @@
       }
       case "holiday": {
         const pad = m + 6;
-        ctx.lineWidth = Math.max(3, Math.round(u * 0.01));
-        roundRect(ctx, pad, pad, W - pad * 2, H - pad * 2, Math.round(u * 0.06));
+        ctx.lineWidth = lw(Math.max(3, Math.round(u * 0.01)));
+        roundRect(ctx, pad, pad, Math.max(16, W - pad * 2), Math.max(16, H - pad * 2), Math.round(u * 0.06));
         ctx.stroke();
         const starR = Math.max(8, Math.round(u * 0.036));
         [[pad + 4, pad + 4], [W - pad - 4, pad + 4], [pad + 4, H - pad - 4], [W - pad - 4, H - pad - 4]].forEach(([cx, cy]) => {
@@ -284,7 +282,6 @@
           ctx.beginPath(); ctx.arc(cx, cy, starR * 1.15, 0, Math.PI * 2); ctx.fill();
           drawMiniStar(ctx, cx, cy, starR, "#000000");
         });
-        // Snöprickar längs över- & underkant
         const step = Math.max(26, Math.round(u * 0.1));
         for (let x = pad + starR * 3; x < W - pad - starR * 2.5; x += step) {
           drawMiniStar(ctx, x, pad, starR * 0.45, "#000000");

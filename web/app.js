@@ -1041,6 +1041,9 @@
         renderLayerChips(allObjs, sel ? sel.id : null);
         renderInspector(sel);
       },
+      onChipsChange: (sel, allObjs) => {
+        renderLayerChips(allObjs, sel ? sel.id : null);
+      },
       onUndoState: (canUndo) => {
         if (el.btnEdUndo) el.btnEdUndo.disabled = !canUndo;
       },
@@ -1172,7 +1175,11 @@
       ta.rows = 2;
       ta.value = sel.text || "";
       ta.placeholder = "Skriv text här...";
-      ta.addEventListener("input", () => tplEditor.updateSelected({ text: ta.value }, false));
+      ta.addEventListener("input", () => {
+        const oldVal = sel.text || "";
+        window.LabelEditor.adjustUnderlineRangesOnEdit(sel, oldVal, ta.value);
+        tplEditor.updateSelected({ text: ta.value }, false, true);
+      });
       tf.appendChild(ta);
       el.tplInspector.appendChild(tf);
 
@@ -1199,26 +1206,58 @@
       fontRow.appendChild(szInp);
       el.tplInspector.appendChild(fontRow);
 
-      // B / I / U / Justering / Vit på svart
+      // B / I / U (stöder både markerade ord och hela rutan!) / Justering / Vit på svart
       const fmtRow = document.createElement("div");
       fmtRow.className = "ed-fmt-row";
-      const mkTog = (label, active, title, onClick) => {
+      const mkTog = (label, active, title, onClick, keepFocus = false) => {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "ed-toggle-btn" + (active ? " active" : "");
         b.textContent = label;
         b.title = title;
+        if (keepFocus) {
+          b.addEventListener("mousedown", (e) => e.preventDefault());
+        }
         b.addEventListener("click", onClick);
         return b;
       };
+      const hasPartialU = Array.isArray(sel.underlineRanges) && sel.underlineRanges.length > 0;
       fmtRow.appendChild(mkTog("B", sel.bold, "Fetstil", () => tplEditor.updateSelected({ bold: !sel.bold }, true)));
       fmtRow.appendChild(mkTog("I", sel.italic, "Kursiv", () => tplEditor.updateSelected({ italic: !sel.italic }, true)));
-      fmtRow.appendChild(mkTog("U", sel.underline, "Understrykning", () => tplEditor.updateSelected({ underline: !sel.underline }, true)));
+      fmtRow.appendChild(mkTog(
+        "U",
+        Boolean(sel.underline || hasPartialU),
+        "Understrykning – markera ord i textrutan för att stryka under bara dem, eller klicka utan markering för hela texten",
+        () => {
+          const sStart = ta.selectionStart || 0;
+          const sEnd = ta.selectionEnd || 0;
+          if (sEnd > sStart) {
+            window.LabelEditor.toggleUnderlineRange(sel, sStart, sEnd);
+            tplEditor.updateSelected({ underline: sel.underline, underlineRanges: sel.underlineRanges }, true);
+            const refreshedTa = document.getElementById("edTextVal");
+            if (refreshedTa) {
+              refreshedTa.focus();
+              refreshedTa.setSelectionRange(sStart, sEnd);
+            }
+          } else {
+            const nextU = !(sel.underline || hasPartialU);
+            tplEditor.updateSelected({ underline: nextU, underlineRanges: [] }, true);
+          }
+        },
+        true
+      ));
       fmtRow.appendChild(mkTog("V", sel.align === "left", "Vänsterjustera", () => tplEditor.updateSelected({ align: "left" }, true)));
       fmtRow.appendChild(mkTog("C", sel.align === "center", "Centrera", () => tplEditor.updateSelected({ align: "center" }, true)));
       fmtRow.appendChild(mkTog("H", sel.align === "right", "Högerjustera", () => tplEditor.updateSelected({ align: "right" }, true)));
       fmtRow.appendChild(mkTog("Vit/Svart", Boolean(sel.inverted), "Vit text på svart bakgrund", () => tplEditor.updateSelected({ inverted: !sel.inverted }, true)));
       el.tplInspector.appendChild(fmtRow);
+
+      const uHint = document.createElement("div");
+      uHint.className = "preview-hint";
+      uHint.textContent = hasPartialU
+        ? "Delvis understruken text aktiv · Markera fler ord och tryck U, eller klicka U utan markering för att rensa."
+        : "Tips: Markera enskilda ord i textrutan och klicka U för att stryka under bara dem.";
+      el.tplInspector.appendChild(uHint);
     } else if (sel.type === "icon" && window.LabelArtwork) {
       const row = document.createElement("div");
       row.className = "tpl-style-row";
@@ -1257,12 +1296,33 @@
       fSel.value = sel.frameId || "simple";
       fSel.addEventListener("change", () => tplEditor.updateSelected({ frameId: fSel.value }, true));
       el.tplInspector.appendChild(fSel);
+
+      const mkFrameSlider = (label, min, max, step, val, fmt, key) => {
+        const wrap = document.createElement("div");
+        wrap.className = "slider-field";
+        const h = document.createElement("div");
+        h.className = "slider-header";
+        const l = document.createElement("label"); l.textContent = label;
+        const v = document.createElement("span"); v.className = "slider-val"; v.textContent = fmt(val);
+        h.appendChild(l); h.appendChild(v);
+        const r = document.createElement("input");
+        r.type = "range"; r.min = String(min); r.max = String(max); r.step = String(step); r.value = String(val);
+        r.addEventListener("input", () => {
+          const num = parseFloat(r.value);
+          v.textContent = fmt(num);
+          tplEditor.updateSelected({ [key]: num }, false, true);
+        });
+        wrap.appendChild(h); wrap.appendChild(r);
+        return wrap;
+      };
+      el.tplInspector.appendChild(mkFrameSlider("Ramens tjocklek", 0.4, 2.5, 0.1, sel.thickness ?? 1, (n) => `${n.toFixed(1)}×`, "thickness"));
+      el.tplInspector.appendChild(mkFrameSlider("Avstånd / Marginal", 0, 40, 1, sel.margin ?? 0, (n) => `${Math.round(n)} px`, "margin"));
     } else if (sel.type === "qr") {
       const inp = document.createElement("input");
       inp.type = "text";
       inp.value = sel.text || "";
       inp.placeholder = "URL, text eller WIFI:T:WPA;S:Namn;P:Losen;;";
-      inp.addEventListener("input", () => tplEditor.updateSelected({ text: inp.value }, false));
+      inp.addEventListener("input", () => tplEditor.updateSelected({ text: inp.value }, false, true));
       el.tplInspector.appendChild(inp);
     } else if (sel.type === "image") {
       const algoSel = document.createElement("select");
@@ -1284,7 +1344,7 @@
         r.addEventListener("input", () => {
           const num = parseInt(r.value, 10);
           v.textContent = `${num}${suffix}`;
-          tplEditor.updateSelected({ [key]: num }, false);
+          tplEditor.updateSelected({ [key]: num }, false, true);
         });
         wrap.appendChild(h); wrap.appendChild(r);
         return wrap;
@@ -2327,13 +2387,20 @@
       el.btnEdAddFrame.addEventListener("click", () => {
         const ed = ensureTemplateEditor();
         if (!ed) return;
+        const existing = ed.findByType("frame");
+        if (existing) {
+          ed.selectById(existing.id);
+          return;
+        }
         ed.addObject({
           type: "frame",
           x: 0,
           y: 0,
           w: LABEL_W,
           h: LABEL_H,
-          frameId: "rounded"
+          frameId: "rounded",
+          thickness: 1,
+          margin: 0
         });
       });
     }

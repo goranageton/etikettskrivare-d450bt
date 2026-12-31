@@ -149,28 +149,127 @@
     return c;
   }
 
-  function wrapLines(ctx, text, maxW) {
-    const paragraphs = String(text || "").replace(/\r\n/g, "\n").split("\n");
-    const lines = [];
-    for (const para of paragraphs) {
-      if (para.trim() === "") {
-        lines.push("");
-        continue;
+  function normalizeRanges(ranges, maxLen) {
+    if (!Array.isArray(ranges)) return [];
+    const cleaned = ranges
+      .map(([a, b]) => [clamp(Math.floor(a), 0, maxLen), clamp(Math.floor(b), 0, maxLen)])
+      .filter(([a, b]) => b > a)
+      .sort((x, y) => x[0] - y[0]);
+    const merged = [];
+    for (const [a, b] of cleaned) {
+      if (merged.length && a <= merged[merged.length - 1][1]) {
+        merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], b);
+      } else {
+        merged.push([a, b]);
       }
-      const words = para.split(/\s+/);
-      let cur = "";
-      for (const word of words) {
-        const cand = cur ? `${cur} ${word}` : word;
-        if (ctx.measureText(cand).width <= maxW || !cur) {
-          cur = cand;
+    }
+    return merged;
+  }
+
+  function toggleUnderlineRange(obj, selStart, selEnd) {
+    const text = String(obj.text || "");
+    const a = clamp(Math.min(selStart, selEnd), 0, text.length);
+    const b = clamp(Math.max(selStart, selEnd), 0, text.length);
+    if (b <= a) return false;
+
+    // Om hela rutan var understruken, omvandla till [0, len] och ta sedan bort [a, b]
+    let current = obj.underline
+      ? [[0, text.length]]
+      : normalizeRanges(obj.underlineRanges, text.length);
+
+    // Kolla om hela [a, b] redan är täckt
+    const fullyCovered = current.some(([rs, re]) => rs <= a && re >= b);
+    let next = [];
+    if (fullyCovered) {
+      for (const [rs, re] of current) {
+        if (re <= a || rs >= b) {
+          next.push([rs, re]);
         } else {
-          lines.push(cur);
-          cur = word;
+          if (rs < a) next.push([rs, a]);
+          if (re > b) next.push([b, re]);
         }
       }
-      if (cur) lines.push(cur);
+    } else {
+      next = normalizeRanges([...current, [a, b]], text.length);
     }
-    return lines.length > 0 ? lines : [""];
+
+    obj.underline = false;
+    obj.underlineRanges = normalizeRanges(next, text.length);
+    return true;
+  }
+
+  function adjustUnderlineRangesOnEdit(obj, oldText, newText) {
+    if (!Array.isArray(obj.underlineRanges) || obj.underlineRanges.length === 0) return;
+    const oldStr = String(oldText || "");
+    const newStr = String(newText || "");
+    if (oldStr === newStr) return;
+
+    let prefix = 0;
+    const minLen = Math.min(oldStr.length, newStr.length);
+    while (prefix < minLen && oldStr[prefix] === newStr[prefix]) prefix++;
+
+    let suffix = 0;
+    while (
+      suffix < (minLen - prefix) &&
+      oldStr[oldStr.length - 1 - suffix] === newStr[newStr.length - 1 - suffix]
+    ) {
+      suffix++;
+    }
+
+    const oldEnd = oldStr.length - suffix;
+    const delta = newStr.length - oldStr.length;
+
+    const mapped = obj.underlineRanges.map(([rs, re]) => {
+      let ns = rs;
+      let ne = re;
+      if (rs >= oldEnd) ns = rs + delta;
+      else if (rs > prefix) ns = prefix;
+      if (re >= oldEnd) ne = re + delta;
+      else if (re > prefix) ne = prefix;
+      return [ns, ne];
+    });
+    obj.underlineRanges = normalizeRanges(mapped, newStr.length);
+  }
+
+  function wrapLinesWithOffsets(ctx, text, maxW) {
+    const raw = String(text || "").replace(/\r\n/g, "\n");
+    const lines = [];
+    let pos = 0;
+
+    while (pos <= raw.length) {
+      let nl = raw.indexOf("\n", pos);
+      if (nl === -1) nl = raw.length;
+      const para = raw.slice(pos, nl);
+
+      if (para.trim() === "") {
+        lines.push({ text: "", start: pos, end: pos });
+      } else {
+        const wordRegex = /\S+/g;
+        const tokens = [];
+        let m;
+        while ((m = wordRegex.exec(para)) !== null) {
+          tokens.push({ word: m[0], start: pos + m.index, end: pos + m.index + m[0].length });
+        }
+        let lineStart = tokens[0].start;
+        let lineEnd = tokens[0].end;
+        for (let i = 1; i < tokens.length; i++) {
+          const cand = raw.slice(lineStart, tokens[i].end);
+          if (ctx.measureText(cand).width <= maxW) {
+            lineEnd = tokens[i].end;
+          } else {
+            lines.push({ text: raw.slice(lineStart, lineEnd), start: lineStart, end: lineEnd });
+            lineStart = tokens[i].start;
+            lineEnd = tokens[i].end;
+          }
+        }
+        lines.push({ text: raw.slice(lineStart, lineEnd), start: lineStart, end: lineEnd });
+      }
+
+      if (nl === raw.length) break;
+      pos = nl + 1;
+    }
+
+    return lines.length > 0 ? lines : [{ text: "", start: 0, end: 0 }];
   }
 
   function drawObject(ctx, obj, onAsyncImageLoad) {
@@ -180,7 +279,10 @@
     if (obj.type === "frame") {
       if (A && obj.frameId && obj.frameId !== "none") {
         ctx.translate(obj.x, obj.y);
-        A.drawFrame(ctx, obj.frameId, Math.max(20, obj.w), Math.max(20, obj.h));
+        A.drawFrame(ctx, obj.frameId, Math.max(20, obj.w), Math.max(20, obj.h), {
+          thickness: obj.thickness ?? 1,
+          margin: obj.margin ?? 0
+        });
       }
     } else if (obj.type === "rect") {
       ctx.fillStyle = obj.fill || "#000000";
@@ -232,31 +334,65 @@
       ctx.textAlign = "left";
 
       const innerW = Math.max(20, obj.w - padX * 2);
-      const lines = wrapLines(ctx, obj.text || "", innerW);
+      const lines = wrapLinesWithOffsets(ctx, obj.text || "", innerW);
       const lineH = Math.round(fontSize * 1.18);
       const totalH = lines.length * lineH;
       let y = obj.y + Math.max(padY, Math.round((obj.h - totalH) / 2));
+      const uThick = Math.max(2, Math.round(fontSize * 0.075));
+      const uRanges = Array.isArray(obj.underlineRanges) ? obj.underlineRanges : [];
 
       ctx.beginPath();
       ctx.rect(obj.x, obj.y, obj.w, obj.h);
       ctx.clip();
 
-      for (const line of lines) {
+      for (const lineObj of lines) {
+        const line = lineObj.text;
         const lw = ctx.measureText(line).width;
         let tx = obj.x + padX;
         if (obj.align === "center") tx = obj.x + Math.round((obj.w - lw) / 2);
         else if (obj.align === "right") tx = obj.x + obj.w - padX - lw;
 
         ctx.fillText(line, tx, y);
+        const uy = Math.round(y + fontSize * 1.02);
+
         if (obj.underline && line.trim() !== "") {
-          const uy = Math.round(y + fontSize * 1.02);
-          ctx.fillRect(tx, uy, Math.round(lw), Math.max(2, Math.round(fontSize * 0.07)));
+          ctx.fillRect(tx, uy, Math.round(lw), uThick);
+        } else if (uRanges.length > 0 && line.length > 0) {
+          for (const [rs, re] of uRanges) {
+            const ovStart = Math.max(rs, lineObj.start);
+            const ovEnd = Math.min(re, lineObj.end);
+            if (ovEnd > ovStart) {
+              const localS = ovStart - lineObj.start;
+              const localE = ovEnd - lineObj.start;
+              const offX = ctx.measureText(line.slice(0, localS)).width;
+              const segW = ctx.measureText(line.slice(localS, localE)).width;
+              if (segW > 0) {
+                ctx.fillRect(Math.round(tx + offX), uy, Math.round(segW), uThick);
+              }
+            }
+          }
         }
         y += lineH;
       }
     }
 
     ctx.restore();
+  }
+
+  function getClampedHandles(rx, ry, rw, rh, W, H, hs) {
+    const pad = hs / 2 + 2;
+    const cx = (v) => clamp(v, pad, W - pad);
+    const cy = (v) => clamp(v, pad, H - pad);
+    return [
+      { name: "nw", x: cx(rx),          y: cy(ry) },
+      { name: "n",  x: cx(rx + rw / 2), y: cy(ry) },
+      { name: "ne", x: cx(rx + rw),     y: cy(ry) },
+      { name: "e",  x: cx(rx + rw),     y: cy(ry + rh / 2) },
+      { name: "se", x: cx(rx + rw),     y: cy(ry + rh) },
+      { name: "s",  x: cx(rx + rw / 2), y: cy(ry + rh) },
+      { name: "sw", x: cx(rx),          y: cy(ry + rh) },
+      { name: "w",  x: cx(rx),          y: cy(ry + rh / 2) }
+    ];
   }
 
   function renderSceneToCanvas(canvas, scene, opts = {}) {
@@ -297,7 +433,7 @@
       ctx.restore();
     }
 
-    // Markeringsram + 4 hörnhandtag (visas aldrig vid utskrift!)
+    // Markeringsram + 8 handtag (4 hörn + 4 kanter, klampade innanför ritytan så även fullstora ramar kan greppas!)
     const sel = scene.objects.find((o) => o.id === selectedId);
     if (sel) {
       const rx = sel.x * sx;
@@ -309,22 +445,22 @@
       ctx.strokeStyle = "#0a84ff";
       ctx.lineWidth = 2.5;
       ctx.setLineDash([8, 5]);
-      ctx.strokeRect(rx, ry, rw, rh);
+      ctx.strokeRect(
+        clamp(rx, 2, W - 2),
+        clamp(ry, 2, H - 2),
+        Math.max(4, Math.min(rw, W - 4)),
+        Math.max(4, Math.min(rh, H - 4))
+      );
       ctx.setLineDash([]);
 
       const hs = Math.max(12, Math.min(18, Math.round(Math.min(W, H) * 0.036)));
-      const corners = [
-        [rx, ry],
-        [rx + rw, ry],
-        [rx, ry + rh],
-        [rx + rw, ry + rh]
-      ];
-      for (const [cx, cy] of corners) {
+      const handles = getClampedHandles(rx, ry, rw, rh, W, H, hs);
+      for (const h of handles) {
         ctx.fillStyle = "#ffffff";
-        ctx.fillRect(cx - hs / 2, cy - hs / 2, hs, hs);
+        ctx.fillRect(h.x - hs / 2, h.y - hs / 2, hs, hs);
         ctx.strokeStyle = "#0a84ff";
         ctx.lineWidth = 2.5;
-        ctx.strokeRect(cx - hs / 2, cy - hs / 2, hs, hs);
+        ctx.strokeRect(h.x - hs / 2, h.y - hs / 2, hs, hs);
       }
       ctx.restore();
     }
@@ -403,13 +539,9 @@
 
     function hitHandle(sel, px, py) {
       if (!sel) return null;
-      const r = Math.max(18, Math.round(Math.min(scene.baseW, scene.baseH) * 0.045));
-      const pts = [
-        { name: "nw", x: sel.x, y: sel.y },
-        { name: "ne", x: sel.x + sel.w, y: sel.y },
-        { name: "sw", x: sel.x, y: sel.y + sel.h },
-        { name: "se", x: sel.x + sel.w, y: sel.y + sel.h }
-      ];
+      const hs = Math.max(12, Math.min(18, Math.round(Math.min(scene.baseW, scene.baseH) * 0.036)));
+      const r = Math.max(18, Math.round(Math.min(scene.baseW, scene.baseH) * 0.048));
+      const pts = getClampedHandles(sel.x, sel.y, sel.w, sel.h, scene.baseW, scene.baseH, hs);
       for (const p of pts) {
         if (Math.hypot(px - p.x, py - p.y) <= r) return p.name;
       }
@@ -574,14 +706,24 @@
     return {
       loadScene(newScene, clearUndo = true) {
         scene = cloneScene(newScene);
+        // Säkerställ att en mall aldrig har mer än ett ram-objekt i listan
+        let seenFrame = false;
+        scene.objects = (scene.objects || []).filter((o) => {
+          if (o.type !== "frame") return true;
+          if (seenFrame) return false;
+          seenFrame = true;
+          return true;
+        });
         if (clearUndo) {
           undoStack = [];
           if (hooks.onUndoState) hooks.onUndoState(false);
         }
-        // Markera första textobjektet som standard (eller inget)
         const firstText = scene.objects.find((o) => o.type === "text");
         selectedId = firstText ? firstText.id : (scene.objects[scene.objects.length - 1]?.id || null);
         notifyChange();
+      },
+      findByType(type) {
+        return scene.objects.find((o) => o.type === type) || null;
       },
       getScene() {
         return cloneScene(scene);
@@ -599,12 +741,17 @@
       renderClean(outCanvas) {
         renderSceneToCanvas(outCanvas, scene, { showSelection: false });
       },
-      updateSelected(patch, recordUndo = false) {
+      updateSelected(patch, recordUndo = false, silentInspector = false) {
         const sel = getSelected();
         if (!sel) return;
         if (recordUndo) pushUndo();
         Object.assign(sel, patch);
-        notifyChange();
+        if (silentInspector) {
+          render();
+          if (hooks.onChipsChange) hooks.onChipsChange(sel, scene.objects);
+        } else {
+          notifyChange();
+        }
       },
       addObject(obj) {
         pushUndo();
@@ -672,6 +819,8 @@
   window.LabelEditor = {
     createEditorController,
     renderSceneToCanvas,
-    compressImageToDataUrl
+    compressImageToDataUrl,
+    toggleUnderlineRange,
+    adjustUnderlineRangesOnEdit
   };
 })();

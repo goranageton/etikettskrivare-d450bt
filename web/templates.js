@@ -1300,9 +1300,11 @@
     const origDrawIcon = window.LabelArtwork.drawIcon;
     const origQrDraw = window.QrCode ? window.QrCode.drawToCanvas : null;
 
+    let frameAdded = false;
     window.LabelArtwork.drawFrame = (_ctx, frameId, fw, fh) => {
-      if (frameId && frameId !== "none") {
-        objects.push({ id: mkId("frame"), type: "frame", x: 0, y: 0, w: fw, h: fh, frameId });
+      if (!frameAdded && frameId && frameId !== "none") {
+        frameAdded = true;
+        objects.push({ id: mkId("frame"), type: "frame", x: 0, y: 0, w: fw, h: fh, frameId, thickness: 1, margin: 0 });
       }
     };
     window.LabelArtwork.drawIcon = (_ctx, iconId, ix, iy, is, color) => {
