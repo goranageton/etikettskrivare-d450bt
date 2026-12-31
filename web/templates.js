@@ -277,6 +277,125 @@
     }
   }
 
+  // ===== 5 KRYDD-LAYOUTMOTORER (Apotekar, Hexagon, Gourmet Barock, Sigill, Modern) =====
+
+  function layoutSpiceApothecary(ctx, W, H, { frame, icon, topText, title, bestBefore, font = "Cinzel" }) {
+    const A = window.LabelArtwork;
+    A.drawFrame(ctx, frame || "spice_apothecary", W, H);
+    // Svart liten topp-badge med vit ört-ikon
+    const bw = Math.round(Math.min(W, H) * 0.16);
+    const bh = Math.round(H * 0.17);
+    const bx = Math.round((W - bw) / 2);
+    const by = Math.round(H * 0.055);
+    ctx.fillStyle = "#000000";
+    A.roundRect(ctx, bx, by, bw, bh, Math.round(bw * 0.45));
+    ctx.fill();
+    if (icon && icon !== "none") {
+      const icS = Math.round(Math.min(bw, bh) * 0.68);
+      A.drawIcon(ctx, icon, Math.round(W / 2 - icS / 2), Math.round(by + (bh - icS) / 2), icS, "#ffffff");
+    }
+    if (topText) {
+      drawFittedLine(ctx, topText, W / 2, Math.round(H * 0.29), W * 0.68, H * 0.068, 9, {
+        align: "center", baseline: "middle", bold: false, font: "Montserrat", canvasH: H
+      });
+    }
+    drawFittedLine(ctx, title, W / 2, Math.round(H * 0.525), W * 0.78, H * 0.21, 14, {
+      align: "center", baseline: "middle", bold: true, font, canvasH: H
+    });
+    if (bestBefore) {
+      drawFittedLine(ctx, "BÄST FÖRE", W / 2, Math.round(H * 0.755), W * 0.60, H * 0.062, 8, {
+        align: "center", baseline: "middle", bold: false, font: "Montserrat", canvasH: H
+      });
+      drawFittedLine(ctx, bestBefore, W / 2, Math.round(H * 0.845), W * 0.60, H * 0.088, 10, {
+        align: "center", baseline: "middle", bold: true, font: "Montserrat", canvasH: H
+      });
+    }
+  }
+
+  function layoutSpiceHexagon(ctx, W, H, { frame, icon, scriptTop, title, sub, font = "Montserrat" }) {
+    const A = window.LabelArtwork;
+    A.drawFrame(ctx, frame || "spice_hexagon", W, H);
+    if (scriptTop) {
+      drawFittedLine(ctx, scriptTop, W / 2, Math.round(H * 0.23), W * 0.54, H * 0.135, 11, {
+        align: "center", baseline: "middle", bold: true, font: "Dancing Script", canvasH: H
+      });
+    }
+    drawFittedLine(ctx, title, W / 2, Math.round(H * 0.49), W * 0.74, H * 0.195, 14, {
+      align: "center", baseline: "middle", bold: true, font, canvasH: H
+    });
+    if (sub) {
+      drawFittedLine(ctx, sub, W / 2, Math.round(H * 0.67), W * 0.64, H * 0.088, 9, {
+        align: "center", baseline: "middle", bold: false, font: "Montserrat", canvasH: H
+      });
+    }
+    if (icon && icon !== "none") {
+      const icS = Math.round(H * 0.13);
+      A.drawIcon(ctx, icon, Math.round(W / 2 - icS / 2), Math.round(H * 0.755), icS, "#000000");
+    }
+  }
+
+  function layoutSpiceGourmet(ctx, W, H, { frame, topLabel, title, bottomLabel, font = "Dancing Script" }) {
+    const A = window.LabelArtwork;
+    A.drawFrame(ctx, frame || "spice_baroque", W, H);
+    if (topLabel) {
+      drawFittedLine(ctx, topLabel, W / 2, Math.round(H * 0.25), W * 0.70, H * 0.082, 9, {
+        align: "center", baseline: "middle", bold: true, font: "Cinzel", canvasH: H
+      });
+    }
+    drawFittedLine(ctx, title, W / 2, Math.round(H * 0.52), W * 0.76, H * 0.26, 15, {
+      align: "center", baseline: "middle", bold: true, font, canvasH: H
+    });
+    if (bottomLabel) {
+      drawFittedLine(ctx, bottomLabel, W / 2, Math.round(H * 0.77), W * 0.70, H * 0.075, 9, {
+        align: "center", baseline: "middle", bold: false, font: "Cinzel", canvasH: H
+      });
+    }
+  }
+
+  function layoutSpiceSeal(ctx, W, H, { frame, icon, topLabel, title, sub }) {
+    const A = window.LabelArtwork;
+    A.drawFrame(ctx, frame || "spice_seal", W, H);
+    const d = Math.min(W, H);
+    if (icon && icon !== "none") {
+      const icS = Math.round(d * 0.24);
+      A.drawIcon(ctx, icon, Math.round(W / 2 - icS / 2), Math.round(H / 2 - d * 0.30), icS, "#000000");
+    }
+    if (topLabel) {
+      drawFittedLine(ctx, topLabel, W / 2, Math.round(H / 2 - d * 0.01), d * 0.62, d * 0.075, 8, {
+        align: "center", baseline: "middle", bold: false, font: "Montserrat", canvasH: H
+      });
+    }
+    drawFittedLine(ctx, title, W / 2, Math.round(H / 2 + d * 0.11), d * 0.64, d * 0.135, 11, {
+      align: "center", baseline: "middle", bold: true, font: "Playfair Display", canvasH: H
+    });
+    if (sub) {
+      drawFittedLine(ctx, sub, W / 2, Math.round(H / 2 + d * 0.24), d * 0.52, d * 0.068, 8, {
+        align: "center", baseline: "middle", bold: false, font: "Montserrat", canvasH: H
+      });
+    }
+  }
+
+  function layoutSpiceModern(ctx, W, H, { frame, icon, eyebrow, title, sub, font = "Bebas Neue" }) {
+    const A = window.LabelArtwork;
+    A.drawFrame(ctx, frame || "spice_modern", W, H);
+    if (icon && icon !== "none") {
+      const icS = Math.round(H * 0.16);
+      A.drawIcon(ctx, icon, Math.round(W / 2 - icS / 2), Math.round(H * 0.13), icS, "#000000");
+    } else if (eyebrow) {
+      drawFittedLine(ctx, eyebrow, W / 2, Math.round(H * 0.20), W * 0.72, H * 0.085, 9, {
+        align: "center", baseline: "middle", bold: true, font: "Montserrat", canvasH: H
+      });
+    }
+    drawFittedLine(ctx, title, W / 2, Math.round(H * 0.52), W * 0.78, H * 0.29, 16, {
+      align: "center", baseline: "middle", bold: true, font, canvasH: H
+    });
+    if (sub) {
+      drawFittedLine(ctx, sub, W / 2, Math.round(H * 0.78), W * 0.72, H * 0.095, 10, {
+        align: "center", baseline: "middle", bold: false, font: "Montserrat", canvasH: H
+      });
+    }
+  }
+
   // ===== KATEGORIER =====
   const CATEGORIES = [
     "Alla",
@@ -285,6 +404,7 @@
     "Jul & Vinter",
     "Present & Dekor",
     "Hem & Förvaring",
+    "Kryddor",
     "Kök & Frys",
     "Frakt & Varning",
     "Teknik & Hemlabb",
@@ -951,6 +1071,246 @@
       }
     },
 
+    // ================== KRYDDOR (16) ==================
+    {
+      id: "spice-apoth-basil",
+      name: "Apotekar – Basilika",
+      category: "Kryddor",
+      desc: "Klassisk apotekarsköld med ört-badge & Bäst före",
+      defaultFrame: "spice_apothecary", defaultIcon: "leaf",
+      fields: [
+        { key: "top", label: "Övertext", defaultValue: "EKOLOGISK KRYDDA" },
+        { key: "title", label: "Krydda", defaultValue: "BASILIKA" },
+        { key: "date", label: "Bäst före", defaultValue: "2027-12-31" }
+      ],
+      render(ctx, W, H, v) {
+        layoutSpiceApothecary(ctx, W, H, { frame: v._frame, icon: v._icon, topText: v.top, title: v.title, bestBefore: v.date });
+      }
+    },
+    {
+      id: "spice-apoth-oregano",
+      name: "Apotekar – Oregano",
+      category: "Kryddor",
+      desc: "Välvd apotekarsköld för torkad oregano",
+      defaultFrame: "spice_apothecary", defaultIcon: "leaf",
+      fields: [
+        { key: "top", label: "Övertext", defaultValue: "MEDELHAVSÖRT" },
+        { key: "title", label: "Krydda", defaultValue: "OREGANO" },
+        { key: "date", label: "Bäst före", defaultValue: "2027-12-31" }
+      ],
+      render(ctx, W, H, v) {
+        layoutSpiceApothecary(ctx, W, H, { frame: v._frame, icon: v._icon, topText: v.top, title: v.title, bestBefore: v.date });
+      }
+    },
+    {
+      id: "spice-apoth-pepper",
+      name: "Apotekar – Svartpeppar",
+      category: "Kryddor",
+      desc: "Stilren sköldetikett för hel eller grovmalen peppar",
+      defaultFrame: "spice_apothecary", defaultIcon: "leaf",
+      fields: [
+        { key: "top", label: "Övertext", defaultValue: "GROVMALEN" },
+        { key: "title", label: "Krydda", defaultValue: "SVARTPEPPAR" },
+        { key: "date", label: "Bäst före", defaultValue: "2027-12-31" }
+      ],
+      render(ctx, W, H, v) {
+        layoutSpiceApothecary(ctx, W, H, { frame: v._frame, icon: v._icon, topText: v.top, title: v.title, bestBefore: v.date });
+      }
+    },
+    {
+      id: "spice-apoth-salt",
+      name: "Apotekar – Flingsalt",
+      category: "Kryddor",
+      desc: "Klassisk apotekaretikett för havs- & flingsalt",
+      defaultFrame: "spice_apothecary", defaultIcon: "star",
+      fields: [
+        { key: "top", label: "Övertext", defaultValue: "NATURLIGT HAVSSALT" },
+        { key: "title", label: "Krydda", defaultValue: "FLINGSALT" },
+        { key: "date", label: "Bäst före", defaultValue: "2029-12-31" }
+      ],
+      render(ctx, W, H, v) {
+        layoutSpiceApothecary(ctx, W, H, { frame: v._frame, icon: v._icon, topText: v.top, title: v.title, bestBefore: v.date });
+      }
+    },
+    {
+      id: "spice-hex-himalaya",
+      name: "Hexagon – Himalayasalt",
+      category: "Kryddor",
+      desc: "Dubbel sexkantig kryddburksram med skrivstil",
+      defaultFrame: "spice_hexagon", defaultIcon: "star",
+      fields: [
+        { key: "top", label: "Kök / Skrivstil", defaultValue: "Gorans Kök" },
+        { key: "title", label: "Krydda", defaultValue: "HIMALAYASALT" },
+        { key: "sub", label: "Detalj", defaultValue: "— ROSA FINT SALT —" }
+      ],
+      render(ctx, W, H, v) {
+        layoutSpiceHexagon(ctx, W, H, { frame: v._frame, icon: v._icon, scriptTop: v.top, title: v.title, sub: v.sub });
+      }
+    },
+    {
+      id: "spice-hex-taco",
+      name: "Hexagon – Tacokrydda",
+      category: "Kryddor",
+      desc: "Sexkantig burketikett för hemgjord tacokrydda",
+      defaultFrame: "spice_hexagon", defaultIcon: "x_chili",
+      fields: [
+        { key: "top", label: "Kök / Skrivstil", defaultValue: "Gorans Kök" },
+        { key: "title", label: "Krydda", defaultValue: "TACOKRYDDA" },
+        { key: "sub", label: "Detalj", defaultValue: "— HEMBLANDAD · SOCKERFRI —" }
+      ],
+      render(ctx, W, H, v) {
+        layoutSpiceHexagon(ctx, W, H, { frame: v._frame, icon: v._icon, scriptTop: v.top, title: v.title, sub: v.sub });
+      }
+    },
+    {
+      id: "spice-hex-cardamom",
+      name: "Hexagon – Kardemumma",
+      category: "Kryddor",
+      desc: "Hexagon-ram för nystött kardemumma & bakning",
+      defaultFrame: "spice_hexagon", defaultIcon: "leaf",
+      fields: [
+        { key: "top", label: "Kök / Skrivstil", defaultValue: "Bageri & Kök" },
+        { key: "title", label: "Krydda", defaultValue: "KARDEMUMMA" },
+        { key: "sub", label: "Detalj", defaultValue: "— NYSTÖTT —" }
+      ],
+      render(ctx, W, H, v) {
+        layoutSpiceHexagon(ctx, W, H, { frame: v._frame, icon: v._icon, scriptTop: v.top, title: v.title, sub: v.sub });
+      }
+    },
+    {
+      id: "spice-hex-bbq",
+      name: "Hexagon – BBQ Rub",
+      category: "Kryddor",
+      desc: "Tuff hexagon-etikett för egen grill- & BBQ-rub",
+      defaultFrame: "spice_hexagon", defaultIcon: "x_fire",
+      fields: [
+        { key: "top", label: "Kök / Skrivstil", defaultValue: "Gorans Grill" },
+        { key: "title", label: "Krydda", defaultValue: "BBQ RUB" },
+        { key: "sub", label: "Detalj", defaultValue: "— RÖKT PAPRIKA & CHILI —" }
+      ],
+      render(ctx, W, H, v) {
+        layoutSpiceHexagon(ctx, W, H, { frame: v._frame, icon: v._icon, scriptTop: v.top, title: v.title, sub: v.sub, font: "Bebas Neue" });
+      }
+    },
+    {
+      id: "spice-gourmet-saffron",
+      name: "Gourmet – Saffran",
+      category: "Kryddor",
+      desc: "Fransk barockram med kalligrafi i mitten",
+      defaultFrame: "spice_baroque", defaultIcon: "none",
+      fields: [
+        { key: "top", label: "Övertext", defaultValue: "G O U R M E T" },
+        { key: "title", label: "Krydda", defaultValue: "Saffran" },
+        { key: "bot", label: "Undertext", defaultValue: "K R Y D D S K Å P" }
+      ],
+      render(ctx, W, H, v) {
+        layoutSpiceGourmet(ctx, W, H, { frame: v._frame, topLabel: v.top, title: v.title, bottomLabel: v.bot });
+      }
+    },
+    {
+      id: "spice-gourmet-cinnamon",
+      name: "Gourmet – Kanelstång",
+      category: "Kryddor",
+      desc: "Lyxig gourmet-ram för kanel, vanilj & bakkryddor",
+      defaultFrame: "spice_baroque", defaultIcon: "none",
+      fields: [
+        { key: "top", label: "Övertext", defaultValue: "G O U R M E T" },
+        { key: "title", label: "Krydda", defaultValue: "Kanelstång" },
+        { key: "bot", label: "Undertext", defaultValue: "S K A F F E R I" }
+      ],
+      render(ctx, W, H, v) {
+        layoutSpiceGourmet(ctx, W, H, { frame: v._frame, topLabel: v.top, title: v.title, bottomLabel: v.bot });
+      }
+    },
+    {
+      id: "spice-gourmet-curry",
+      name: "Gourmet – Curry",
+      category: "Kryddor",
+      desc: "Barockram med elegant skrivstil för curry & gurkmeja",
+      defaultFrame: "spice_baroque", defaultIcon: "none",
+      fields: [
+        { key: "top", label: "Övertext", defaultValue: "G O U R M E T" },
+        { key: "title", label: "Krydda", defaultValue: "Curry" },
+        { key: "bot", label: "Undertext", defaultValue: "K R Y D D B L A N D N I N G" }
+      ],
+      render(ctx, W, H, v) {
+        layoutSpiceGourmet(ctx, W, H, { frame: v._frame, topLabel: v.top, title: v.title, bottomLabel: v.bot });
+      }
+    },
+    {
+      id: "spice-seal-chili",
+      name: "Sigill – Chiliflakes",
+      category: "Kryddor",
+      desc: "Tandat runt sigill med chili (snyggt även på lock!)",
+      defaultFrame: "spice_seal", defaultIcon: "x_chili",
+      fields: [
+        { key: "top", label: "Övertext", defaultValue: "EXTRA HET" },
+        { key: "title", label: "Krydda", defaultValue: "Chiliflakes" },
+        { key: "sub", label: "Undertext", defaultValue: "100 % EKOLOGISK" }
+      ],
+      render(ctx, W, H, v) {
+        layoutSpiceSeal(ctx, W, H, { frame: v._frame, icon: v._icon, topLabel: v.top, title: v.title, sub: v.sub });
+      }
+    },
+    {
+      id: "spice-seal-eco",
+      name: "Sigill – Ekologisk Ört",
+      category: "Kryddor",
+      desc: "Runt tandat kvalitetssigill för örter & kryddor",
+      defaultFrame: "spice_seal", defaultIcon: "leaf",
+      fields: [
+        { key: "top", label: "Övertext", defaultValue: "EKOLOGISK" },
+        { key: "title", label: "Krydda", defaultValue: "Timjan" },
+        { key: "sub", label: "Undertext", defaultValue: "GORANS KÖK" }
+      ],
+      render(ctx, W, H, v) {
+        layoutSpiceSeal(ctx, W, H, { frame: v._frame, icon: v._icon, topLabel: v.top, title: v.title, sub: v.sub });
+      }
+    },
+    {
+      id: "spice-seal-garlic",
+      name: "Sigill – Vitlökspulver",
+      category: "Kryddor",
+      desc: "Runt kryddsigill för burklock eller front",
+      defaultFrame: "spice_seal", defaultIcon: "jar",
+      fields: [
+        { key: "top", label: "Övertext", defaultValue: "KVALITETSKRYDDA" },
+        { key: "title", label: "Krydda", defaultValue: "Vitlök" },
+        { key: "sub", label: "Undertext", defaultValue: "GRANULERAD" }
+      ],
+      render(ctx, W, H, v) {
+        layoutSpiceSeal(ctx, W, H, { frame: v._frame, icon: v._icon, topLabel: v.top, title: v.title, sub: v.sub });
+      }
+    },
+    {
+      id: "spice-mod-paprika",
+      name: "Modern – Paprikapulver",
+      category: "Kryddor",
+      desc: "Tuff, tydlig kryddetikett med modern ram",
+      defaultFrame: "spice_modern", defaultIcon: "x_chili",
+      fields: [
+        { key: "title", label: "Krydda", defaultValue: "RÖKT PAPRIKA" },
+        { key: "sub", label: "Detalj", defaultValue: "SPANSK · MEDELSTARK" }
+      ],
+      render(ctx, W, H, v) {
+        layoutSpiceModern(ctx, W, H, { frame: v._frame, icon: v._icon, title: v.title, sub: v.sub });
+      }
+    },
+    {
+      id: "spice-mod-grill",
+      name: "Modern – Gorans Grillkrydda",
+      category: "Kryddor",
+      desc: "Tuff poster-stil för din egen signaturkrydda",
+      defaultFrame: "spice_modern", defaultIcon: "x_fire",
+      fields: [
+        { key: "title", label: "Krydda", defaultValue: "GORANS GRILLKRYDDA" },
+        { key: "sub", label: "Detalj", defaultValue: "HEMLIG BLANDNING · 2026" }
+      ],
+      render(ctx, W, H, v) {
+        layoutSpiceModern(ctx, W, H, { frame: v._frame, icon: v._icon, title: v.title, sub: v.sub, font: "Oswald" });
+      }
+    },
+
     // ================== FRAKT & VARNING (6) ==================
     {
       id: "fragile-glass",
@@ -1365,6 +1725,8 @@
         if (!str) return;
         const szMatch = /(\d+)px/.exec(recState.font);
         const fontSize = szMatch ? parseInt(szMatch[1], 10) : 32;
+        const fontMatch = /px\s+"([^"]+)"/.exec(recState.font);
+        const fontFamily = fontMatch ? fontMatch[1] : "Arial";
         const bold = /\bbold\b/i.test(recState.font);
         const italic = /\bitalic\b/i.test(recState.font);
         const measured = recCtx.measureText(str).width;
@@ -1385,7 +1747,7 @@
           w: boxW,
           h: boxH,
           text: str,
-          font: "Arial",
+          font: fontFamily,
           fontSize,
           bold,
           italic,

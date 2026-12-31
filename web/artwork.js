@@ -16,9 +16,14 @@
     { id: "ticket",    label: "Biljett / Kupong" },
     { id: "stamp",     label: "Frimärke / Tandad" },
     { id: "shadow3d",  label: "Modern 3D-skugga" },
-    { id: "ornate",    label: "Dekorhörn (Lyx)" },
-    { id: "holiday",   label: "Julstjärnor & snö" },
-    { id: "none",      label: "Ingen ram" }
+    { id: "ornate",           label: "Dekorhörn (Lyx)" },
+    { id: "holiday",          label: "Julstjärnor & snö" },
+    { id: "spice_apothecary", label: "Apotekar / Kryddsköld" },
+    { id: "spice_hexagon",    label: "Hexagon / Kryddburk" },
+    { id: "spice_baroque",    label: "Gourmet / Barockram" },
+    { id: "spice_seal",       label: "Sigill / Tandad cirkel" },
+    { id: "spice_modern",     label: "Kryddetikett Modern" },
+    { id: "none",             label: "Ingen ram" }
   ];
 
   const ICONS = [
@@ -287,6 +292,169 @@
           drawMiniStar(ctx, x, pad, starR * 0.45, "#000000");
           drawMiniStar(ctx, x, H - pad, starR * 0.45, "#000000");
         }
+        break;
+      }
+      case "spice_apothecary": {
+        // Välvd apotekarsköld med dubbel kontur och horisontella skiljelinjer (som klassisk kryddetikett)
+        const drawShield = (inset) => {
+          const x1 = m + inset;
+          const x2 = W - m - inset;
+          const y1 = m + inset;
+          const y2 = H - m - inset;
+          const rw = Math.max(20, x2 - x1);
+          const rh = Math.max(20, y2 - y1);
+          const archH = Math.round(rh * 0.13);
+          const notchX = Math.round(rw * 0.14);
+          const notchY = Math.round(rh * 0.22);
+          ctx.beginPath();
+          ctx.moveTo(x1 + notchX, y1 + archH);
+          ctx.quadraticCurveTo(W / 2, y1 - archH * 0.45, x2 - notchX, y1 + archH);
+          ctx.quadraticCurveTo(x2, y1 + archH, x2, y1 + notchY);
+          ctx.lineTo(x2, y2 - notchY);
+          ctx.quadraticCurveTo(x2, y2 - archH, x2 - notchX, y2 - archH);
+          ctx.quadraticCurveTo(W / 2, y2 + archH * 0.45, x1 + notchX, y2 - archH);
+          ctx.quadraticCurveTo(x1, y2 - archH, x1, y2 - notchY);
+          ctx.lineTo(x1, y1 + notchY);
+          ctx.quadraticCurveTo(x1, y1 + archH, x1 + notchX, y1 + archH);
+          ctx.closePath();
+          ctx.stroke();
+        };
+        ctx.lineWidth = lw(Math.max(4, Math.round(u * 0.014)));
+        drawShield(2);
+        const gap = Math.max(7, Math.round(u * 0.024));
+        ctx.lineWidth = lw(Math.max(1.8, Math.round(u * 0.006)));
+        drawShield(gap + 2);
+        // Dubbla horisontella linjer runt mittbandet
+        const lx1 = m + gap + 8;
+        const lx2 = W - m - gap - 8;
+        const lyTop = Math.round(H * 0.36);
+        const lyBot = Math.round(H * 0.68);
+        ctx.lineWidth = lw(Math.max(2, Math.round(u * 0.007)));
+        ctx.beginPath();
+        ctx.moveTo(lx1, lyTop); ctx.lineTo(lx2, lyTop);
+        ctx.moveTo(lx1, lyBot); ctx.lineTo(lx2, lyBot);
+        ctx.stroke();
+        break;
+      }
+      case "spice_hexagon": {
+        // Bred sexkantig kryddburksram med dubbel kontur
+        const drawHex = (inset) => {
+          const x1 = m + inset;
+          const x2 = W - m - inset;
+          const y1 = m + inset;
+          const y2 = H - m - inset;
+          const cutX = Math.round((x2 - x1) * 0.16);
+          const cutY = Math.round((y2 - y1) * 0.24);
+          ctx.beginPath();
+          ctx.moveTo(W / 2, y1);
+          ctx.lineTo(x2 - cutX * 0.25, y1 + cutY);
+          ctx.lineTo(x2, H / 2);
+          ctx.lineTo(x2 - cutX * 0.25, y2 - cutY);
+          ctx.lineTo(W / 2, y2);
+          ctx.lineTo(x1 + cutX * 0.25, y2 - cutY);
+          ctx.lineTo(x1, H / 2);
+          ctx.lineTo(x1 + cutX * 0.25, y1 + cutY);
+          ctx.closePath();
+          ctx.stroke();
+        };
+        ctx.lineWidth = lw(Math.max(4, Math.round(u * 0.014)));
+        drawHex(2);
+        const gap = Math.max(8, Math.round(u * 0.026));
+        ctx.lineWidth = lw(Math.max(2, Math.round(u * 0.006)));
+        drawHex(gap + 2);
+        break;
+      }
+      case "spice_baroque": {
+        // Fransk gourmet-/barockram med inåtsvängda hörn och dubbel linje
+        const drawBaroque = (inset) => {
+          const x1 = m + inset;
+          const x2 = W - m - inset;
+          const y1 = m + inset;
+          const y2 = H - m - inset;
+          const r = Math.max(12, Math.round(Math.min(x2 - x1, y2 - y1) * 0.13));
+          const midArch = Math.round(r * 0.38);
+          ctx.beginPath();
+          ctx.moveTo(x1 + r, y1);
+          ctx.quadraticCurveTo(W / 2, y1 - midArch, x2 - r, y1);
+          ctx.arc(x2, y1, r, Math.PI, Math.PI * 0.5, true);
+          ctx.lineTo(x2, y2 - r);
+          ctx.arc(x2, y2, r, Math.PI * 1.5, Math.PI, true);
+          ctx.quadraticCurveTo(W / 2, y2 + midArch, x1 + r, y2);
+          ctx.arc(x1, y2, r, 0, Math.PI * 1.5, true);
+          ctx.lineTo(x1, y1 + r);
+          ctx.arc(x1, y1, r, Math.PI * 0.5, 0, true);
+          ctx.closePath();
+          ctx.stroke();
+        };
+        ctx.lineWidth = lw(Math.max(4.5, Math.round(u * 0.015)));
+        drawBaroque(4);
+        const gap = Math.max(8, Math.round(u * 0.025));
+        ctx.lineWidth = lw(Math.max(1.8, Math.round(u * 0.006)));
+        drawBaroque(gap + 4);
+        // Litet dekorativt topp- och bottenornament
+        const or = Math.max(5, Math.round(u * 0.018));
+        [m + gap + 12, H - m - gap - 12].forEach((oy) => {
+          ctx.beginPath();
+          ctx.moveTo(W / 2 - or * 2.4, oy);
+          ctx.quadraticCurveTo(W / 2 - or, oy - or * 0.9, W / 2, oy);
+          ctx.quadraticCurveTo(W / 2 + or, oy + or * 0.9, W / 2 + or * 2.4, oy);
+          ctx.stroke();
+        });
+        break;
+      }
+      case "spice_seal": {
+        // Runt tandat sigill (perfekt för kryddlock & runda stämplar)
+        const cx = W / 2;
+        const cy = H / 2;
+        const outerR = Math.max(24, Math.min(W, H) / 2 - m - 2);
+        const teeth = 48;
+        const innerToothR = outerR * 0.92;
+        ctx.beginPath();
+        for (let i = 0; i < teeth * 2; i++) {
+          const a = (i * Math.PI) / teeth;
+          const rad = i % 2 === 0 ? outerR : innerToothR;
+          const px = cx + Math.cos(a) * rad;
+          const py = cy + Math.sin(a) * rad;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.lineWidth = lw(Math.max(3, Math.round(u * 0.011)));
+        ctx.stroke();
+        // Dubbel innerring
+        ctx.lineWidth = lw(Math.max(4, Math.round(u * 0.013)));
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerR * 0.85, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.lineWidth = lw(Math.max(1.8, Math.round(u * 0.005)));
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerR * 0.78, 0, Math.PI * 2);
+        ctx.stroke();
+        break;
+      }
+      case "spice_modern": {
+        // Modern minimalistisk kryddram med kraftiga hörnmarkeringar & sidodiamanter
+        const pad = m + 3;
+        const rw = Math.max(20, W - pad * 2);
+        const rh = Math.max(20, H - pad * 2);
+        ctx.lineWidth = lw(Math.max(3.5, Math.round(u * 0.012)));
+        roundRect(ctx, pad, pad, rw, rh, Math.round(u * 0.03));
+        ctx.stroke();
+        // Kraftig topp- och bottenlinje
+        const barH = Math.max(6, Math.round(u * 0.022 * tScale));
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(pad + Math.round(rw * 0.12), pad + 6, Math.round(rw * 0.76), barH);
+        ctx.fillRect(pad + Math.round(rw * 0.12), H - pad - 6 - barH, Math.round(rw * 0.76), barH);
+        // Små romber på vänster & höger sida
+        const dr = Math.max(6, Math.round(u * 0.022));
+        [pad + 14, W - pad - 14].forEach((dx) => {
+          ctx.beginPath();
+          ctx.moveTo(dx, H / 2 - dr);
+          ctx.lineTo(dx + dr, H / 2);
+          ctx.lineTo(dx, H / 2 + dr);
+          ctx.lineTo(dx - dr, H / 2);
+          ctx.closePath();
+          ctx.fill();
+        });
         break;
       }
       default:
