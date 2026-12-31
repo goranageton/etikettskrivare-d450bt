@@ -1260,6 +1260,12 @@
       b.addEventListener("click", fn);
       return b;
     };
+    actions.appendChild(mkAct("↔", "Centrera horisontellt", () => {
+      tplEditor.updateSelected({ x: Math.round((LABEL_W - sel.w) / 2) }, true);
+    }));
+    actions.appendChild(mkAct("↕", "Centrera vertikalt", () => {
+      tplEditor.updateSelected({ y: Math.round((LABEL_H - sel.h) / 2) }, true);
+    }));
     actions.appendChild(mkAct("↓", "Flytta bakåt", () => tplEditor.moveLayer(-1)));
     actions.appendChild(mkAct("↑", "Flytta framåt", () => tplEditor.moveLayer(1)));
     actions.appendChild(mkAct("⧉ Duplicera", "Duplicera objekt (Ctrl+D)", () => tplEditor.duplicateSelected()));
@@ -1427,6 +1433,9 @@
       fmtRow.appendChild(mkTog("H", sel.align === "right", "Högerjustera", () => tplEditor.updateSelected({ align: "right" }, true)));
       fmtRow.appendChild(mkTog("3D", Boolean(sel.shadow3d), "Retro 3D-skugga på texten", () => tplEditor.updateSelected({ shadow3d: !sel.shadow3d }, true)));
       fmtRow.appendChild(mkTog("Vit/Svart", Boolean(sel.inverted), "Vit text på svart bakgrund", () => tplEditor.updateSelected({ inverted: !sel.inverted }, true)));
+      const curTextRot = ((Number(sel.rotation) || 0) % 360 + 360) % 360;
+      fmtRow.appendChild(mkTog("↺", false, "Rotera text 90° moturs", () => tplEditor.updateSelected({ rotation: (curTextRot + 270) % 360 }, true)));
+      fmtRow.appendChild(mkTog("↻", false, "Rotera text 90° medurs", () => tplEditor.updateSelected({ rotation: (curTextRot + 90) % 360 }, true)));
       el.tplInspector.appendChild(fmtRow);
 
       const uHint = document.createElement("div");
@@ -1549,7 +1558,9 @@
       const allIcons = A.ICONS.filter((ic) => ic.id !== "none");
       if (!window.__iconThumbCache) window.__iconThumbCache = new Map();
       const thumbCache = window.__iconThumbCache;
-      const getThumbUrl = (iconId) => {
+      const getThumbUrl = (iconObj) => {
+        if (iconObj.stickerSrc) return iconObj.stickerSrc;
+        const iconId = iconObj.id;
         if (thumbCache.has(iconId)) return thumbCache.get(iconId);
         const c = document.createElement("canvas");
         c.width = 44; c.height = 44;
@@ -1623,7 +1634,8 @@
           const cleanName = ic.label.replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").trim() || ic.label;
           cell.title = `${cleanName} (${ic.group})`;
           const img = document.createElement("img");
-          img.src = getThumbUrl(ic.id);
+          img.src = getThumbUrl(ic);
+          img.loading = "lazy";
           img.alt = cleanName;
           const sp = document.createElement("span");
           sp.textContent = cleanName;
@@ -1644,29 +1656,58 @@
 
       renderIconGrid();
     } else if (sel.type === "frame" && window.LabelArtwork) {
-      const fSel = document.createElement("select");
-      for (const fr of window.LabelArtwork.FRAMES) {
-        const o = document.createElement("option");
-        o.value = fr.id; o.textContent = fr.label;
-        fSel.appendChild(o);
+      const A = window.LabelArtwork;
+      if (!window.__frameThumbCache) window.__frameThumbCache = new Map();
+      const fThumbCache = window.__frameThumbCache;
+      const getFrameThumb = (frameId) => {
+        if (fThumbCache.has(frameId)) return fThumbCache.get(frameId);
+        const c = document.createElement("canvas");
+        c.width = 160; c.height = 80;
+        const fctx = c.getContext("2d");
+        fctx.fillStyle = "#ffffff";
+        fctx.fillRect(0, 0, 160, 80);
+        if (frameId === "spice_seal") {
+          fctx.save();
+          fctx.translate(40, 0);
+          A.drawFrame(fctx, frameId, 80, 80, { thickness: 1.2, margin: 0 });
+          fctx.restore();
+        } else if (frameId !== "none") {
+          A.drawFrame(fctx, frameId, 160, 80, { thickness: 1.2, margin: 0 });
+        }
+        const url = c.toDataURL("image/png");
+        fThumbCache.set(frameId, url);
+        return url;
+      };
+
+      const frameGrid = document.createElement("div");
+      frameGrid.className = "frame-grid";
+      for (const fr of A.FRAMES) {
+        if (fr.id === "none") continue;
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = `frame-cell${(sel.frameId || "simple") === fr.id ? " active" : ""}`;
+        cell.title = fr.label;
+        const img = document.createElement("img");
+        img.src = getFrameThumb(fr.id);
+        img.alt = fr.label;
+        const sp = document.createElement("span");
+        sp.textContent = fr.label;
+        cell.appendChild(img);
+        cell.appendChild(sp);
+        cell.addEventListener("click", () => {
+          const patch = { frameId: fr.id };
+          if (fr.id === "spice_seal" && Math.abs(sel.w - sel.h) > 40) {
+            const side = Math.min(LABEL_W, LABEL_H);
+            patch.x = Math.round((LABEL_W - side) / 2);
+            patch.y = Math.round((LABEL_H - side) / 2);
+            patch.w = side;
+            patch.h = side;
+          }
+          tplEditor.updateSelected(patch, true);
+        });
+        frameGrid.appendChild(cell);
       }
-      fSel.value = sel.frameId || "simple";
-      fSel.addEventListener("change", () => {
-        if (fSel.value === "none") {
-          tplEditor.deleteSelected();
-          return;
-        }
-        const patch = { frameId: fSel.value };
-        if (fSel.value === "spice_seal" && Math.abs(sel.w - sel.h) > 40) {
-          const side = Math.min(LABEL_W, LABEL_H);
-          patch.x = Math.round((LABEL_W - side) / 2);
-          patch.y = Math.round((LABEL_H - side) / 2);
-          patch.w = side;
-          patch.h = side;
-        }
-        tplEditor.updateSelected(patch, true);
-      });
-      el.tplInspector.appendChild(fSel);
+      el.tplInspector.appendChild(frameGrid);
 
       const mkFrameSlider = (label, min, max, step, val, fmt, onChange) => {
         const wrap = document.createElement("div");
@@ -1833,6 +1874,11 @@
       }
     }
 
+    if (window.__tplThumbObserver) {
+      window.__tplThumbObserver.disconnect();
+      window.__tplThumbObserver = null;
+    }
+
     el.tplGallery.innerHTML = "";
     if (items.length === 0) {
       const empty = document.createElement("div");
@@ -1846,7 +1892,25 @@
       return;
     }
 
-    for (const item of items) {
+    const lazyDrawMap = new WeakMap();
+    const useLazy = typeof IntersectionObserver !== "undefined" && items.length > 12;
+    const observer = useLazy
+      ? new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              const fn = lazyDrawMap.get(entry.target);
+              if (fn) {
+                lazyDrawMap.delete(entry.target);
+                observer.unobserve(entry.target);
+                fn();
+              }
+            }
+          }
+        }, { root: el.tplGallery, rootMargin: "240px 0px" })
+      : null;
+    window.__tplThumbObserver = observer;
+
+    items.forEach((item, idx) => {
       const card = document.createElement("div");
       card.className = "tpl-card" + (state.tplActiveId === item.key ? " active" : "");
 
@@ -1855,22 +1919,31 @@
       thumb.width = 240;
       thumb.height = 120;
 
-      if (item.isSaved && item.savedEntry && item.savedEntry.scene && window.LabelEditor) {
-        window.LabelEditor.renderSceneToCanvas(thumb, item.savedEntry.scene, {
-          showSelection: false,
-          onAsyncImageLoad: () => window.LabelEditor.renderSceneToCanvas(thumb, item.savedEntry.scene, { showSelection: false })
-        });
-      } else if (item.def) {
-        const drawThumb = () => {
-          const ctx = thumb.getContext("2d", { willReadFrequently: true });
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(0, 0, thumb.width, thumb.height);
-          ctx._onAsyncLoad = drawThumb;
-          ctx.save();
-          item.def.render(ctx, thumb.width, thumb.height, item.values || (item.savedEntry && item.savedEntry.values) || {});
-          ctx.restore();
-        };
-        drawThumb();
+      const renderThumbNow = () => {
+        if (item.isSaved && item.savedEntry && item.savedEntry.scene && window.LabelEditor) {
+          window.LabelEditor.renderSceneToCanvas(thumb, item.savedEntry.scene, {
+            showSelection: false,
+            onAsyncImageLoad: () => window.LabelEditor.renderSceneToCanvas(thumb, item.savedEntry.scene, { showSelection: false })
+          });
+        } else if (item.def) {
+          const drawThumb = () => {
+            const ctx = thumb.getContext("2d", { willReadFrequently: true });
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, thumb.width, thumb.height);
+            ctx._onAsyncLoad = drawThumb;
+            ctx.save();
+            item.def.render(ctx, thumb.width, thumb.height, item.values || (item.savedEntry && item.savedEntry.values) || {});
+            ctx.restore();
+          };
+          drawThumb();
+        }
+      };
+
+      if (!observer || idx < 10) {
+        renderThumbNow();
+      } else {
+        lazyDrawMap.set(thumb, renderThumbNow);
+        observer.observe(thumb);
       }
       card.appendChild(thumb);
 
@@ -1932,7 +2005,7 @@
       });
 
       el.tplGallery.appendChild(card);
-    }
+    });
   }
 
   function handleSaveCustomTemplate() {

@@ -29,8 +29,20 @@ Ett foto som stiliseras till svartvit högkontrastgrafik via Google Gemini API (
 _Avoid_: Filterbild, fotoredigerare
 
 **Etikettmall**:
-En fördesignad, vektorbaserad etikettlayout med ifyllbara fält, ikoner, ramar och eventuellt inbäddad QR-kod som kan stjärnmarkeras eller sparas som egen mall.
+En fördesignad startlayout (106 inbyggda mallar över 8 kategorier) som laddas in som lösa, flyttbara objekt i **Fri etikettredigerare** och kan stjärnmarkeras eller sparas som egen mall i *Mina mallar*.
 _Avoid_: Template, färdig bild, klistermärke
+
+**Fri etikettredigerare**:
+Objektbaserad redigerare i utskriftsläget **Mallar** där text, ikoner, illustrationer, ramar, QR-koder och egna bilder kan flyttas, skalas, roteras, centreras, ångras och skrivas ut 1:1 utan markeringsramar.
+_Avoid_: Canvas-editor, ritprogram
+
+**Illustration / Motiv**:
+En av applikationens 205 inbyggda svartvita grafiksymboler (185 vektorikoner + 20 högupplösta 203 DPI-illustrationer) som väljs via det visuella ikon-galleriet.
+_Avoid_: Clipart, emoji, bildfil
+
+**Etikettram**:
+Ett flyttbart och skalbart ramobjekt (22 inbyggda ramar, bl.a. apotekarsköld, hexagon, barock, tandat sigill och hänglappar) med ställbar bredd, höjd, tjocklek och marginal.
+_Avoid_: Kantlinje, border
 
 **Adressetikett**:
 En frakt- eller mottagaretikett med valfri avsändarrad och upp till fyra mottagarrader.

@@ -4,8 +4,9 @@
   const A = window.LabelArtwork;
   if (!A) return;
 
-  // 8 tydliga kategorier för det visuella ikon-galleriet
+  // 9 tydliga kategorier för det visuella ikon-galleriet (inkl. 20 högupplösta illustrationer)
   const ICON_CATEGORIES = [
+    "Illustrationer",
     "Jul & Högtider",
     "Present & Fest",
     "Djur & Natur",
@@ -14,6 +15,29 @@
     "Frakt & Varning",
     "Teknik & Gaming",
     "Pilar & Symboler"
+  ];
+
+  const STICKER_ICONS = [
+    { id: "stk_xmas_bauble",      label: "Vintage Julkula",       src: "./stickers/xmas_bauble.png",      tags: "jul kula gravyr vintage rosett" },
+    { id: "stk_xmas_tree",        label: "Vintage Julgran",       src: "./stickers/xmas_tree.png",        tags: "jul gran gravyr vintage" },
+    { id: "stk_xmas_mistletoe",   label: "Vintage Mistel",        src: "./stickers/xmas_mistletoe.png",   tags: "jul mistel gravyr vintage rosett" },
+    { id: "stk_xmas_reindeer",    label: "Vintage Ren",           src: "./stickers/xmas_reindeer.png",    tags: "jul ren rudolf gravyr vintage" },
+    { id: "stk_xmas_star",        label: "Vintage Julstjärna",    src: "./stickers/xmas_star.png",        tags: "jul stjärna gravyr vintage" },
+    { id: "stk_xmas_santa",       label: "Vintage Tomte",         src: "./stickers/xmas_santa.png",       tags: "jul tomte gravyr vintage" },
+    { id: "stk_xmas_cottage",     label: "Vintage Vinterstuga",   src: "./stickers/xmas_cottage.png",     tags: "jul stuga snö hus gravyr vintage" },
+    { id: "stk_xmas_gingerbread", label: "Vintage Pepparkaka",    src: "./stickers/xmas_gingerbread.png", tags: "jul pepparkaka gravyr vintage" },
+    { id: "stk_mod_tree",         label: "Skandi Keramikgran",    src: "./stickers/xmas_mod_tree.png",    tags: "jul gran skandi modern" },
+    { id: "stk_mod_bowwreath",    label: "Skandi Rosettkrans",    src: "./stickers/xmas_mod_bowwreath.png", tags: "jul krans rosett skandi" },
+    { id: "stk_mod_stocking",     label: "Skandi Julstrumpa",     src: "./stickers/xmas_mod_stocking.png", tags: "jul strumpa stickad skandi" },
+    { id: "stk_mod_starball",     label: "Skandi Stjärnkula",     src: "./stickers/xmas_mod_starball.png", tags: "jul kula stjärna skandi" },
+    { id: "stk_mod_giftbox",      label: "Skandi Rutigt Paket",   src: "./stickers/xmas_mod_giftbox.png", tags: "jul paket present skandi" },
+    { id: "stk_mod_wreath",       label: "Skandi Granriskrans",   src: "./stickers/xmas_mod_wreath.png",  tags: "jul krans gran skandi" },
+    { id: "stk_bday_cupcake",     label: "Kalas Cupcake",         src: "./stickers/bday_cupcake.png",     tags: "kalas födelsedag cupcake tårta" },
+    { id: "stk_bday_balloons",    label: "Kalas Ballong & Hatt",  src: "./stickers/bday_balloons.png",    tags: "kalas födelsedag ballong partyhatt" },
+    { id: "stk_bday_twotier",     label: "Kalas Tvåvåningstårta", src: "./stickers/bday_twotier.png",     tags: "kalas födelsedag tårta ljus" },
+    { id: "stk_bday_cakeballoon", label: "Kalas Tårta & Ballong", src: "./stickers/bday_cake_balloon.png",tags: "kalas födelsedag tårta ballong" },
+    { id: "stk_bday_cakehat",     label: "Kalas Tårta & Hatt",    src: "./stickers/bday_cake_hat.png",    tags: "kalas födelsedag tårta partyhatt" },
+    { id: "stk_bday_candle",      label: "Kalas Cupcake Ljus",    src: "./stickers/bday_cupcake_candle.png", tags: "kalas födelsedag cupcake ljus" }
   ];
 
   // Mappa om befintliga 39 handritade ikoner till de 8 nya kategorierna + sökord
@@ -350,14 +374,28 @@
       s: "M6 3h12v18l-6-4.5L6 21z" }
   ];
 
+  const STICKER_MAP = new Map();
+  for (const st of STICKER_ICONS) {
+    STICKER_MAP.set(st.id, st.src);
+  }
+
   const EXTRA_MAP = new Map();
-  // Infoga de nya ikonerna före "none"
+  // Infoga de nya ikonerna + 20 högupplösta illustrationerna före "none"
   const noneIdx = A.ICONS.findIndex((i) => i.id === "none");
-  const insertAt = noneIdx >= 0 ? noneIdx : A.ICONS.length;
+  let insertAt = noneIdx >= 0 ? noneIdx : A.ICONS.length;
+  for (const st of STICKER_ICONS) {
+    A.ICONS.splice(insertAt++, 0, {
+      id: st.id,
+      label: st.label,
+      group: "Illustrationer",
+      tags: st.tags,
+      stickerSrc: st.src
+    });
+  }
   for (let i = 0; i < EXTRA_ICONS.length; i++) {
     const ic = EXTRA_ICONS[i];
     EXTRA_MAP.set(ic.id, ic);
-    A.ICONS.splice(insertAt + i, 0, {
+    A.ICONS.splice(insertAt++, 0, {
       id: ic.id,
       label: ic.label,
       group: ic.group,
@@ -394,4 +432,5 @@
   };
 
   A.ICON_CATEGORIES = ICON_CATEGORIES;
+  A.STICKER_MAP = STICKER_MAP;
 })();

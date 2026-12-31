@@ -299,7 +299,23 @@
         const cy = obj.y + obj.h / 2;
         const rot = ((Number(obj.rotation) || 0) % 360) * (Math.PI / 180);
         const flipX = obj.flipX ? -1 : 1;
-        if (rot !== 0 || flipX !== 1) {
+        const stickerSrc = A.STICKER_MAP ? A.STICKER_MAP.get(obj.iconId) : null;
+        if (stickerSrc) {
+          const img = ensureImageLoaded(stickerSrc, onAsyncImageLoad);
+          if (img) {
+            const dithered = getDitheredImageCanvas(
+              { dataUrl: stickerSrc, w: s, h: s, algo: "Atkinson", contrast: 115, brightness: 5, invert: obj.color === "#ffffff" },
+              img
+            );
+            ctx.save();
+            ctx.translate(cx, cy);
+            if (rot !== 0) ctx.rotate(rot);
+            if (flipX !== 1) ctx.scale(flipX, 1);
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(dithered, Math.round(-s / 2), Math.round(-s / 2), Math.round(s), Math.round(s));
+            ctx.restore();
+          }
+        } else if (rot !== 0 || flipX !== 1) {
           ctx.save();
           ctx.translate(cx, cy);
           if (rot !== 0) ctx.rotate(rot);
@@ -325,6 +341,12 @@
         ctx.drawImage(dithered, Math.round(obj.x), Math.round(obj.y), Math.round(obj.w), Math.round(obj.h));
       }
     } else if (obj.type === "text") {
+      const tRot = ((Number(obj.rotation) || 0) % 360) * (Math.PI / 180);
+      if (tRot !== 0) {
+        ctx.translate(obj.x + obj.w / 2, obj.y + obj.h / 2);
+        ctx.rotate(tRot);
+        ctx.translate(-(obj.x + obj.w / 2), -(obj.y + obj.h / 2));
+      }
       const padX = obj.inverted ? 12 : 4;
       const padY = obj.inverted ? 6 : 2;
       if (obj.inverted) {
