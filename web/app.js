@@ -180,7 +180,16 @@
     tplActiveName: $("tplActiveName"),
     tplActiveDesc: $("tplActiveDesc"),
     btnTplSaveMine: $("btnTplSaveMine"),
-    tplFields: $("tplFields"),
+    btnEdAddText: $("btnEdAddText"),
+    btnEdAddImg: $("btnEdAddImg"),
+    btnEdAddIcon: $("btnEdAddIcon"),
+    btnEdAddQr: $("btnEdAddQr"),
+    btnEdAddFrame: $("btnEdAddFrame"),
+    btnEdUndo: $("btnEdUndo"),
+    fileTplImage: $("fileTplImage"),
+    btnTplZoom: $("btnTplZoom"),
+    tplLayerChips: $("tplLayerChips"),
+    tplInspector: $("tplInspector"),
     canvasTemplate: $("canvasTemplate"),
 
     // Portrait (Pocket Portrait)
@@ -424,6 +433,9 @@
     state.config.LabelHeightMm = geom.hMm;
     state.config.GapMm = safeGap;
     state.cachedMonoBytes = null;
+    if (tplEditor) {
+      tplEditor.rescale(LABEL_W, LABEL_H);
+    }
 
     const aspectNum = LABEL_W / LABEL_H;
     document.documentElement.style.setProperty("--label-aspect", `${LABEL_W} / ${LABEL_H}`);
@@ -991,10 +1003,14 @@
   }
 
   // =========================================================================
-  // TEMPLATES / MALLAR ENGINE
+  // TEMPLATES / FRI ETIKETT-REDIGERARE (MALLAR)
   // =========================================================================
   const TPL_FAV_KEY = "d450bt_fav_templates_v1";
   const TPL_SAVED_KEY = "d450bt_saved_templates_v1";
+  const EDITOR_FONTS = ["Arial", "Segoe UI", "Calibri", "Tahoma", "Consolas", "Times New Roman", "Georgia", "Impact"];
+
+  let tplEditor = null;
+  let tplEditorInitialized = false;
 
   function loadTemplateMeta() {
     try {
@@ -1011,7 +1027,29 @@
     try {
       localStorage.setItem(TPL_FAV_KEY, JSON.stringify(state.tplFavorites));
       localStorage.setItem(TPL_SAVED_KEY, JSON.stringify(state.tplSaved));
-    } catch {}
+    } catch (err) {
+      setStatus("Kunde inte spara i webbläsaren (fullt lagringsutrymme?).", "error");
+    }
+  }
+
+  function ensureTemplateEditor() {
+    if (tplEditor || !window.LabelEditor || !el.canvasTemplate) return tplEditor;
+    tplEditor = window.LabelEditor.createEditorController(el.canvasTemplate, {
+      getLabelW: () => LABEL_W,
+      getLabelH: () => LABEL_H,
+      onSelectionChange: (sel, allObjs) => {
+        renderLayerChips(allObjs, sel ? sel.id : null);
+        renderInspector(sel);
+      },
+      onUndoState: (canUndo) => {
+        if (el.btnEdUndo) el.btnEdUndo.disabled = !canUndo;
+      },
+      onFocusTextInput: () => {
+        const inp = document.getElementById("edTextVal");
+        if (inp) { inp.focus(); inp.select(); }
+      }
+    });
+    return tplEditor;
   }
 
   function getActiveTemplateDef() {
@@ -1027,154 +1065,257 @@
     return lib.getById(state.tplActiveId);
   }
 
-  function getTemplateValues(def) {
-    if (!def) return {};
-    const key = def.savedEntry ? def.savedEntry.savedId : def.id;
-    if (!state.tplValuesById[key]) {
-      const defaults = {
-        _frame: (def.savedEntry && def.savedEntry.values && def.savedEntry.values._frame !== undefined)
-          ? def.savedEntry.values._frame
-          : (def.defaultFrame || "simple"),
-        _icon: (def.savedEntry && def.savedEntry.values && def.savedEntry.values._icon !== undefined)
-          ? def.savedEntry.values._icon
-          : (def.defaultIcon || "none")
-      };
-      for (const f of def.fields) {
-        defaults[f.key] = (def.savedEntry && def.savedEntry.values && def.savedEntry.values[f.key] !== undefined)
-          ? def.savedEntry.values[f.key]
-          : (f.defaultValue || "");
-      }
-      state.tplValuesById[key] = defaults;
-    }
-    return state.tplValuesById[key];
-  }
+  function loadActiveTemplateIntoEditor() {
+    const ed = ensureTemplateEditor();
+    const def = getActiveTemplateDef();
+    if (!ed || !def) return;
 
-  function renderTemplateToCanvas(canvas, def, values) {
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    if (def && typeof def.render === "function") {
-      ctx.save();
-      def.render(ctx, canvas.width, canvas.height, values || {});
-      ctx.restore();
+    el.tplActiveName.textContent = def.savedEntry ? `${def.savedEntry.customName} (Sparad)` : def.name;
+    el.tplActiveDesc.textContent = "Klicka & dra objekt på etiketten · Dra i hörnen för att ändra storlek.";
+
+    let scene;
+    if (def.savedEntry && def.savedEntry.scene && Array.isArray(def.savedEntry.scene.objects)) {
+      scene = JSON.parse(JSON.stringify(def.savedEntry.scene));
+      if (scene.baseW !== LABEL_W || scene.baseH !== LABEL_H) {
+        // Skala sparad mall proportionellt till aktuell etikettstorlek
+        ed.loadScene(scene, true);
+        ed.rescale(LABEL_W, LABEL_H);
+        tplEditorInitialized = true;
+        return;
+      }
+    } else {
+      const legacyVals = def.savedEntry && def.savedEntry.values ? def.savedEntry.values : null;
+      scene = window.LabelTemplates.buildSceneFromTemplate(def, LABEL_W, LABEL_H, legacyVals);
     }
+
+    ed.loadScene(scene, true);
+    tplEditorInitialized = true;
   }
 
   function updateTemplatePreview() {
-    const def = getActiveTemplateDef();
-    if (!def || !el.canvasTemplate) return;
-    const src = getSourceCanvas("Templates");
-    const vals = getTemplateValues(def);
-    renderTemplateToCanvas(src, def, vals);
-    presentPreview(src, el.canvasTemplate);
+    const ed = ensureTemplateEditor();
+    if (!ed) return;
+    if (!tplEditorInitialized) {
+      loadActiveTemplateIntoEditor();
+    } else {
+      ed.render();
+    }
   }
 
-  function renderTemplateEditorFields() {
-    const def = getActiveTemplateDef();
-    if (!def || !el.tplFields) return;
-    const vals = getTemplateValues(def);
-    el.tplActiveName.textContent = def.savedEntry ? `${def.savedEntry.customName} (${def.name})` : def.name;
-    el.tplActiveDesc.textContent = def.desc || "";
-    el.tplFields.innerHTML = "";
+  function objChipLabel(o) {
+    if (o.type === "text") return `T: ${(o.text || "Text").slice(0, 14)}`;
+    if (o.type === "icon") return `★ Ikon`;
+    if (o.type === "image") return `🖼 Bild`;
+    if (o.type === "qr") return `▦ QR`;
+    if (o.type === "frame") return `▢ Ram`;
+    if (o.type === "rect") return `■ Ruta`;
+    return o.type;
+  }
 
-    // Ram- och Bild/Motiv-väljare (14 ramar × 37+ vektorillustrationer)
-    if (window.LabelArtwork) {
-      const styleRow = document.createElement("div");
-      styleRow.className = "tpl-style-row";
+  function renderLayerChips(objects, selectedId) {
+    if (!el.tplLayerChips || !tplEditor) return;
+    el.tplLayerChips.innerHTML = "";
+    for (const o of objects) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "tpl-layer-chip" + (o.id === selectedId ? " active" : "");
+      chip.textContent = objChipLabel(o);
+      chip.addEventListener("click", () => tplEditor.selectById(o.id));
+      el.tplLayerChips.appendChild(chip);
+    }
+  }
 
-      // Ram
-      const frameWrap = document.createElement("div");
-      frameWrap.className = "field";
-      const frameLbl = document.createElement("label");
-      frameLbl.textContent = "Ramstil";
-      frameLbl.setAttribute("for", "tplField_frame");
-      const frameSel = document.createElement("select");
-      frameSel.id = "tplField_frame";
-      for (const fr of window.LabelArtwork.FRAMES) {
+  function renderInspector(sel) {
+    if (!el.tplInspector || !tplEditor) return;
+    el.tplInspector.innerHTML = "";
+
+    if (!sel) {
+      const p = document.createElement("div");
+      p.className = "preview-hint";
+      p.textContent = "Klicka på ett objekt på etiketten (eller välj en bricka ovan) för att redigera text, typsnitt, ram, ikon eller bild.";
+      el.tplInspector.appendChild(p);
+      return;
+    }
+
+    const typeNames = { text: "Textruta", icon: "Ikon / Motiv", image: "Egen bild", qr: "QR-kod", frame: "Ram", rect: "Bakgrundsruta" };
+    const head = document.createElement("div");
+    head.className = "ed-head-row";
+    const badge = document.createElement("span");
+    badge.className = "ed-badge";
+    badge.textContent = typeNames[sel.type] || sel.type;
+    head.appendChild(badge);
+
+    const actions = document.createElement("div");
+    actions.className = "ed-actions";
+    const mkAct = (label, title, fn, cls = "") => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `btn btn-sm btn-secondary ${cls}`.trim();
+      b.textContent = label;
+      b.title = title;
+      b.addEventListener("click", fn);
+      return b;
+    };
+    actions.appendChild(mkAct("↓", "Flytta bakåt", () => tplEditor.moveLayer(-1)));
+    actions.appendChild(mkAct("↑", "Flytta framåt", () => tplEditor.moveLayer(1)));
+    actions.appendChild(mkAct("⧉ Duplicera", "Duplicera objekt (Ctrl+D)", () => tplEditor.duplicateSelected()));
+    actions.appendChild(mkAct("🗑 Ta bort", "Ta bort objekt (Delete)", () => tplEditor.deleteSelected(), "ed-danger"));
+    head.appendChild(actions);
+    el.tplInspector.appendChild(head);
+
+    if (sel.type === "text") {
+      // Textfält
+      const tf = document.createElement("div");
+      tf.className = "field";
+      const ta = document.createElement("textarea");
+      ta.id = "edTextVal";
+      ta.rows = 2;
+      ta.value = sel.text || "";
+      ta.placeholder = "Skriv text här...";
+      ta.addEventListener("input", () => tplEditor.updateSelected({ text: ta.value }, false));
+      tf.appendChild(ta);
+      el.tplInspector.appendChild(tf);
+
+      // Font + Storlek
+      const fontRow = document.createElement("div");
+      fontRow.className = "tpl-style-row";
+      const fSel = document.createElement("select");
+      for (const fn of EDITOR_FONTS) {
         const o = document.createElement("option");
-        o.value = fr.id;
-        o.textContent = fr.label;
-        frameSel.appendChild(o);
+        o.value = fn; o.textContent = fn;
+        fSel.appendChild(o);
       }
-      frameSel.value = vals._frame || def.defaultFrame || "simple";
-      frameSel.addEventListener("change", () => {
-        vals._frame = frameSel.value;
-        updateTemplatePreview();
-      });
-      frameWrap.appendChild(frameLbl);
-      frameWrap.appendChild(frameSel);
-      styleRow.appendChild(frameWrap);
+      fSel.value = sel.font || "Arial";
+      fSel.addEventListener("change", () => tplEditor.updateSelected({ font: fSel.value }, true));
 
-      // Bild / Motiv
-      const iconWrap = document.createElement("div");
-      iconWrap.className = "field";
-      const iconLbl = document.createElement("label");
-      iconLbl.textContent = "Bild / Motiv";
-      iconLbl.setAttribute("for", "tplField_icon");
-      const iconSel = document.createElement("select");
-      iconSel.id = "tplField_icon";
+      const szInp = document.createElement("input");
+      szInp.type = "number";
+      szInp.min = "10"; szInp.max = "160";
+      szInp.value = String(sel.fontSize || 32);
+      szInp.title = "Textstorlek (px)";
+      szInp.addEventListener("change", () => tplEditor.updateSelected({ fontSize: clamp(parseInt(szInp.value, 10) || 32, 10, 160) }, true));
+
+      fontRow.appendChild(fSel);
+      fontRow.appendChild(szInp);
+      el.tplInspector.appendChild(fontRow);
+
+      // B / I / U / Justering / Vit på svart
+      const fmtRow = document.createElement("div");
+      fmtRow.className = "ed-fmt-row";
+      const mkTog = (label, active, title, onClick) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "ed-toggle-btn" + (active ? " active" : "");
+        b.textContent = label;
+        b.title = title;
+        b.addEventListener("click", onClick);
+        return b;
+      };
+      fmtRow.appendChild(mkTog("B", sel.bold, "Fetstil", () => tplEditor.updateSelected({ bold: !sel.bold }, true)));
+      fmtRow.appendChild(mkTog("I", sel.italic, "Kursiv", () => tplEditor.updateSelected({ italic: !sel.italic }, true)));
+      fmtRow.appendChild(mkTog("U", sel.underline, "Understrykning", () => tplEditor.updateSelected({ underline: !sel.underline }, true)));
+      fmtRow.appendChild(mkTog("V", sel.align === "left", "Vänsterjustera", () => tplEditor.updateSelected({ align: "left" }, true)));
+      fmtRow.appendChild(mkTog("C", sel.align === "center", "Centrera", () => tplEditor.updateSelected({ align: "center" }, true)));
+      fmtRow.appendChild(mkTog("H", sel.align === "right", "Högerjustera", () => tplEditor.updateSelected({ align: "right" }, true)));
+      fmtRow.appendChild(mkTog("Vit/Svart", Boolean(sel.inverted), "Vit text på svart bakgrund", () => tplEditor.updateSelected({ inverted: !sel.inverted }, true)));
+      el.tplInspector.appendChild(fmtRow);
+    } else if (sel.type === "icon" && window.LabelArtwork) {
+      const row = document.createElement("div");
+      row.className = "tpl-style-row";
+      const icSel = document.createElement("select");
       const groups = new Map();
       for (const ic of window.LabelArtwork.ICONS) {
+        if (ic.id === "none") continue;
         if (!groups.has(ic.group)) {
           const og = document.createElement("optgroup");
           og.label = ic.group;
           groups.set(ic.group, og);
-          iconSel.appendChild(og);
+          icSel.appendChild(og);
         }
         const o = document.createElement("option");
-        o.value = ic.id;
-        o.textContent = ic.label;
+        o.value = ic.id; o.textContent = ic.label;
         groups.get(ic.group).appendChild(o);
       }
-      iconSel.value = vals._icon || def.defaultIcon || "none";
-      iconSel.addEventListener("change", () => {
-        vals._icon = iconSel.value;
-        updateTemplatePreview();
-      });
-      iconWrap.appendChild(iconLbl);
-      iconWrap.appendChild(iconSel);
-      styleRow.appendChild(iconWrap);
+      icSel.value = sel.iconId || "star";
+      icSel.addEventListener("change", () => tplEditor.updateSelected({ iconId: icSel.value }, true));
 
-      el.tplFields.appendChild(styleRow);
-    }
+      const colSel = document.createElement("select");
+      colSel.innerHTML = '<option value="#000000">Svart ikon</option><option value="#ffffff">Vit ikon (på svart)</option>';
+      colSel.value = sel.color || "#000000";
+      colSel.addEventListener("change", () => tplEditor.updateSelected({ color: colSel.value }, true));
 
-    for (const f of def.fields) {
-      const wrap = document.createElement("div");
-      wrap.className = "field";
-      const lbl = document.createElement("label");
-      lbl.textContent = f.label;
-      const inputId = `tplField_${f.key}`;
-      lbl.setAttribute("for", inputId);
-      wrap.appendChild(lbl);
-
-      let ctrl;
-      if (f.type === "select" && Array.isArray(f.options)) {
-        ctrl = document.createElement("select");
-        for (const optVal of f.options) {
-          const o = document.createElement("option");
-          o.value = optVal;
-          o.textContent = optVal;
-          ctrl.appendChild(o);
-        }
-        ctrl.value = vals[f.key] ?? f.defaultValue ?? "";
-      } else {
-        ctrl = document.createElement("input");
-        ctrl.type = "text";
-        ctrl.autocomplete = "off";
-        ctrl.placeholder = f.placeholder || f.defaultValue || "";
-        ctrl.value = vals[f.key] ?? "";
+      row.appendChild(icSel);
+      row.appendChild(colSel);
+      el.tplInspector.appendChild(row);
+    } else if (sel.type === "frame" && window.LabelArtwork) {
+      const fSel = document.createElement("select");
+      for (const fr of window.LabelArtwork.FRAMES) {
+        const o = document.createElement("option");
+        o.value = fr.id; o.textContent = fr.label;
+        fSel.appendChild(o);
       }
-      ctrl.id = inputId;
-      ctrl.addEventListener("input", () => {
-        vals[f.key] = ctrl.value;
-        updateTemplatePreview();
-      });
-      ctrl.addEventListener("change", () => {
-        vals[f.key] = ctrl.value;
-        updateTemplatePreview();
-      });
-      wrap.appendChild(ctrl);
-      el.tplFields.appendChild(wrap);
+      fSel.value = sel.frameId || "simple";
+      fSel.addEventListener("change", () => tplEditor.updateSelected({ frameId: fSel.value }, true));
+      el.tplInspector.appendChild(fSel);
+    } else if (sel.type === "qr") {
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.value = sel.text || "";
+      inp.placeholder = "URL, text eller WIFI:T:WPA;S:Namn;P:Losen;;";
+      inp.addEventListener("input", () => tplEditor.updateSelected({ text: inp.value }, false));
+      el.tplInspector.appendChild(inp);
+    } else if (sel.type === "image") {
+      const algoSel = document.createElement("select");
+      algoSel.innerHTML = '<option value="Atkinson">Atkinson (Dithering)</option><option value="Floyd-Steinberg">Floyd-Steinberg</option><option value="Threshold">Skarp tröskel (Text/Logga)</option>';
+      algoSel.value = sel.algo || "Atkinson";
+      algoSel.addEventListener("change", () => tplEditor.updateSelected({ algo: algoSel.value }, true));
+      el.tplInspector.appendChild(algoSel);
+
+      const mkSlider = (label, min, max, val, suffix, key) => {
+        const wrap = document.createElement("div");
+        wrap.className = "slider-field";
+        const h = document.createElement("div");
+        h.className = "slider-header";
+        const l = document.createElement("label"); l.textContent = label;
+        const v = document.createElement("span"); v.className = "slider-val"; v.textContent = `${val}${suffix}`;
+        h.appendChild(l); h.appendChild(v);
+        const r = document.createElement("input");
+        r.type = "range"; r.min = String(min); r.max = String(max); r.value = String(val);
+        r.addEventListener("input", () => {
+          const num = parseInt(r.value, 10);
+          v.textContent = `${num}${suffix}`;
+          tplEditor.updateSelected({ [key]: num }, false);
+        });
+        wrap.appendChild(h); wrap.appendChild(r);
+        return wrap;
+      };
+      el.tplInspector.appendChild(mkSlider("Kontrast", 50, 200, sel.contrast ?? 100, "%", "contrast"));
+      el.tplInspector.appendChild(mkSlider("Ljusstyrka", -100, 100, sel.brightness ?? 0, "", "brightness"));
+
+      const invLbl = document.createElement("label");
+      invLbl.className = "checkbox-row";
+      const invChk = document.createElement("input");
+      invChk.type = "checkbox";
+      invChk.checked = Boolean(sel.invert);
+      invChk.addEventListener("change", () => tplEditor.updateSelected({ invert: invChk.checked }, true));
+      const invSp = document.createElement("span"); invSp.textContent = "Invertera bild";
+      invLbl.appendChild(invChk); invLbl.appendChild(invSp);
+      el.tplInspector.appendChild(invLbl);
+    } else if (sel.type === "rect") {
+      const row = document.createElement("div");
+      row.className = "tpl-style-row";
+      const cSel = document.createElement("select");
+      cSel.innerHTML = '<option value="#000000">Svart fyllning</option><option value="#ffffff">Vit fyllning</option>';
+      cSel.value = sel.fill || "#000000";
+      cSel.addEventListener("change", () => tplEditor.updateSelected({ fill: cSel.value }, true));
+
+      const rInp = document.createElement("input");
+      rInp.type = "number"; rInp.min = "0"; rInp.max = "40";
+      rInp.value = String(sel.radius || 0);
+      rInp.title = "Hörnradie (px)";
+      rInp.addEventListener("change", () => tplEditor.updateSelected({ radius: clamp(parseInt(rInp.value, 10) || 0, 0, 40) }, true));
+      row.appendChild(cSel); row.appendChild(rInp);
+      el.tplInspector.appendChild(row);
     }
   }
 
@@ -1206,9 +1347,8 @@
     if (state.tplCategory === "Mina mallar") {
       for (const s of state.tplSaved) {
         const base = lib.getById(s.templateId);
-        if (!base) continue;
-        if (q && !`${s.customName} ${base.name} ${base.category}`.toLowerCase().includes(q)) continue;
-        items.push({ key: s.savedId, title: s.customName, def: base, values: s.values, isSaved: true, savedEntry: s });
+        if (q && !`${s.customName} ${base ? base.name : ""}`.toLowerCase().includes(q)) continue;
+        items.push({ key: s.savedId, title: s.customName, def: base, savedEntry: s, isSaved: true });
       }
     } else {
       const list = lib.TEMPLATES.filter((t) => {
@@ -1221,10 +1361,7 @@
         list.sort((a, b) => (state.tplFavorites.includes(b.id) ? 1 : 0) - (state.tplFavorites.includes(a.id) ? 1 : 0));
       }
       for (const t of list) {
-        const defaults = {
-          _frame: t.defaultFrame || "simple",
-          _icon: t.defaultIcon || "none"
-        };
+        const defaults = { _frame: t.defaultFrame || "simple", _icon: t.defaultIcon || "none" };
         for (const f of t.fields) defaults[f.key] = f.defaultValue || "";
         items.push({ key: t.id, title: t.name, def: t, values: defaults, isSaved: false });
       }
@@ -1235,7 +1372,7 @@
       const empty = document.createElement("div");
       empty.className = "tpl-empty";
       empty.textContent = state.tplCategory === "Mina mallar"
-        ? "Inga sparade mallar ännu. Fyll i valfri mall och klicka på 'Spara mall'."
+        ? "Inga sparade mallar ännu. Redigera valfri etikett och klicka på '💾 Spara mall'."
         : state.tplCategory === "Favoriter"
           ? "Inga favoriter ännu. Klicka på ☆ på en mall för att stjärnmarkera den."
           : "Inga mallar matchade sökningen.";
@@ -1251,7 +1388,20 @@
       thumb.className = "tpl-thumb";
       thumb.width = 240;
       thumb.height = 120;
-      renderTemplateToCanvas(thumb, item.def, item.values);
+
+      if (item.isSaved && item.savedEntry && item.savedEntry.scene && window.LabelEditor) {
+        window.LabelEditor.renderSceneToCanvas(thumb, item.savedEntry.scene, {
+          showSelection: false,
+          onAsyncImageLoad: () => window.LabelEditor.renderSceneToCanvas(thumb, item.savedEntry.scene, { showSelection: false })
+        });
+      } else if (item.def) {
+        const ctx = thumb.getContext("2d", { willReadFrequently: true });
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, thumb.width, thumb.height);
+        ctx.save();
+        item.def.render(ctx, thumb.width, thumb.height, item.values || (item.savedEntry && item.savedEntry.values) || {});
+        ctx.restore();
+      }
       card.appendChild(thumb);
 
       const foot = document.createElement("div");
@@ -1275,11 +1425,10 @@
           e.stopPropagation();
           state.tplSaved = state.tplSaved.filter((s) => s.savedId !== item.key);
           saveTemplateMeta();
-          if (state.tplActiveId === item.key) state.tplActiveId = "storage-box";
+          if (state.tplActiveId === item.key) state.tplActiveId = "xmas-santa";
           renderTemplateCategoryPills();
           renderTemplateGallery();
-          renderTemplateEditorFields();
-          updateTemplatePreview();
+          loadActiveTemplateIntoEditor();
         });
         actions.appendChild(delBtn);
       } else {
@@ -1308,12 +1457,8 @@
 
       card.addEventListener("click", () => {
         state.tplActiveId = item.key;
-        if (item.isSaved) {
-          state.tplValuesById[item.key] = { ...item.values };
-        }
         renderTemplateGallery();
-        renderTemplateEditorFields();
-        updateTemplatePreview();
+        loadActiveTemplateIntoEditor();
       });
 
       el.tplGallery.appendChild(card);
@@ -1321,26 +1466,26 @@
   }
 
   function handleSaveCustomTemplate() {
+    const ed = ensureTemplateEditor();
     const def = getActiveTemplateDef();
-    if (!def) return;
-    const defaultName = def.savedEntry ? def.savedEntry.customName : `${def.name} (Min)`;
+    if (!ed) return;
+    const defaultName = (def && def.savedEntry) ? def.savedEntry.customName : `${def ? def.name : "Min etikett"} (Min)`;
     const chosen = window.prompt("Namn på din sparade mall:", defaultName);
     if (!chosen || !chosen.trim()) return;
-    const vals = { ...getTemplateValues(def) };
+    const scene = ed.getScene();
     const savedId = `saved:${Date.now()}`;
     state.tplSaved.unshift({
       savedId,
       customName: chosen.trim(),
-      templateId: def.id,
-      values: vals
+      templateId: def ? def.id : "storage-box",
+      scene
     });
     saveTemplateMeta();
     state.tplActiveId = savedId;
-    state.tplValuesById[savedId] = vals;
     renderTemplateCategoryPills();
     renderTemplateGallery();
-    renderTemplateEditorFields();
-    setStatus(`Sparade mallen "${chosen.trim()}" i Mina mallar.`, "ok");
+    el.tplActiveName.textContent = `${chosen.trim()} (Sparad)`;
+    setStatus(`Sparade hela layouten "${chosen.trim()}" i Mina mallar.`, "ok");
   }
 
   // =========================================================================
@@ -1762,8 +1907,11 @@
     } else if (mode === "Templates") {
       renderTemplateCategoryPills();
       renderTemplateGallery();
-      renderTemplateEditorFields();
-      updateTemplatePreview();
+      if (!tplEditorInitialized) {
+        loadActiveTemplateIntoEditor();
+      } else {
+        updateTemplatePreview();
+      }
     } else if (mode === "Portrait") {
       updatePortraitPreview();
     } else {
@@ -1813,12 +1961,12 @@
         monoBytes = packBlackWhite(off);
         speed = 3;
       } else if (state.mode === "Templates") {
-        const def = getActiveTemplateDef();
-        if (!def) throw new Error("Ingen mall vald.");
+        const ed = ensureTemplateEditor();
+        if (!ed) throw new Error("Redigeraren är inte redo.");
         const off = document.createElement("canvas");
         off.width = LABEL_W;
         off.height = LABEL_H;
-        renderTemplateToCanvas(off, def, getTemplateValues(def));
+        ed.renderClean(off);
         monoBytes = packBlackWhite(off);
         speed = 4;
       } else if (state.mode === "Portrait") {
@@ -1902,13 +2050,7 @@
       updateFreetextPreview();
       el.txtFreetext.focus();
     } else if (state.mode === "Templates") {
-      const def = getActiveTemplateDef();
-      if (def) {
-        const key = def.savedEntry ? def.savedEntry.savedId : def.id;
-        delete state.tplValuesById[key];
-        renderTemplateEditorFields();
-        updateTemplatePreview();
-      }
+      loadActiveTemplateIntoEditor();
     } else if (state.mode === "Portrait") {
       state.portraitSourceImg = null;
       state.portraitStylizedImg = null;
@@ -2108,8 +2250,14 @@
     let suppressNextImgZoom = false;
     el.canvasAddress.parentElement.addEventListener("click", () => openZoomModal("Address", "Adressetikett"));
     el.canvasFreetext.parentElement.addEventListener("click", () => openZoomModal("Freetext", "Fritext"));
-    if (el.canvasTemplate) {
-      el.canvasTemplate.parentElement.addEventListener("click", () => openZoomModal("Templates", "Mall"));
+    if (el.btnTplZoom) {
+      el.btnTplZoom.addEventListener("click", () => {
+        const ed = ensureTemplateEditor();
+        if (!ed) return;
+        const src = getSourceCanvas("Templates");
+        ed.renderClean(src);
+        openZoomModal("Templates", "Mall (utan markeringar)");
+      });
     }
     if (el.txtTplSearch) {
       el.txtTplSearch.addEventListener("input", () => {
@@ -2120,6 +2268,133 @@
     if (el.btnTplSaveMine) {
       el.btnTplSaveMine.addEventListener("click", handleSaveCustomTemplate);
     }
+
+    // Fria redigerarknappar (+ Text, + Bild, + Ikon, + QR, + Ram, Ångra)
+    if (el.btnEdAddText) {
+      el.btnEdAddText.addEventListener("click", () => {
+        const ed = ensureTemplateEditor();
+        if (!ed) return;
+        ed.addObject({
+          type: "text",
+          x: Math.round(LABEL_W * 0.2),
+          y: Math.round(LABEL_H * 0.35),
+          w: Math.round(LABEL_W * 0.6),
+          h: Math.round(LABEL_H * 0.24),
+          text: "Ny text",
+          font: "Arial",
+          fontSize: Math.max(24, Math.round(LABEL_H * 0.12)),
+          bold: true,
+          italic: false,
+          underline: false,
+          align: "center",
+          inverted: false,
+          color: "#000000"
+        });
+      });
+    }
+    if (el.btnEdAddIcon) {
+      el.btnEdAddIcon.addEventListener("click", () => {
+        const ed = ensureTemplateEditor();
+        if (!ed) return;
+        const s = Math.round(Math.min(LABEL_W, LABEL_H) * 0.32);
+        ed.addObject({
+          type: "icon",
+          x: Math.round((LABEL_W - s) / 2),
+          y: Math.round((LABEL_H - s) / 2),
+          w: s,
+          h: s,
+          iconId: "star",
+          color: "#000000"
+        });
+      });
+    }
+    if (el.btnEdAddQr) {
+      el.btnEdAddQr.addEventListener("click", () => {
+        const ed = ensureTemplateEditor();
+        if (!ed) return;
+        const s = Math.round(Math.min(LABEL_W, LABEL_H) * 0.42);
+        ed.addObject({
+          type: "qr",
+          x: Math.round((LABEL_W - s) / 2),
+          y: Math.round((LABEL_H - s) / 2),
+          w: s,
+          h: s,
+          text: "https://etikettskrivare-d450bt.vercel.app"
+        });
+      });
+    }
+    if (el.btnEdAddFrame) {
+      el.btnEdAddFrame.addEventListener("click", () => {
+        const ed = ensureTemplateEditor();
+        if (!ed) return;
+        ed.addObject({
+          type: "frame",
+          x: 0,
+          y: 0,
+          w: LABEL_W,
+          h: LABEL_H,
+          frameId: "rounded"
+        });
+      });
+    }
+    if (el.btnEdAddImg && el.fileTplImage) {
+      el.btnEdAddImg.addEventListener("click", () => el.fileTplImage.click());
+      el.fileTplImage.addEventListener("change", async () => {
+        const file = el.fileTplImage.files && el.fileTplImage.files[0];
+        el.fileTplImage.value = "";
+        if (!file || !window.LabelEditor) return;
+        try {
+          const { dataUrl, width, height } = await window.LabelEditor.compressImageToDataUrl(file, 800);
+          const ratio = Math.min((LABEL_W * 0.45) / width, (LABEL_H * 0.7) / height);
+          const dw = Math.max(48, Math.round(width * ratio));
+          const dh = Math.max(48, Math.round(height * ratio));
+          const ed = ensureTemplateEditor();
+          ed.addObject({
+            type: "image",
+            x: Math.round((LABEL_W - dw) / 2),
+            y: Math.round((LABEL_H - dh) / 2),
+            w: dw,
+            h: dh,
+            dataUrl,
+            algo: "Atkinson",
+            contrast: 100,
+            brightness: 0,
+            invert: false
+          });
+          setStatus(`Lade till bild "${file.name}" på etiketten.`, "ok");
+        } catch (err) {
+          setStatus(`Bildfel: ${err.message}`, "error");
+        }
+      });
+    }
+    if (el.btnEdUndo) {
+      el.btnEdUndo.addEventListener("click", () => {
+        if (tplEditor) tplEditor.undo();
+      });
+    }
+
+    // Tangentbordsgenvägar i Mallar-redigeraren (Ctrl+Z, Ctrl+D, Delete, piltangenter)
+    document.addEventListener("keydown", (e) => {
+      if (state.mode !== "Templates" || !tplEditor) return;
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        tplEditor.undo();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d") {
+        e.preventDefault();
+        tplEditor.duplicateSelected();
+      } else if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        tplEditor.deleteSelected();
+      } else if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
+        e.preventDefault();
+        const step = e.shiftKey ? 10 : 2;
+        const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
+        const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
+        tplEditor.nudgeSelected(dx, dy);
+      }
+    });
 
     // Portrait controls
     if (el.txtGeminiKey) {

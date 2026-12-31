@@ -365,24 +365,37 @@
           <div class="col-right">
             <div class="tpl-editor-head">
               <div>
-                <div id="tplActiveName" class="tpl-active-name">Förvaringslåda</div>
-                <div id="tplActiveDesc" class="preview-hint"></div>
+                <div id="tplActiveName" class="tpl-active-name">God Jul – Glad Tomte</div>
+                <div id="tplActiveDesc" class="preview-hint">Klicka &amp; dra objekt på etiketten · Dra i hörnen för att ändra storlek.</div>
               </div>
-              <button id="btnTplSaveMine" class="btn btn-sm btn-secondary" type="button" title="Spara ifylld mall i Mina mallar">💾 Spara mall</button>
+              <button id="btnTplSaveMine" class="btn btn-sm btn-primary" type="button" title="Spara hela layouten i Mina mallar">💾 Spara mall</button>
             </div>
 
-            <div id="tplFields" class="tpl-fields"></div>
+            <div class="tpl-add-bar" role="toolbar" aria-label="Lägg till objekt">
+              <button id="btnEdAddText" class="btn btn-sm btn-secondary" type="button">+ Text</button>
+              <button id="btnEdAddImg" class="btn btn-sm btn-secondary" type="button">+ Bild</button>
+              <button id="btnEdAddIcon" class="btn btn-sm btn-secondary" type="button">+ Ikon</button>
+              <button id="btnEdAddQr" class="btn btn-sm btn-secondary" type="button">+ QR</button>
+              <button id="btnEdAddFrame" class="btn btn-sm btn-secondary" type="button">+ Ram</button>
+              <button id="btnEdUndo" class="btn btn-sm btn-secondary" type="button" disabled title="Ångra (Ctrl+Z)">↶ Ångra</button>
+              <input id="fileTplImage" type="file" accept="image/*" class="hidden">
+            </div>
 
             <div class="preview-block">
               <div class="preview-header">
                 <span class="preview-size-label">Förhandsvisning (104 × 54 mm)</span>
-                <span class="preview-res">800 × 400 px</span>
+                <div class="tpl-preview-right">
+                  <span class="preview-res">800 × 400 px</span>
+                  <button id="btnTplZoom" class="btn-link-zoom" type="button" title="Visa exakt 1:1 utskrift">🔍 1:1</button>
+                </div>
               </div>
-              <div class="preview-frame">
+              <div class="preview-frame preview-frame-editor">
                 <canvas id="canvasTemplate" width="800" height="400"></canvas>
               </div>
-              <div class="preview-hint">Skalar automatiskt till vald etikettstorlek · QR-koder är 100 % skannbara.</div>
             </div>
+
+            <div id="tplLayerChips" class="tpl-layer-chips" aria-label="Objekt på etiketten"></div>
+            <div id="tplInspector" class="tpl-inspector"></div>
           </div>
         </div>
       </section>
@@ -529,6 +542,7 @@
   <script src="./qrcode.js"></script>
   <script src="./artwork.js"></script>
   <script src="./templates.js"></script>
+  <script src="./editor.js"></script>
   <script src="./portrait.js"></script>
   <script src="./tspl.js"></script>
   <script src="./transport.js"></script>

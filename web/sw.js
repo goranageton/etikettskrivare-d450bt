@@ -1,4 +1,4 @@
-const CACHE_NAME = "d450bt-pwa-v12";
+const CACHE_NAME = "d450bt-pwa-v13";
 const SHARE_CACHE = "d450bt-share-v1";
 const ASSETS = [
   "./",
@@ -8,6 +8,7 @@ const ASSETS = [
   "./qrcode.js",
   "./artwork.js",
   "./templates.js",
+  "./editor.js",
   "./portrait.js",
   "./tspl.js",
   "./transport.js",

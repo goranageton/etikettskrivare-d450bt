@@ -13,23 +13,24 @@
     return String(s || "").replace(/([\\;,:"])/g, "\\$1");
   }
 
-  function fitText(ctx, text, maxW, maxSize, minSize, bold = true, font = "Arial") {
+  function fitText(ctx, text, maxW, maxSize, minSize, bold = true, font = "Arial", canvasH = 400) {
     const str = String(text || "").trim();
-    if (!str) return minSize;
-    let sz = Math.round(maxSize);
-    while (sz > minSize) {
+    if (!str) return Math.max(6, Math.round(minSize * Math.min(1, canvasH / 400)));
+    const effMin = Math.max(6, Math.round(minSize * Math.min(1, canvasH / 400)));
+    let sz = Math.max(effMin, Math.round(maxSize));
+    while (sz > effMin) {
       ctx.font = `${bold ? "bold " : ""}${sz}px "${font}", Arial, sans-serif`;
       if (ctx.measureText(str).width <= maxW) return sz;
-      sz -= 2;
+      sz -= 1;
     }
-    return minSize;
+    return effMin;
   }
 
   function drawFittedLine(ctx, text, x, y, maxW, maxSize, minSize, opts = {}) {
     const str = String(text || "").trim();
     if (!str) return 0;
-    const { bold = true, align = "left", color = "#000000", font = "Arial", baseline = "top" } = opts;
-    const sz = fitText(ctx, str, maxW, maxSize, minSize, bold, font);
+    const { bold = true, align = "left", color = "#000000", font = "Arial", baseline = "top", canvasH = 400 } = opts;
+    const sz = fitText(ctx, str, maxW, maxSize, minSize, bold, font, canvasH);
     ctx.font = `${bold ? "bold " : ""}${sz}px "${font}", Arial, sans-serif`;
     ctx.fillStyle = color;
     ctx.textBaseline = baseline;
@@ -79,7 +80,7 @@
     }
     const tx = padX + 14 + (iconS ? iconS + 10 : 0);
     drawFittedLine(ctx, bannerText, tx, padY + hdrH / 2, W - tx - padX - 10, hdrH * 0.62, 13, {
-      color: "#ffffff", bold: true, baseline: "middle"
+      color: "#ffffff", bold: true, baseline: "middle", canvasH: H
     });
 
     const bodyY = padY + hdrH + Math.round(H * 0.05);
@@ -87,14 +88,14 @@
     const innerW = W - padX * 2 - 8;
     const lines = [mainText, sub1, sub2].filter((t) => t && String(t).trim() !== "");
     if (lines.length === 1) {
-      drawFittedLine(ctx, lines[0], W / 2, bodyY + bodyH / 2, innerW, bodyH * 0.54, 16, { align: "center", baseline: "middle", bold: true });
+      drawFittedLine(ctx, lines[0], W / 2, bodyY + bodyH / 2, innerW, bodyH * 0.54, 16, { align: "center", baseline: "middle", bold: true, canvasH: H });
     } else if (lines.length === 2) {
-      drawFittedLine(ctx, lines[0], padX + 4, bodyY + bodyH * 0.06, innerW, bodyH * 0.42, 15, { bold: true });
-      drawFittedLine(ctx, lines[1], padX + 4, bodyY + bodyH * 0.55, innerW, bodyH * 0.30, 13, { bold: false });
+      drawFittedLine(ctx, lines[0], padX + 4, bodyY + bodyH * 0.06, innerW, bodyH * 0.42, 15, { bold: true, canvasH: H });
+      drawFittedLine(ctx, lines[1], padX + 4, bodyY + bodyH * 0.55, innerW, bodyH * 0.30, 13, { bold: false, canvasH: H });
     } else if (lines.length >= 3) {
-      drawFittedLine(ctx, lines[0], padX + 4, bodyY + bodyH * 0.02, innerW, bodyH * 0.34, 14, { bold: true });
-      drawFittedLine(ctx, lines[1], padX + 4, bodyY + bodyH * 0.42, innerW, bodyH * 0.24, 12, { bold: false });
-      drawFittedLine(ctx, lines[2], padX + 4, bodyY + bodyH * 0.72, innerW, bodyH * 0.22, 11, { bold: false });
+      drawFittedLine(ctx, lines[0], padX + 4, bodyY + bodyH * 0.02, innerW, bodyH * 0.34, 14, { bold: true, canvasH: H });
+      drawFittedLine(ctx, lines[1], padX + 4, bodyY + bodyH * 0.42, innerW, bodyH * 0.24, 12, { bold: false, canvasH: H });
+      drawFittedLine(ctx, lines[2], padX + 4, bodyY + bodyH * 0.72, innerW, bodyH * 0.22, 11, { bold: false, canvasH: H });
     }
   }
 
@@ -131,7 +132,7 @@
       A.roundRect(ctx, tx, cy, Math.min(tw, Math.round(tw * 0.75)), pillH, 6);
       ctx.fill();
       drawFittedLine(ctx, eyebrow, tx + 10, cy + pillH / 2, Math.round(tw * 0.75) - 20, pillH * 0.62, 10, {
-        color: "#ffffff", bold: true, baseline: "middle"
+        color: "#ffffff", bold: true, baseline: "middle", canvasH: H
       });
       cy += pillH + Math.round(H * 0.04);
     }
@@ -140,15 +141,15 @@
     const remH = H - cy - padY;
     if (extras.length === 0) {
       drawFittedLine(ctx, title, tx + (hasIcon ? 0 : tw / 2), cy + remH / 2, tw, remH * 0.48, 16, {
-        align: hasIcon ? "left" : "center", baseline: "middle", bold: true
+        align: hasIcon ? "left" : "center", baseline: "middle", bold: true, canvasH: H
       });
     } else if (extras.length === 1) {
-      drawFittedLine(ctx, title, tx, cy + remH * 0.06, tw, remH * 0.42, 15, { bold: true });
-      drawFittedLine(ctx, extras[0], tx, cy + remH * 0.56, tw, remH * 0.28, 12, { bold: false });
+      drawFittedLine(ctx, title, tx, cy + remH * 0.06, tw, remH * 0.42, 15, { bold: true, canvasH: H });
+      drawFittedLine(ctx, extras[0], tx, cy + remH * 0.56, tw, remH * 0.28, 12, { bold: false, canvasH: H });
     } else {
-      drawFittedLine(ctx, title, tx, cy + remH * 0.02, tw, remH * 0.34, 14, { bold: true });
-      drawFittedLine(ctx, extras[0], tx, cy + remH * 0.42, tw, remH * 0.24, 12, { bold: true });
-      drawFittedLine(ctx, extras[1], tx, cy + remH * 0.72, tw, remH * 0.21, 11, { bold: false });
+      drawFittedLine(ctx, title, tx, cy + remH * 0.02, tw, remH * 0.34, 14, { bold: true, canvasH: H });
+      drawFittedLine(ctx, extras[0], tx, cy + remH * 0.42, tw, remH * 0.24, 12, { bold: true, canvasH: H });
+      drawFittedLine(ctx, extras[1], tx, cy + remH * 0.72, tw, remH * 0.21, 11, { bold: false, canvasH: H });
     }
   }
 
@@ -173,21 +174,21 @@
       A.drawIcon(ctx, icon, Math.round((W - icS) / 2), cy, icS, "#000000");
       cy += icS + Math.round(H * 0.02);
     } else if (eyebrow) {
-      drawFittedLine(ctx, eyebrow, W / 2, cy, innerW, H * 0.11, 10, { align: "center", bold: true });
+      drawFittedLine(ctx, eyebrow, W / 2, cy, innerW, H * 0.11, 10, { align: "center", bold: true, canvasH: H });
       cy += Math.round(H * 0.14);
     }
 
     const remH = H - cy - padY;
     const subs = [sub1, sub2].filter((t) => t && String(t).trim() !== "");
     if (subs.length === 0) {
-      drawFittedLine(ctx, title, W / 2, cy + remH / 2, innerW, remH * 0.58, 16, { align: "center", baseline: "middle", bold: true });
+      drawFittedLine(ctx, title, W / 2, cy + remH / 2, innerW, remH * 0.58, 16, { align: "center", baseline: "middle", bold: true, canvasH: H });
     } else if (subs.length === 1) {
-      drawFittedLine(ctx, title, W / 2, cy + remH * 0.06, innerW, remH * 0.48, 15, { align: "center", bold: true });
-      drawFittedLine(ctx, subs[0], W / 2, cy + remH * 0.62, innerW, remH * 0.28, 11, { align: "center", bold: false });
+      drawFittedLine(ctx, title, W / 2, cy + remH * 0.06, innerW, remH * 0.48, 15, { align: "center", bold: true, canvasH: H });
+      drawFittedLine(ctx, subs[0], W / 2, cy + remH * 0.62, innerW, remH * 0.28, 11, { align: "center", bold: false, canvasH: H });
     } else {
-      drawFittedLine(ctx, title, W / 2, cy + remH * 0.02, innerW, remH * 0.38, 14, { align: "center", bold: true });
-      drawFittedLine(ctx, subs[0], W / 2, cy + remH * 0.48, innerW, remH * 0.24, 11, { align: "center", bold: true });
-      drawFittedLine(ctx, subs[1], W / 2, cy + remH * 0.76, innerW, remH * 0.20, 10, { align: "center", bold: false });
+      drawFittedLine(ctx, title, W / 2, cy + remH * 0.02, innerW, remH * 0.38, 14, { align: "center", bold: true, canvasH: H });
+      drawFittedLine(ctx, subs[0], W / 2, cy + remH * 0.48, innerW, remH * 0.24, 11, { align: "center", bold: true, canvasH: H });
+      drawFittedLine(ctx, subs[1], W / 2, cy + remH * 0.76, innerW, remH * 0.20, 10, { align: "center", bold: false, canvasH: H });
     }
   }
 
@@ -209,14 +210,14 @@
       const icS = Math.round(Math.min(sideW * 0.56, (H - padY * 2) * 0.48));
       A.drawIcon(ctx, icon, sideX + Math.round((sideW - icS) / 2), padY + Math.round((H - padY * 2) * 0.10), icS, "#ffffff");
       drawFittedLine(ctx, sideText, sideX + sideW / 2, H - padY - Math.round((H - padY * 2) * 0.20), sideW - 18, H * 0.16, 11, {
-        color: "#ffffff", align: "center", baseline: "middle", bold: true
+        color: "#ffffff", align: "center", baseline: "middle", bold: true, canvasH: H
       });
     } else if (hasIcon) {
       const icS = Math.round(Math.min(sideW * 0.72, (H - padY * 2) * 0.72));
       A.drawIcon(ctx, icon, sideX + Math.round((sideW - icS) / 2), Math.round((H - icS) / 2), icS, "#ffffff");
     } else {
       drawFittedLine(ctx, sideText, sideX + sideW / 2, H / 2, sideW - 18, H * 0.30, 14, {
-        color: "#ffffff", align: "center", baseline: "middle", bold: true
+        color: "#ffffff", align: "center", baseline: "middle", bold: true, canvasH: H
       });
     }
 
@@ -224,14 +225,14 @@
     const tw = W - padX * 2 - sideW - Math.round(W * 0.045);
     const extras = [sub1, sub2].filter((t) => t && String(t).trim() !== "");
     if (extras.length === 0) {
-      drawFittedLine(ctx, title, tx, H / 2, tw, H * 0.28, 15, { baseline: "middle", bold: true });
+      drawFittedLine(ctx, title, tx, H / 2, tw, H * 0.28, 15, { baseline: "middle", bold: true, canvasH: H });
     } else if (extras.length === 1) {
-      drawFittedLine(ctx, title, tx, padY + (H - padY * 2) * 0.12, tw, H * 0.25, 14, { bold: true });
-      drawFittedLine(ctx, extras[0], tx, padY + (H - padY * 2) * 0.56, tw, H * 0.16, 12, { bold: false });
+      drawFittedLine(ctx, title, tx, padY + (H - padY * 2) * 0.12, tw, H * 0.25, 14, { bold: true, canvasH: H });
+      drawFittedLine(ctx, extras[0], tx, padY + (H - padY * 2) * 0.56, tw, H * 0.16, 12, { bold: false, canvasH: H });
     } else {
-      drawFittedLine(ctx, title, tx, padY + (H - padY * 2) * 0.06, tw, H * 0.23, 14, { bold: true });
-      drawFittedLine(ctx, extras[0], tx, padY + (H - padY * 2) * 0.44, tw, H * 0.16, 12, { bold: true });
-      drawFittedLine(ctx, extras[1], tx, padY + (H - padY * 2) * 0.72, tw, H * 0.14, 11, { bold: false });
+      drawFittedLine(ctx, title, tx, padY + (H - padY * 2) * 0.06, tw, H * 0.23, 14, { bold: true, canvasH: H });
+      drawFittedLine(ctx, extras[0], tx, padY + (H - padY * 2) * 0.44, tw, H * 0.16, 12, { bold: true, canvasH: H });
+      drawFittedLine(ctx, extras[1], tx, padY + (H - padY * 2) * 0.72, tw, H * 0.14, 11, { bold: false, canvasH: H });
     }
   }
 
@@ -260,19 +261,19 @@
       const icS = (icon && icon !== "none") ? Math.round(bH * 0.70) : 0;
       if (icS) A.drawIcon(ctx, icon, tx + 8, cy + Math.round((bH - icS) / 2), icS, "#ffffff");
       drawFittedLine(ctx, badge, tx + 10 + (icS ? icS + 8 : 0), cy + bH / 2, tw - icS - 20, bH * 0.58, 11, {
-        color: "#ffffff", bold: true, baseline: "middle"
+        color: "#ffffff", bold: true, baseline: "middle", canvasH: H
       });
       cy += bH + Math.round(H * 0.05);
     }
 
-    drawFittedLine(ctx, title, tx, cy, tw, H * 0.18, 13, { bold: true });
+    drawFittedLine(ctx, title, tx, cy, tw, H * 0.18, 13, { bold: true, canvasH: H });
     cy += Math.round(H * 0.22);
     if (line1) {
-      drawFittedLine(ctx, line1, tx, cy, tw, H * 0.13, 11, { bold: true });
+      drawFittedLine(ctx, line1, tx, cy, tw, H * 0.13, 11, { bold: true, canvasH: H });
       cy += Math.round(H * 0.17);
     }
     if (line2) {
-      drawFittedLine(ctx, line2, tx, cy, tw, H * 0.105, 10, { bold: false });
+      drawFittedLine(ctx, line2, tx, cy, tw, H * 0.105, 10, { bold: false, canvasH: H });
     }
   }
 
@@ -1275,9 +1276,152 @@
     }
   ];
 
+  // ===== KONVERTERA VALFRI MALL TILL FRI OBJEKTSCEN (FÖR DEN FRIA REDIGERAREN) =====
+  // Kör mallens egen render() med en lättvikts-inspelare så alla 56 mallar automatiskt
+  // laddas som flyttbara/skalbara objekt (ram, rutor, ikoner, QR-koder, textrutor)!
+  function buildSceneFromTemplate(def, W, H, customValues) {
+    const v = { _frame: def.defaultFrame || "simple", _icon: def.defaultIcon || "none" };
+    for (const f of def.fields) {
+      v[f.key] = (customValues && customValues[f.key] !== undefined) ? customValues[f.key] : (f.defaultValue || "");
+    }
+    if (customValues && customValues._frame !== undefined) v._frame = customValues._frame;
+    if (customValues && customValues._icon !== undefined) v._icon = customValues._icon;
+
+    let nextId = 1;
+    const mkId = (prefix) => `${prefix}_${nextId++}`;
+    const objects = [];
+
+    // Temporär mät-canvas för exakt textbredd
+    const measureCanvas = typeof document !== "undefined" ? document.createElement("canvas") : null;
+    const mctx = measureCanvas ? measureCanvas.getContext("2d") : null;
+
+    // Fånga anrop till LabelArtwork.drawFrame, LabelArtwork.drawIcon och QrCode.drawToCanvas
+    const origDrawFrame = window.LabelArtwork.drawFrame;
+    const origDrawIcon = window.LabelArtwork.drawIcon;
+    const origQrDraw = window.QrCode ? window.QrCode.drawToCanvas : null;
+
+    window.LabelArtwork.drawFrame = (_ctx, frameId, fw, fh) => {
+      if (frameId && frameId !== "none") {
+        objects.push({ id: mkId("frame"), type: "frame", x: 0, y: 0, w: fw, h: fh, frameId });
+      }
+    };
+    window.LabelArtwork.drawIcon = (_ctx, iconId, ix, iy, is, color) => {
+      if (iconId && iconId !== "none") {
+        objects.push({ id: mkId("icon"), type: "icon", x: Math.round(ix), y: Math.round(iy), w: Math.round(is), h: Math.round(is), iconId, color: color || "#000000" });
+      }
+    };
+    if (window.QrCode) {
+      window.QrCode.drawToCanvas = (_ctx, qrText, qx, qy, qBox) => {
+        if (qrText) {
+          objects.push({ id: mkId("qr"), type: "qr", x: Math.round(qx), y: Math.round(qy), w: Math.round(qBox), h: Math.round(qBox), text: String(qrText) });
+        }
+      };
+    }
+
+    // Lättvikts-inspelare för textrutor och svarta bakgrundsband
+    const recState = {
+      font: 'bold 36px "Arial", Arial, sans-serif',
+      fillStyle: "#000000",
+      strokeStyle: "#000000",
+      lineWidth: 2,
+      textAlign: "left",
+      textBaseline: "top",
+      lastRect: null
+    };
+    const noop = () => {};
+    const recCtx = {
+      save: noop, restore: noop, translate: noop, rotate: noop, clip: noop,
+      beginPath: () => { recState.lastRect = null; },
+      closePath: noop, moveTo: noop, lineTo: noop, arc: noop, arcTo: noop, ellipse: noop,
+      quadraticCurveTo: noop, bezierCurveTo: noop, setLineDash: noop,
+      rect: (x, y, w, h) => { recState.lastRect = { x, y, w, h, radius: 0 }; },
+      stroke: noop,
+      strokeRect: noop,
+      fill: () => {
+        if (recState.lastRect && recState.fillStyle === "#000000" && recState.lastRect.w > 30 && recState.lastRect.h > 18) {
+          const r = recState.lastRect;
+          objects.push({ id: mkId("rect"), type: "rect", x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h), fill: "#000000", radius: r.radius || 8 });
+          recState.lastRect = null;
+        }
+      },
+      fillRect: (x, y, w, h) => {
+        if (recState.fillStyle === "#000000" && w >= 2 && h >= 2 && !(x === 0 && y === 0 && w === W && h === H)) {
+          objects.push({ id: mkId("rect"), type: "rect", x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), fill: "#000000", radius: 0 });
+        }
+      },
+      measureText: (txt) => {
+        if (mctx) {
+          mctx.font = recState.font;
+          return mctx.measureText(txt);
+        }
+        const szMatch = /(\d+)px/.exec(recState.font);
+        const sz = szMatch ? parseInt(szMatch[1], 10) : 28;
+        return { width: String(txt).length * sz * 0.56 };
+      },
+      fillText: (txt, x, y) => {
+        const str = String(txt || "").trim();
+        if (!str) return;
+        const szMatch = /(\d+)px/.exec(recState.font);
+        const fontSize = szMatch ? parseInt(szMatch[1], 10) : 32;
+        const bold = /\bbold\b/i.test(recState.font);
+        const italic = /\bitalic\b/i.test(recState.font);
+        const measured = recCtx.measureText(str).width;
+        const boxW = Math.min(W - 24, Math.max(80, Math.round(measured + 24)));
+        const boxH = Math.max(28, Math.round(fontSize * 1.3));
+        let bx = x;
+        if (recState.textAlign === "center") bx = x - boxW / 2;
+        else if (recState.textAlign === "right") bx = x - boxW;
+        let by = y;
+        if (recState.textBaseline === "middle") by = y - boxH / 2;
+        const isWhiteText = recState.fillStyle === "#ffffff";
+        // Om vit text ligger ovanpå en svart bakgrunds-rect, behåll den som vit-på-svart eller egen text
+        objects.push({
+          id: mkId("text"),
+          type: "text",
+          x: Math.max(4, Math.round(bx)),
+          y: Math.max(4, Math.round(by)),
+          w: boxW,
+          h: boxH,
+          text: str,
+          font: "Arial",
+          fontSize,
+          bold,
+          italic,
+          underline: false,
+          align: recState.textAlign || "left",
+          inverted: false,
+          color: isWhiteText ? "#ffffff" : "#000000"
+        });
+      },
+      get font() { return recState.font; }, set font(val) { recState.font = val; },
+      get fillStyle() { return recState.fillStyle; }, set fillStyle(val) { recState.fillStyle = val; },
+      get strokeStyle() { return recState.strokeStyle; }, set strokeStyle(val) { recState.strokeStyle = val; },
+      get lineWidth() { return recState.lineWidth; }, set lineWidth(val) { recState.lineWidth = val; },
+      get textAlign() { return recState.textAlign; }, set textAlign(val) { recState.textAlign = val; },
+      get textBaseline() { return recState.textBaseline; }, set textBaseline(val) { recState.textBaseline = val; }
+    };
+
+    const origRoundRect = window.LabelArtwork.roundRect;
+    window.LabelArtwork.roundRect = (_ctx, rx, ry, rw, rh, rr) => {
+      recState.lastRect = { x: rx, y: ry, w: rw, h: rh, radius: rr || 8 };
+    };
+
+    try {
+      def.render(recCtx, W, H, v);
+    } finally {
+      window.LabelArtwork.drawFrame = origDrawFrame;
+      window.LabelArtwork.drawIcon = origDrawIcon;
+      window.LabelArtwork.roundRect = origRoundRect;
+      if (window.QrCode && origQrDraw) window.QrCode.drawToCanvas = origQrDraw;
+    }
+
+    return { baseW: W, baseH: H, objects };
+  }
+
   window.LabelTemplates = {
     CATEGORIES,
     TEMPLATES,
+    buildSceneFromTemplate,
     getById(id) {
       return TEMPLATES.find((t) => t.id === id) || TEMPLATES[0];
     }

@@ -1,0 +1,677 @@
+(() => {
+  "use strict";
+
+  // Fri etikett-redigerare (LabelEditor) för Mallar-fliken.
+  // Stödjer flyttbara & skalbara objekt (text, ikon, bild med dithering, QR-kod, ram, ruta),
+  // hörnhandtag, magnetiska mittlinjer (snap), ångra (Undo) och ren 1-bits utskrift utan markeringar.
+
+  const imageCache = new Map();       // dataUrl -> HTMLImageElement
+  const ditherCache = new Map();      // cacheKey -> offscreen Canvas
+
+  function cloneScene(scene) {
+    return JSON.parse(JSON.stringify(scene));
+  }
+
+  function clamp(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+  }
+
+  function ensureImageLoaded(dataUrl, onLoad) {
+    if (!dataUrl) return null;
+    const cached = imageCache.get(dataUrl);
+    if (cached) {
+      return cached.complete && cached.naturalWidth > 0 ? cached : null;
+    }
+    const img = new Image();
+    img.onload = () => {
+      if (typeof onLoad === "function") onLoad();
+    };
+    img.src = dataUrl;
+    imageCache.set(dataUrl, img);
+    return null;
+  }
+
+  function compressImageToDataUrl(fileOrBlob, maxDim = 800) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(fileOrBlob);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.max(1, Math.round(img.naturalWidth * scale));
+        const h = Math.max(1, Math.round(img.naturalHeight * scale));
+        const c = document.createElement("canvas");
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        // Konvertera till gråskala JPEG (liten storlek ~20-35 KB för localStorage)
+        const id = ctx.getImageData(0, 0, w, h);
+        const d = id.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+          d[i] = d[i + 1] = d[i + 2] = g;
+        }
+        ctx.putImageData(id, 0, 0);
+        resolve({ dataUrl: c.toDataURL("image/jpeg", 0.82), width: w, height: h });
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error("Kunde inte läsa bildfilen."));
+      };
+      img.src = url;
+    });
+  }
+
+  function getDitheredImageCanvas(obj, img) {
+    const w = Math.max(8, Math.round(obj.w));
+    const h = Math.max(8, Math.round(obj.h));
+    const algo = obj.algo || "Atkinson";
+    const contrast = clamp(Number(obj.contrast ?? 100), 50, 200);
+    const brightness = clamp(Number(obj.brightness ?? 0), -100, 100);
+    const invert = Boolean(obj.invert);
+    const key = `${obj.dataUrl.length}:${obj.dataUrl.slice(-32)}|${w}x${h}|${algo}|${contrast}|${brightness}|${invert ? 1 : 0}`;
+
+    if (ditherCache.has(key)) return ditherCache.get(key);
+    if (ditherCache.size > 40) ditherCache.clear();
+
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, 0, 0, w, h);
+
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const rgba = imgData.data;
+    const gray = new Float32Array(w * h);
+    const cFactor = contrast / 100.0;
+
+    for (let i = 0; i < w * h; i++) {
+      const p = i << 2;
+      let luma = 0.299 * rgba[p] + 0.587 * rgba[p + 1] + 0.114 * rgba[p + 2];
+      if (invert) luma = 255.0 - luma;
+      let val = (luma - 128.0) * cFactor + 128.0 + brightness;
+      gray[i] = val < 0 ? 0 : val > 255 ? 255 : val;
+    }
+
+    const isAtkinson = algo === "Atkinson";
+    const isFS = algo === "Floyd-Steinberg";
+
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      const rev = (isAtkinson || isFS) && ((y & 1) === 1);
+      const start = rev ? w - 1 : 0;
+      const end = rev ? -1 : w;
+      const step = rev ? -1 : 1;
+
+      for (let x = start; x !== end; x += step) {
+        const idx = row + x;
+        const oldVal = gray[idx];
+        const white = oldVal >= 128.0 ? 255 : 0;
+        const err = oldVal - white;
+        const p = idx << 2;
+        rgba[p] = rgba[p + 1] = rgba[p + 2] = white;
+        rgba[p + 3] = 255;
+
+        if (isAtkinson) {
+          const e = err * 0.125;
+          const x1 = x + step, x2 = x + step * 2;
+          if (x1 >= 0 && x1 < w) gray[idx + step] += e;
+          if (x2 >= 0 && x2 < w) gray[idx + step * 2] += e;
+          if (y + 1 < h) {
+            const r1 = idx + w, xm1 = x - step;
+            if (xm1 >= 0 && xm1 < w) gray[r1 - step] += e;
+            gray[r1] += e;
+            if (x1 >= 0 && x1 < w) gray[r1 + step] += e;
+          }
+          if (y + 2 < h) gray[idx + w * 2] += e;
+        } else if (isFS) {
+          const x1 = x + step;
+          if (x1 >= 0 && x1 < w) gray[idx + step] += err * 0.4375;
+          if (y + 1 < h) {
+            const r1 = idx + w, xm1 = x - step;
+            if (xm1 >= 0 && xm1 < w) gray[r1 - step] += err * 0.1875;
+            gray[r1] += err * 0.3125;
+            if (x1 >= 0 && x1 < w) gray[r1 + step] += err * 0.0625;
+          }
+        }
+      }
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+    ditherCache.set(key, c);
+    return c;
+  }
+
+  function wrapLines(ctx, text, maxW) {
+    const paragraphs = String(text || "").replace(/\r\n/g, "\n").split("\n");
+    const lines = [];
+    for (const para of paragraphs) {
+      if (para.trim() === "") {
+        lines.push("");
+        continue;
+      }
+      const words = para.split(/\s+/);
+      let cur = "";
+      for (const word of words) {
+        const cand = cur ? `${cur} ${word}` : word;
+        if (ctx.measureText(cand).width <= maxW || !cur) {
+          cur = cand;
+        } else {
+          lines.push(cur);
+          cur = word;
+        }
+      }
+      if (cur) lines.push(cur);
+    }
+    return lines.length > 0 ? lines : [""];
+  }
+
+  function drawObject(ctx, obj, onAsyncImageLoad) {
+    ctx.save();
+    const A = window.LabelArtwork;
+
+    if (obj.type === "frame") {
+      if (A && obj.frameId && obj.frameId !== "none") {
+        ctx.translate(obj.x, obj.y);
+        A.drawFrame(ctx, obj.frameId, Math.max(20, obj.w), Math.max(20, obj.h));
+      }
+    } else if (obj.type === "rect") {
+      ctx.fillStyle = obj.fill || "#000000";
+      if (A && obj.radius > 0) {
+        A.roundRect(ctx, obj.x, obj.y, obj.w, obj.h, obj.radius);
+        ctx.fill();
+      } else {
+        ctx.fillRect(obj.x, obj.y, obj.w, obj.h);
+      }
+    } else if (obj.type === "icon") {
+      if (A && obj.iconId && obj.iconId !== "none") {
+        const s = Math.max(12, Math.min(obj.w, obj.h));
+        const ox = obj.x + (obj.w - s) / 2;
+        const oy = obj.y + (obj.h - s) / 2;
+        A.drawIcon(ctx, obj.iconId, ox, oy, s, obj.color || "#000000");
+      }
+    } else if (obj.type === "qr") {
+      if (window.QrCode && obj.text) {
+        const s = Math.max(24, Math.min(obj.w, obj.h));
+        const ox = obj.x + (obj.w - s) / 2;
+        const oy = obj.y + (obj.h - s) / 2;
+        window.QrCode.drawToCanvas(ctx, obj.text, ox, oy, s, 2);
+      }
+    } else if (obj.type === "image") {
+      const img = ensureImageLoaded(obj.dataUrl, onAsyncImageLoad);
+      if (img) {
+        const dithered = getDitheredImageCanvas(obj, img);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(dithered, Math.round(obj.x), Math.round(obj.y), Math.round(obj.w), Math.round(obj.h));
+      }
+    } else if (obj.type === "text") {
+      const padX = obj.inverted ? 12 : 4;
+      const padY = obj.inverted ? 6 : 2;
+      if (obj.inverted) {
+        ctx.fillStyle = "#000000";
+        if (A) {
+          A.roundRect(ctx, obj.x, obj.y, obj.w, obj.h, 8);
+          ctx.fill();
+        } else {
+          ctx.fillRect(obj.x, obj.y, obj.w, obj.h);
+        }
+      }
+
+      const fontSize = clamp(Number(obj.fontSize) || 32, 8, 180);
+      const styleStr = `${obj.italic ? "italic " : ""}${obj.bold ? "bold " : ""}${fontSize}px "${obj.font || "Arial"}", Arial, sans-serif`;
+      ctx.font = styleStr;
+      ctx.fillStyle = obj.inverted ? "#ffffff" : (obj.color || "#000000");
+      ctx.textBaseline = "top";
+      ctx.textAlign = "left";
+
+      const innerW = Math.max(20, obj.w - padX * 2);
+      const lines = wrapLines(ctx, obj.text || "", innerW);
+      const lineH = Math.round(fontSize * 1.18);
+      const totalH = lines.length * lineH;
+      let y = obj.y + Math.max(padY, Math.round((obj.h - totalH) / 2));
+
+      ctx.beginPath();
+      ctx.rect(obj.x, obj.y, obj.w, obj.h);
+      ctx.clip();
+
+      for (const line of lines) {
+        const lw = ctx.measureText(line).width;
+        let tx = obj.x + padX;
+        if (obj.align === "center") tx = obj.x + Math.round((obj.w - lw) / 2);
+        else if (obj.align === "right") tx = obj.x + obj.w - padX - lw;
+
+        ctx.fillText(line, tx, y);
+        if (obj.underline && line.trim() !== "") {
+          const uy = Math.round(y + fontSize * 1.02);
+          ctx.fillRect(tx, uy, Math.round(lw), Math.max(2, Math.round(fontSize * 0.07)));
+        }
+        y += lineH;
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function renderSceneToCanvas(canvas, scene, opts = {}) {
+    const { showSelection = false, selectedId = null, snapX = false, snapY = false, onAsyncImageLoad = null } = opts;
+    const W = canvas.width;
+    const H = canvas.height;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+
+    if (!scene || !Array.isArray(scene.objects)) return;
+
+    const sx = scene.baseW ? W / scene.baseW : 1;
+    const sy = scene.baseH ? H / scene.baseH : 1;
+    const needScale = Math.abs(sx - 1) > 0.001 || Math.abs(sy - 1) > 0.001;
+
+    ctx.save();
+    if (needScale) ctx.scale(sx, sy);
+    for (const obj of scene.objects) {
+      drawObject(ctx, obj, onAsyncImageLoad);
+    }
+    ctx.restore();
+
+    if (!showSelection) return;
+
+    // Hjälplinjer vid centrering (visas aldrig vid utskrift!)
+    if (snapX || snapY) {
+      ctx.save();
+      ctx.strokeStyle = "#0a84ff";
+      ctx.lineWidth = Math.max(1.5, Math.min(W, H) * 0.004);
+      ctx.setLineDash([8, 6]);
+      if (snapX) {
+        ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
+      }
+      if (snapY) {
+        ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Markeringsram + 4 hörnhandtag (visas aldrig vid utskrift!)
+    const sel = scene.objects.find((o) => o.id === selectedId);
+    if (sel) {
+      const rx = sel.x * sx;
+      const ry = sel.y * sy;
+      const rw = sel.w * sx;
+      const rh = sel.h * sy;
+
+      ctx.save();
+      ctx.strokeStyle = "#0a84ff";
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([8, 5]);
+      ctx.strokeRect(rx, ry, rw, rh);
+      ctx.setLineDash([]);
+
+      const hs = Math.max(12, Math.min(18, Math.round(Math.min(W, H) * 0.036)));
+      const corners = [
+        [rx, ry],
+        [rx + rw, ry],
+        [rx, ry + rh],
+        [rx + rw, ry + rh]
+      ];
+      for (const [cx, cy] of corners) {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(cx - hs / 2, cy - hs / 2, hs, hs);
+        ctx.strokeStyle = "#0a84ff";
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(cx - hs / 2, cy - hs / 2, hs, hs);
+      }
+      ctx.restore();
+    }
+  }
+
+  function scaleSceneToSize(scene, newW, newH) {
+    if (!scene || !Array.isArray(scene.objects)) return;
+    const oldW = scene.baseW || newW;
+    const oldH = scene.baseH || newH;
+    if (Math.abs(oldW - newW) < 0.5 && Math.abs(oldH - newH) < 0.5) {
+      scene.baseW = newW;
+      scene.baseH = newH;
+      return;
+    }
+    const sx = newW / oldW;
+    const sy = newH / oldH;
+    const sMin = Math.min(sx, sy);
+    for (const o of scene.objects) {
+      o.x = Math.round(o.x * sx);
+      o.y = Math.round(o.y * sy);
+      o.w = Math.max(20, Math.round(o.w * sx));
+      o.h = Math.max(16, Math.round(o.h * sy));
+      if (o.type === "text" && o.fontSize) {
+        o.fontSize = clamp(Math.round(o.fontSize * sMin), 10, 160);
+      }
+    }
+    scene.baseW = newW;
+    scene.baseH = newH;
+  }
+
+  function createEditorController(canvas, hooks) {
+    let scene = { baseW: 800, baseH: 400, objects: [] };
+    let selectedId = null;
+    let undoStack = [];
+    let drag = null;
+    let snapX = false;
+    let snapY = false;
+
+    function pushUndo() {
+      undoStack.push(cloneScene(scene));
+      if (undoStack.length > 30) undoStack.shift();
+      if (hooks.onUndoState) hooks.onUndoState(undoStack.length > 0);
+    }
+
+    function getSelected() {
+      return scene.objects.find((o) => o.id === selectedId) || null;
+    }
+
+    function notifyChange() {
+      render();
+      if (hooks.onSelectionChange) hooks.onSelectionChange(getSelected(), scene.objects);
+    }
+
+    function render() {
+      const targetW = hooks.getLabelW ? hooks.getLabelW() : 800;
+      const targetH = hooks.getLabelH ? hooks.getLabelH() : 400;
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      renderSceneToCanvas(canvas, scene, {
+        showSelection: true,
+        selectedId,
+        snapX,
+        snapY,
+        onAsyncImageLoad: render
+      });
+    }
+
+    function toLabelCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * scene.baseW;
+      const y = ((e.clientY - rect.top) / Math.max(1, rect.height)) * scene.baseH;
+      return { x, y };
+    }
+
+    function hitHandle(sel, px, py) {
+      if (!sel) return null;
+      const r = Math.max(18, Math.round(Math.min(scene.baseW, scene.baseH) * 0.045));
+      const pts = [
+        { name: "nw", x: sel.x, y: sel.y },
+        { name: "ne", x: sel.x + sel.w, y: sel.y },
+        { name: "sw", x: sel.x, y: sel.y + sel.h },
+        { name: "se", x: sel.x + sel.w, y: sel.y + sel.h }
+      ];
+      for (const p of pts) {
+        if (Math.hypot(px - p.x, py - p.y) <= r) return p.name;
+      }
+      return null;
+    }
+
+    function hitTestObject(px, py) {
+      // 1. Träffa först alla icke-ram-objekt uppifrån och ner (z-ordning)
+      for (let i = scene.objects.length - 1; i >= 0; i--) {
+        const o = scene.objects[i];
+        if (o.type === "frame") continue;
+        if (px >= o.x - 4 && px <= o.x + o.w + 4 && py >= o.y - 4 && py <= o.y + o.h + 4) {
+          return o;
+        }
+      }
+      // 2. Träffa ram-objekt om man klickar nära kanten (eller på en ram utan inre objekt)
+      for (let i = scene.objects.length - 1; i >= 0; i--) {
+        const o = scene.objects[i];
+        if (o.type !== "frame") continue;
+        const inOuter = px >= o.x - 6 && px <= o.x + o.w + 6 && py >= o.y - 6 && py <= o.y + o.h + 6;
+        const edge = 24;
+        const nearBorder =
+          Math.abs(px - o.x) <= edge || Math.abs(px - (o.x + o.w)) <= edge ||
+          Math.abs(py - o.y) <= edge || Math.abs(py - (o.y + o.h)) <= edge;
+        if (inOuter && nearBorder) return o;
+      }
+      return null;
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      e.preventDefault();
+      const { x, y } = toLabelCoords(e);
+      const cur = getSelected();
+      const handle = hitHandle(cur, x, y);
+
+      if (cur && handle) {
+        pushUndo();
+        drag = {
+          pointerId: e.pointerId,
+          mode: "resize",
+          handle,
+          obj: cur,
+          startX: x,
+          startY: y,
+          origX: cur.x,
+          origY: cur.y,
+          origW: cur.w,
+          origH: cur.h,
+          origFontSize: cur.fontSize || 32
+        };
+        canvas.setPointerCapture(e.pointerId);
+        return;
+      }
+
+      const hit = hitTestObject(x, y);
+      selectedId = hit ? hit.id : null;
+      if (hit) {
+        pushUndo();
+        drag = {
+          pointerId: e.pointerId,
+          mode: "move",
+          obj: hit,
+          startX: x,
+          startY: y,
+          origX: hit.x,
+          origY: hit.y,
+          moved: false
+        };
+        canvas.setPointerCapture(e.pointerId);
+      }
+      notifyChange();
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      e.preventDefault();
+      const { x, y } = toLabelCoords(e);
+      const dx = x - drag.startX;
+      const dy = y - drag.startY;
+      const o = drag.obj;
+
+      if (drag.mode === "move") {
+        if (!drag.moved && Math.hypot(dx, dy) > 2) drag.moved = true;
+        let nx = Math.round(drag.origX + dx);
+        let ny = Math.round(drag.origY + dy);
+
+        // Magnetisk centrering mot etikettens mitt (10 px tolerans)
+        const cx = nx + o.w / 2;
+        const cy = ny + o.h / 2;
+        snapX = Math.abs(cx - scene.baseW / 2) <= 10;
+        snapY = Math.abs(cy - scene.baseH / 2) <= 10;
+        if (snapX) nx = Math.round(scene.baseW / 2 - o.w / 2);
+        if (snapY) ny = Math.round(scene.baseH / 2 - o.h / 2);
+
+        o.x = clamp(nx, -o.w + 20, scene.baseW - 20);
+        o.y = clamp(ny, -o.h + 20, scene.baseH - 20);
+        render();
+      } else if (drag.mode === "resize") {
+        const minW = o.type === "qr" ? 48 : 28;
+        const minH = o.type === "qr" ? 48 : 22;
+        let nx = drag.origX, ny = drag.origY, nw = drag.origW, nh = drag.origH;
+
+        if (drag.handle.includes("e")) nw = Math.max(minW, Math.round(drag.origW + dx));
+        if (drag.handle.includes("s")) nh = Math.max(minH, Math.round(drag.origH + dy));
+        if (drag.handle.includes("w")) {
+          nw = Math.max(minW, Math.round(drag.origW - dx));
+          nx = drag.origX + (drag.origW - nw);
+        }
+        if (drag.handle.includes("n")) {
+          nh = Math.max(minH, Math.round(drag.origH - dy));
+          ny = drag.origY + (drag.origH - nh);
+        }
+
+        if (o.type === "qr" || o.type === "icon") {
+          const side = Math.max(minW, Math.round((nw + nh) / 2));
+          if (drag.handle.includes("w")) nx = drag.origX + (drag.origW - side);
+          if (drag.handle.includes("n")) ny = drag.origY + (drag.origH - side);
+          nw = side;
+          nh = side;
+        } else if (o.type === "text" && drag.origH > 0) {
+          // Skala textstorleken mjukt om man drar rutan högre/lägre
+          const hRatio = nh / drag.origH;
+          if (Math.abs(hRatio - 1) > 0.05) {
+            o.fontSize = clamp(Math.round(drag.origFontSize * hRatio), 10, 150);
+          }
+        }
+
+        o.x = Math.round(nx);
+        o.y = Math.round(ny);
+        o.w = Math.round(nw);
+        o.h = Math.round(nh);
+        render();
+        if (hooks.onSelectionChange) hooks.onSelectionChange(o, scene.objects);
+      }
+    });
+
+    const endDrag = (e) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      if (drag.mode === "move" && !drag.moved) {
+        // Ingen flytt skedde – ta bort onödig undo-snapshot
+        undoStack.pop();
+        if (hooks.onUndoState) hooks.onUndoState(undoStack.length > 0);
+      }
+      drag = null;
+      snapX = false;
+      snapY = false;
+      try { canvas.releasePointerCapture(e.pointerId); } catch {}
+      render();
+    };
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+
+    // Dubbelklick på textruta fokuserar textinmatningen direkt
+    canvas.addEventListener("dblclick", () => {
+      const sel = getSelected();
+      if (sel && sel.type === "text" && hooks.onFocusTextInput) {
+        hooks.onFocusTextInput();
+      }
+    });
+
+    return {
+      loadScene(newScene, clearUndo = true) {
+        scene = cloneScene(newScene);
+        if (clearUndo) {
+          undoStack = [];
+          if (hooks.onUndoState) hooks.onUndoState(false);
+        }
+        // Markera första textobjektet som standard (eller inget)
+        const firstText = scene.objects.find((o) => o.type === "text");
+        selectedId = firstText ? firstText.id : (scene.objects[scene.objects.length - 1]?.id || null);
+        notifyChange();
+      },
+      getScene() {
+        return cloneScene(scene);
+      },
+      getSelected,
+      selectById(id) {
+        selectedId = id;
+        notifyChange();
+      },
+      rescale(newW, newH) {
+        scaleSceneToSize(scene, newW, newH);
+        render();
+      },
+      render,
+      renderClean(outCanvas) {
+        renderSceneToCanvas(outCanvas, scene, { showSelection: false });
+      },
+      updateSelected(patch, recordUndo = false) {
+        const sel = getSelected();
+        if (!sel) return;
+        if (recordUndo) pushUndo();
+        Object.assign(sel, patch);
+        notifyChange();
+      },
+      addObject(obj) {
+        pushUndo();
+        const id = `${obj.type}_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+        const created = { id, ...obj };
+        if (created.type === "frame") {
+          scene.objects.unshift(created);
+        } else {
+          scene.objects.push(created);
+        }
+        selectedId = id;
+        notifyChange();
+        return created;
+      },
+      duplicateSelected() {
+        const sel = getSelected();
+        if (!sel) return;
+        pushUndo();
+        const copy = JSON.parse(JSON.stringify(sel));
+        copy.id = `${copy.type}_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+        copy.x = Math.min(scene.baseW - 30, copy.x + 20);
+        copy.y = Math.min(scene.baseH - 20, copy.y + 20);
+        scene.objects.push(copy);
+        selectedId = copy.id;
+        notifyChange();
+      },
+      deleteSelected() {
+        if (!selectedId) return;
+        pushUndo();
+        scene.objects = scene.objects.filter((o) => o.id !== selectedId);
+        selectedId = scene.objects.length ? scene.objects[scene.objects.length - 1].id : null;
+        notifyChange();
+      },
+      moveLayer(delta) {
+        const idx = scene.objects.findIndex((o) => o.id === selectedId);
+        if (idx < 0) return;
+        const target = clamp(idx + delta, 0, scene.objects.length - 1);
+        if (target === idx) return;
+        pushUndo();
+        const [item] = scene.objects.splice(idx, 1);
+        scene.objects.splice(target, 0, item);
+        notifyChange();
+      },
+      nudgeSelected(dx, dy) {
+        const sel = getSelected();
+        if (!sel) return;
+        pushUndo();
+        sel.x = clamp(sel.x + dx, -sel.w + 20, scene.baseW - 20);
+        sel.y = clamp(sel.y + dy, -sel.h + 20, scene.baseH - 20);
+        render();
+      },
+      undo() {
+        if (undoStack.length === 0) return false;
+        scene = undoStack.pop();
+        if (!scene.objects.some((o) => o.id === selectedId)) {
+          selectedId = scene.objects.length ? scene.objects[scene.objects.length - 1].id : null;
+        }
+        if (hooks.onUndoState) hooks.onUndoState(undoStack.length > 0);
+        notifyChange();
+        return true;
+      }
+    };
+  }
+
+  window.LabelEditor = {
+    createEditorController,
+    renderSceneToCanvas,
+    compressImageToDataUrl
+  };
+})();
