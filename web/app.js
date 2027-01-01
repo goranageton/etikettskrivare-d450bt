@@ -2667,11 +2667,11 @@
     const cache = window.__iconThumbCache;
     if (cache.has(iconObj.id)) return cache.get(iconObj.id);
     const c = document.createElement("canvas");
-    c.width = 48; c.height = 48;
+    c.width = 120; c.height = 120;
     const cctx = c.getContext("2d");
     cctx.fillStyle = "#ffffff";
-    cctx.fillRect(0, 0, 48, 48);
-    if (A) A.drawIcon(cctx, iconObj.id, 4, 4, 40, "#000000");
+    cctx.fillRect(0, 0, 120, 120);
+    if (A) A.drawIcon(cctx, iconObj.id, 10, 10, 100, "#000000");
     const url = c.toDataURL("image/png");
     cache.set(iconObj.id, url);
     return url;

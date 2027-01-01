@@ -1815,8 +1815,8 @@ input[type="range"] {
 /* ICON PICKER MODAL */
 .icon-modal-card {
   width: 100%;
-  max-width: 720px;
-  max-height: 86vh;
+  max-width: 980px;
+  max-height: 90vh;
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -1836,8 +1836,29 @@ input[type="range"] {
 }
 
 .icon-grid-modal {
-  max-height: 54vh;
-  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  max-height: 64vh;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 10px;
+  padding: 8px;
+}
+
+.icon-grid-modal .icon-cell {
+  padding: 8px 6px 7px;
+  gap: 6px;
+  border-radius: 10px;
+}
+
+.icon-grid-modal .icon-cell img {
+  width: 100px;
+  height: 100px;
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.icon-grid-modal .icon-cell span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-main);
 }
 
 /* MOBILE STUDIO CONTROLS (HIDDEN ON DESKTOP) */
@@ -2175,11 +2196,25 @@ input[type="range"] {
     padding: 0;
   }
   .icon-modal-card {
-    max-height: 88vh;
+    max-height: 92vh;
   }
   .icon-grid-modal {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    max-height: 52vh;
+    max-height: 60vh;
+    gap: 8px;
+    padding: 6px;
+  }
+  .icon-grid-modal .icon-cell {
+    padding: 6px 4px 6px;
+    gap: 5px;
+  }
+  .icon-grid-modal .icon-cell img {
+    width: 84px;
+    height: 84px;
+    padding: 3px;
+  }
+  .icon-grid-modal .icon-cell span {
+    font-size: 11px;
   }
   .panel-grid,
   .panel-grid-image,
