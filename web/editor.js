@@ -90,11 +90,13 @@
     const contrast = clamp(Number(obj.contrast ?? 100), 50, 200);
     const brightness = clamp(Number(obj.brightness ?? 0), -100, 100);
     const invert = Boolean(obj.invert);
+    const rot = (((Number(obj.rotation) || 0) % 360) + 360) % 360;
+    const flipX = Boolean(obj.flipX);
     const isBuiltInSticker = typeof obj.dataUrl === "string" && obj.dataUrl.startsWith("./stickers/");
     const useThermal = obj.thermalComp !== undefined ? Boolean(obj.thermalComp) : !isBuiltInSticker;
     const thermalGamma = (forPrint && useThermal && algo !== "Threshold") ? 0.72 : 1.0;
 
-    const key = `${obj.dataUrl.length}:${obj.dataUrl.slice(-32)}|${w}x${h}|c${cellSize}|${algo}|${contrast}|${brightness}|${invert ? 1 : 0}|g${thermalGamma}`;
+    const key = `${obj.dataUrl.length}:${obj.dataUrl.slice(-32)}|${w}x${h}|c${cellSize}|${algo}|${contrast}|${brightness}|${invert ? 1 : 0}|r${rot}|f${flipX ? 1 : 0}|g${thermalGamma}`;
 
     if (ditherCache.has(key)) return ditherCache.get(key);
     if (ditherCache.size > 48) ditherCache.clear();
@@ -110,7 +112,19 @@
     ctx.fillRect(0, 0, gridW, gridH);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(img, 0, 0, gridW, gridH);
+
+    // Rotera & spegelvänd FÖRE dithering (exakt som i Bild-fliken) så varje 1-bits punkt är 1:1 med 203 DPI-skrivhuvudet
+    const isSwapped = rot === 90 || rot === 270;
+    ctx.save();
+    ctx.translate(gridW / 2, gridH / 2);
+    if (flipX) ctx.scale(-1, 1);
+    if (rot !== 0) ctx.rotate((rot * Math.PI) / 180);
+    if (isSwapped) {
+      ctx.drawImage(img, -gridH / 2, -gridW / 2, gridH, gridW);
+    } else {
+      ctx.drawImage(img, -gridW / 2, -gridH / 2, gridW, gridH);
+    }
+    ctx.restore();
 
     const imgData = ctx.getImageData(0, 0, gridW, gridH);
     const rgba = imgData.data;
@@ -372,20 +386,9 @@
       const img = ensureImageLoaded(obj.dataUrl, onAsyncImageLoad);
       if (img) {
         const dithered = getDitheredImageCanvas(obj, img, forPrint);
-        const cx = obj.x + obj.w / 2;
-        const cy = obj.y + obj.h / 2;
-        const rot = ((Number(obj.rotation) || 0) % 360) * (Math.PI / 180);
-        const flipX = obj.flipX ? -1 : 1;
         ctx.save();
         ctx.imageSmoothingEnabled = false;
-        if (rot !== 0 || flipX !== 1) {
-          ctx.translate(cx, cy);
-          if (rot !== 0) ctx.rotate(rot);
-          if (flipX !== 1) ctx.scale(flipX, 1);
-          ctx.drawImage(dithered, Math.round(-obj.w / 2), Math.round(-obj.h / 2), Math.round(obj.w), Math.round(obj.h));
-        } else {
-          ctx.drawImage(dithered, Math.round(obj.x), Math.round(obj.y), Math.round(obj.w), Math.round(obj.h));
-        }
+        ctx.drawImage(dithered, Math.round(obj.x), Math.round(obj.y), Math.round(obj.w), Math.round(obj.h));
         ctx.restore();
       }
     } else if (obj.type === "text") {
@@ -510,28 +513,89 @@
     ];
   }
 
-  function renderSceneToCanvas(canvas, scene, opts = {}) {
-    const { showSelection = false, selectedId = null, snapX = false, snapY = false, onAsyncImageLoad = null, forPrint = false } = opts;
-    const W = canvas.width;
-    const H = canvas.height;
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, W, H);
+  // Exakt ytviktad (area-averaging) nedskalning för 800x400 -> displayCanvas (samma motor som Bild-fliken!)
+  function presentPreviewToCanvas(srcCanvas, displayCanvas, fast = false) {
+    const srcW = srcCanvas.width;
+    const srcH = srcCanvas.height;
+    const rect = displayCanvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dstW = rect.width > 20 ? Math.round(rect.width * dpr) : srcW;
+    const dstH = rect.height > 10 ? Math.round(rect.height * dpr) : srcH;
 
-    if (!scene || !Array.isArray(scene.objects)) return;
+    if (displayCanvas.width !== dstW || displayCanvas.height !== dstH) {
+      displayCanvas.width = dstW;
+      displayCanvas.height = dstH;
+    }
 
+    const dctx = displayCanvas.getContext("2d");
+
+    if (fast || (dstW >= srcW && dstH >= srcH)) {
+      dctx.imageSmoothingEnabled = true;
+      dctx.imageSmoothingQuality = "high";
+      dctx.clearRect(0, 0, dstW, dstH);
+      dctx.drawImage(srcCanvas, 0, 0, dstW, dstH);
+      return;
+    }
+
+    const sctx = srcCanvas.getContext("2d", { willReadFrequently: true });
+    const srcData = sctx.getImageData(0, 0, srcW, srcH).data;
+    const dstImg = dctx.createImageData(dstW, dstH);
+    const dstData = dstImg.data;
+
+    const scaleX = srcW / dstW;
+    const scaleY = srcH / dstH;
+
+    for (let dy = 0; dy < dstH; dy++) {
+      const sy0 = dy * scaleY;
+      const sy1 = sy0 + scaleY;
+      const iy0 = Math.floor(sy0);
+      const iy1 = Math.min(srcH - 1, Math.floor(sy1));
+
+      for (let dx = 0; dx < dstW; dx++) {
+        const sx0 = dx * scaleX;
+        const sx1 = sx0 + scaleX;
+        const ix0 = Math.floor(sx0);
+        const ix1 = Math.min(srcW - 1, Math.floor(sx1));
+
+        let r = 0, g = 0, b = 0, totalWeight = 0;
+
+        for (let sy = iy0; sy <= iy1; sy++) {
+          const wy = Math.min(sy + 1, sy1) - Math.max(sy, sy0);
+          if (wy <= 0) continue;
+          const rowOff = sy * srcW * 4;
+
+          for (let sx = ix0; sx <= ix1; sx++) {
+            const wx = Math.min(sx + 1, sx1) - Math.max(sx, sx0);
+            if (wx <= 0) continue;
+            const w = wx * wy;
+            const p = rowOff + (sx << 2);
+            r += srcData[p] * w;
+            g += srcData[p + 1] * w;
+            b += srcData[p + 2] * w;
+            totalWeight += w;
+          }
+        }
+
+        const outP = (dy * dstW + dx) << 2;
+        if (totalWeight > 0) {
+          dstData[outP] = Math.round(r / totalWeight);
+          dstData[outP + 1] = Math.round(g / totalWeight);
+          dstData[outP + 2] = Math.round(b / totalWeight);
+        } else {
+          dstData[outP] = 255;
+          dstData[outP + 1] = 255;
+          dstData[outP + 2] = 255;
+        }
+        dstData[outP + 3] = 255;
+      }
+    }
+
+    dctx.putImageData(dstImg, 0, 0);
+  }
+
+  function drawSelectionOverlay(ctx, scene, selectedId, snapX, snapY, W, H) {
     const sx = scene.baseW ? W / scene.baseW : 1;
     const sy = scene.baseH ? H / scene.baseH : 1;
-    const needScale = Math.abs(sx - 1) > 0.001 || Math.abs(sy - 1) > 0.001;
-
-    ctx.save();
-    if (needScale) ctx.scale(sx, sy);
-    for (const obj of scene.objects) {
-      drawObject(ctx, obj, onAsyncImageLoad, forPrint);
-    }
-    ctx.restore();
-
-    if (!showSelection) return;
 
     // Hjälplinjer vid centrering (visas aldrig vid utskrift!)
     if (snapX || snapY) {
@@ -558,7 +622,7 @@
 
       ctx.save();
       ctx.strokeStyle = "#0a84ff";
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = Math.max(2, Math.min(3, W * 0.003));
       ctx.setLineDash([8, 5]);
       ctx.strokeRect(
         clamp(rx, 2, W - 2),
@@ -574,10 +638,36 @@
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(h.x - hs / 2, h.y - hs / 2, hs, hs);
         ctx.strokeStyle = "#0a84ff";
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = Math.max(2, Math.min(3, W * 0.003));
         ctx.strokeRect(h.x - hs / 2, h.y - hs / 2, hs, hs);
       }
       ctx.restore();
+    }
+  }
+
+  function renderSceneToCanvas(canvas, scene, opts = {}) {
+    const { showSelection = false, selectedId = null, snapX = false, snapY = false, onAsyncImageLoad = null, forPrint = false } = opts;
+    const W = canvas.width;
+    const H = canvas.height;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+
+    if (!scene || !Array.isArray(scene.objects)) return;
+
+    const sx = scene.baseW ? W / scene.baseW : 1;
+    const sy = scene.baseH ? H / scene.baseH : 1;
+    const needScale = Math.abs(sx - 1) > 0.001 || Math.abs(sy - 1) > 0.001;
+
+    ctx.save();
+    if (needScale) ctx.scale(sx, sy);
+    for (const obj of scene.objects) {
+      drawObject(ctx, obj, onAsyncImageLoad, forPrint);
+    }
+    ctx.restore();
+
+    if (showSelection) {
+      drawSelectionOverlay(ctx, scene, selectedId, snapX, snapY, W, H);
     }
   }
 
@@ -629,20 +719,37 @@
       if (hooks.onSelectionChange) hooks.onSelectionChange(getSelected(), scene.objects);
     }
 
+    const labelCanvas = document.createElement("canvas");
+    labelCanvas.width = 800;
+    labelCanvas.height = 400;
+
     function render() {
       const targetW = hooks.getLabelW ? hooks.getLabelW() : 800;
       const targetH = hooks.getLabelH ? hooks.getLabelH() : 400;
-      if (canvas.width !== targetW || canvas.height !== targetH) {
-        canvas.width = targetW;
-        canvas.height = targetH;
+      if (labelCanvas.width !== targetW || labelCanvas.height !== targetH) {
+        labelCanvas.width = targetW;
+        labelCanvas.height = targetH;
       }
-      renderSceneToCanvas(canvas, scene, {
-        showSelection: true,
-        selectedId,
-        snapX,
-        snapY,
-        onAsyncImageLoad: render
+      renderSceneToCanvas(labelCanvas, scene, {
+        showSelection: false,
+        onAsyncImageLoad: render,
+        forPrint: false
       });
+      presentPreviewToCanvas(labelCanvas, canvas, Boolean(drag));
+      const dctx = canvas.getContext("2d");
+      drawSelectionOverlay(dctx, scene, selectedId, snapX, snapY, canvas.width, canvas.height);
+    }
+
+    if (typeof ResizeObserver !== "undefined") {
+      let lastCssW = 0;
+      const ro = new ResizeObserver(() => {
+        const w = Math.round(canvas.getBoundingClientRect().width);
+        if (w > 20 && Math.abs(w - lastCssW) >= 2) {
+          lastCssW = w;
+          render();
+        }
+      });
+      ro.observe(canvas);
     }
 
     function toLabelCoords(e) {
@@ -775,6 +882,24 @@
           if (drag.handle.includes("n")) ny = drag.origY + (drag.origH - side);
           nw = side;
           nh = side;
+        } else if (o.type === "image" && drag.origH > 0) {
+          // Lås bildens proportioner så foton aldrig sträcks eller trycks ihop
+          const aspect = drag.origW / drag.origH;
+          if (isCorner) {
+            const scaleW = nw / Math.max(1, drag.origW);
+            const scaleH = nh / Math.max(1, drag.origH);
+            const scale = Math.abs(scaleW - 1) >= Math.abs(scaleH - 1) ? scaleW : scaleH;
+            nw = Math.max(minW, Math.round(drag.origW * scale));
+            nh = Math.max(minH, Math.round(nw / aspect));
+            if (drag.handle.includes("w")) nx = drag.origX + (drag.origW - nw);
+            if (drag.handle.includes("n")) ny = drag.origY + (drag.origH - nh);
+          } else if (drag.handle === "e" || drag.handle === "w") {
+            nh = Math.max(minH, Math.round(nw / aspect));
+            ny = drag.origY + Math.round((drag.origH - nh) / 2);
+          } else if (drag.handle === "n" || drag.handle === "s") {
+            nw = Math.max(minW, Math.round(nh * aspect));
+            nx = drag.origX + Math.round((drag.origW - nw) / 2);
+          }
         } else if (o.type === "text" && drag.origH > 0) {
           // Skala textstorleken mjukt om man drar rutan högre/lägre
           const hRatio = nh / drag.origH;
@@ -851,8 +976,8 @@
         render();
       },
       render,
-      renderClean(outCanvas) {
-        renderSceneToCanvas(outCanvas, scene, { showSelection: false, forPrint: true });
+      renderClean(outCanvas, forPrint = true) {
+        renderSceneToCanvas(outCanvas, scene, { showSelection: false, forPrint });
       },
       updateSelected(patch, recordUndo = false, silentInspector = false) {
         const sel = getSelected();

@@ -1726,12 +1726,23 @@
         b.addEventListener("click", fn);
         return b;
       };
-      rotRow.appendChild(mkImgAct("↺ -90°", "Rotera bild 90° moturs", false, () => {
-        tplEditor.updateSelected({ rotation: (curImgRot + 270) % 360 }, true);
-      }));
-      rotRow.appendChild(mkImgAct("↻ +90°", "Rotera bild 90° medurs", false, () => {
-        tplEditor.updateSelected({ rotation: (curImgRot + 90) % 360 }, true);
-      }));
+      const rotateImg90 = (deltaDeg) => {
+        const nextRot = (curImgRot + deltaDeg) % 360;
+        const cx = sel.x + sel.w / 2;
+        const cy = sel.y + sel.h / 2;
+        let nw = sel.h;
+        let nh = sel.w;
+        const maxW = Math.max(40, LABEL_W - 16);
+        const maxH = Math.max(40, LABEL_H - 16);
+        const fit = Math.min(1, maxW / Math.max(1, nw), maxH / Math.max(1, nh));
+        nw = Math.max(28, Math.round(nw * fit));
+        nh = Math.max(22, Math.round(nh * fit));
+        const nx = Math.round(clamp(cx - nw / 2, 0, Math.max(0, LABEL_W - nw)));
+        const ny = Math.round(clamp(cy - nh / 2, 0, Math.max(0, LABEL_H - nh)));
+        tplEditor.updateSelected({ rotation: nextRot, x: nx, y: ny, w: nw, h: nh }, true);
+      };
+      rotRow.appendChild(mkImgAct("↺ -90°", "Rotera bild 90° moturs", false, () => rotateImg90(270)));
+      rotRow.appendChild(mkImgAct("↻ +90°", "Rotera bild 90° medurs", false, () => rotateImg90(90)));
       rotRow.appendChild(mkImgAct("⇄ Spegelvänd", "Spegelvänd bilden horisontellt", !!sel.flipX, () => {
         tplEditor.updateSelected({ flipX: !sel.flipX }, true);
       }));
@@ -3088,7 +3099,7 @@
         const ed = ensureTemplateEditor();
         if (!ed) return;
         const src = getSourceCanvas("Templates");
-        ed.renderClean(src);
+        ed.renderClean(src, false);
         openZoomModal("Templates", "Mall (utan markeringar)");
       });
     }
