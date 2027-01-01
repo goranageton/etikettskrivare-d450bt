@@ -71,12 +71,15 @@
     </header>
 
     <!-- LABEL SIZE BAR -->
-    <section class="label-size-bar" aria-label="Etikettstorlek">
+    <section id="labelSizeBar" class="label-size-bar" aria-label="Etikettstorlek">
       <div class="size-bar-select">
         <label for="cmbLabelSize">Etikettprofil</label>
-        <select id="cmbLabelSize">
-          <option value="standard-104x54">Standard (104 × 54 mm)</option>
-        </select>
+        <div class="size-bar-select-row">
+          <select id="cmbLabelSize">
+            <option value="standard-104x54">Standard (104 × 54 mm)</option>
+          </select>
+          <button id="btnToggleDims" class="btn-mobile-dims" type="button" aria-expanded="false" title="Visa/dölj bredd, höjd och gap">⚙ Mått</button>
+        </div>
       </div>
       <div class="size-bar-dims">
         <div class="dim-input">
@@ -355,13 +358,14 @@
 
       <!-- PANEL 4: MALLAR (LABELIFE-STIL) -->
       <section id="panelTemplates" class="mode-panel">
+        <button id="btnToggleTplGallery" class="mobile-tpl-toggle" type="button" aria-expanded="true">📂 Dölj mallar (106)</button>
         <div class="tpl-toolbar">
           <input id="txtTplSearch" class="tpl-search" type="search" placeholder="Sök bland 106 mallar (t.ex. nordisk, kalas, skandi, krydda, jul, WiFi)..." autocomplete="off">
           <div id="tplCategoryPills" class="tpl-cats" role="group" aria-label="Mallkategorier"></div>
         </div>
 
         <div class="panel-grid tpl-grid-layout">
-          <div class="col-left">
+          <div class="col-left tpl-col-left">
             <div id="tplGallery" class="tpl-gallery" aria-label="Mallgalleri"></div>
           </div>
 

@@ -2002,6 +2002,18 @@
         state.tplActiveId = item.key;
         renderTemplateGallery();
         loadActiveTemplateIntoEditor();
+        if (window.innerWidth <= 780) {
+          const panel = document.getElementById("panelTemplates");
+          const togBtn = document.getElementById("btnToggleTplGallery");
+          if (panel && !panel.classList.contains("gallery-collapsed")) {
+            panel.classList.add("gallery-collapsed");
+            if (togBtn) {
+              togBtn.setAttribute("aria-expanded", "false");
+              const count = window.LabelTemplates ? window.LabelTemplates.TEMPLATES.length : 106;
+              togBtn.textContent = `📂 Byt mall (${count})`;
+            }
+          }
+        }
       });
 
       el.tplGallery.appendChild(card);
@@ -2744,6 +2756,26 @@
     el.btnSaveSettings.addEventListener("click", saveSettingsModal);
 
     // Label size bar
+    // Mobil-toggles (Mått & Mallgalleri)
+    const btnToggleDims = document.getElementById("btnToggleDims");
+    const sizeBar = document.getElementById("labelSizeBar");
+    if (btnToggleDims && sizeBar) {
+      btnToggleDims.addEventListener("click", () => {
+        const open = sizeBar.classList.toggle("dims-open");
+        btnToggleDims.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+    }
+    const btnToggleTpl = document.getElementById("btnToggleTplGallery");
+    const tplPanel = document.getElementById("panelTemplates");
+    if (btnToggleTpl && tplPanel) {
+      btnToggleTpl.addEventListener("click", () => {
+        const collapsed = tplPanel.classList.toggle("gallery-collapsed");
+        btnToggleTpl.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        const count = window.LabelTemplates ? window.LabelTemplates.TEMPLATES.length : 106;
+        btnToggleTpl.textContent = collapsed ? `📂 Byt mall (${count})` : `📂 Dölj mallar (${count})`;
+      });
+    }
+
     el.cmbLabelSize.addEventListener("change", () => {
       const id = el.cmbLabelSize.value;
       if (id === "custom") {
