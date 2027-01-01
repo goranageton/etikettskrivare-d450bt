@@ -37,7 +37,7 @@ Objektbaserad redigerare i utskriftsläget **Mallar** där text, ikoner, illustr
 _Avoid_: Canvas-editor, ritprogram
 
 **Illustration / Motiv**:
-En av applikationens 270 inbyggda svartvita grafiksymboler (185 vektorikoner + 85 högupplösta 203 DPI-illustrationer) som väljs via det visuella ikon-galleriet.
+En av applikationens 270 inbyggda svartvita grafiksymboler (174 högupplösta 203 DPI-gravyrer + skarpa vektorer för rena symboler som pilar, WiFi, Bluetooth och varning) som väljs via det visuella ikon-galleriet.
 _Avoid_: Clipart, emoji, bildfil
 
 **Etikettram**:
