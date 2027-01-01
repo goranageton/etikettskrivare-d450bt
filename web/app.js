@@ -182,6 +182,7 @@
     btnTplSaveMine: $("btnTplSaveMine"),
     btnEdAddText: $("btnEdAddText"),
     btnEdAddImg: $("btnEdAddImg"),
+    btnEdPasteImg: $("btnEdPasteImg"),
     btnEdAddIcon: $("btnEdAddIcon"),
     btnEdAddQr: $("btnEdAddQr"),
     btnEdAddFrame: $("btnEdAddFrame"),
@@ -2788,6 +2789,7 @@
         ["T", "Text", () => { closeMobileSheet(); el.btnEdAddText && el.btnEdAddText.click(); openMobileSheet("style"); }],
         ["★", "Ikon", () => { closeMobileSheet(); openIconPicker("add"); }],
         ["🖼", "Bild", () => { closeMobileSheet(); el.btnEdAddImg && el.btnEdAddImg.click(); }],
+        ["📋", "Klistra in", () => { closeMobileSheet(); el.btnEdPasteImg && el.btnEdPasteImg.click(); }],
         ["▦", "QR-kod", () => { closeMobileSheet(); el.btnEdAddQr && el.btnEdAddQr.click(); openMobileSheet("style"); }],
         ["▢", "Ram", () => { closeMobileSheet(); el.btnEdAddFrame && el.btnEdAddFrame.click(); openMobileSheet("style"); }]
       ];
@@ -3175,18 +3177,55 @@
         });
       });
     }
-    if (el.btnEdAddImg && el.fileTplImage) {
-      el.btnEdAddImg.addEventListener("click", () => el.fileTplImage.click());
-      el.fileTplImage.addEventListener("change", async () => {
-        const file = el.fileTplImage.files && el.fileTplImage.files[0];
-        el.fileTplImage.value = "";
-        if (!file || !window.LabelEditor) return;
-        try {
-          const { dataUrl, width, height } = await window.LabelEditor.compressImageToDataUrl(file, 1000);
+    const isTemplateStudioActive = () =>
+      state.mode === "Templates" &&
+      el.panelTemplates &&
+      el.panelTemplates.dataset.view === "studio";
+
+    const insertImageIntoTemplate = async (blobOrFile, sourceLabel = "Urklipp") => {
+      if (!blobOrFile || !window.LabelEditor) return;
+      try {
+        const { dataUrl, width, height } = await window.LabelEditor.compressImageToDataUrl(blobOrFile, 1000);
+        const ed = ensureTemplateEditor();
+        if (!ed) return;
+        const sel = ed.getSelected();
+        if (sel && (sel.type === "image" || sel.type === "icon")) {
+          const boxW = Math.max(48, sel.w);
+          const boxH = Math.max(48, sel.h);
+          const ratio = Math.min(boxW / width, boxH / height);
+          const dw = Math.max(36, Math.round(width * ratio));
+          const dh = Math.max(36, Math.round(height * ratio));
+          const cx = sel.x + sel.w / 2;
+          const cy = sel.y + sel.h / 2;
+          const nx = Math.round(clamp(cx - dw / 2, 0, Math.max(0, LABEL_W - dw)));
+          const ny = Math.round(clamp(cy - dh / 2, 0, Math.max(0, LABEL_H - dh)));
+          if (sel.type === "image") {
+            ed.updateSelected({ dataUrl, x: nx, y: ny, w: dw, h: dh, rotation: 0, flipX: false }, true);
+          } else {
+            ed.updateSelected({
+              type: "image",
+              iconId: undefined,
+              color: undefined,
+              dataUrl,
+              x: nx,
+              y: ny,
+              w: dw,
+              h: dh,
+              algo: "Atkinson",
+              cellSize: 1,
+              contrast: 100,
+              brightness: 0,
+              invert: false,
+              thermalComp: true,
+              rotation: 0,
+              flipX: false
+            }, true);
+          }
+          setStatus(`Ersatte markerat objekt med bild (${sourceLabel}).`, "ok");
+        } else {
           const ratio = Math.min((LABEL_W * 0.45) / width, (LABEL_H * 0.7) / height);
           const dw = Math.max(48, Math.round(width * ratio));
           const dh = Math.max(48, Math.round(height * ratio));
-          const ed = ensureTemplateEditor();
           ed.addObject({
             type: "image",
             x: Math.round((LABEL_W - dw) / 2),
@@ -3203,9 +3242,41 @@
             rotation: 0,
             flipX: false
           });
-          setStatus(`Lade till bild "${file.name}" på etiketten.`, "ok");
-        } catch (err) {
-          setStatus(`Bildfel: ${err.message}`, "error");
+          setStatus(`Lade till bild (${sourceLabel}) på etiketten.`, "ok");
+        }
+      } catch (err) {
+        setStatus(`Bildfel: ${err.message}`, "error");
+      }
+    };
+
+    if (el.btnEdAddImg && el.fileTplImage) {
+      el.btnEdAddImg.addEventListener("click", () => el.fileTplImage.click());
+      el.fileTplImage.addEventListener("change", async () => {
+        const file = el.fileTplImage.files && el.fileTplImage.files[0];
+        el.fileTplImage.value = "";
+        if (!file) return;
+        await insertImageIntoTemplate(file, file.name);
+      });
+    }
+    if (el.btnEdPasteImg) {
+      el.btnEdPasteImg.addEventListener("click", async () => {
+        if (!navigator.clipboard || !navigator.clipboard.read) {
+          setStatus("Använd Ctrl+V för att klistra in en bild från urklipp.", "warn");
+          return;
+        }
+        try {
+          const items = await navigator.clipboard.read();
+          for (const item of items) {
+            const imgType = item.types.find((t) => t.startsWith("image/"));
+            if (imgType) {
+              const blob = await item.getType(imgType);
+              await insertImageIntoTemplate(blob, "Urklipp");
+              return;
+            }
+          }
+          setStatus("Det finns ingen bild i urklipp.", "error");
+        } catch {
+          setStatus("Kunde inte läsa urklipp via knapp — tryck Ctrl+V direkt i fönstret.", "warn");
         }
       });
     }
@@ -3473,7 +3544,7 @@
       }
     });
 
-    // Global Ctrl+V paste för bilder
+    // Global Ctrl+V paste för bilder (klistrar in i Mallar Studio om man redigerar en mall, annars i Bild-fliken)
     window.addEventListener("paste", (e) => {
       const items = e.clipboardData && e.clipboardData.items;
       if (!items) return;
@@ -3482,15 +3553,19 @@
           const blob = item.getAsFile();
           if (blob) {
             e.preventDefault();
-            if (state.mode !== "Image") switchMode("Image");
-            loadImageFromBlob(blob, "Urklipp inläst");
+            if (isTemplateStudioActive()) {
+              insertImageIntoTemplate(blob, "Urklipp");
+            } else {
+              if (state.mode !== "Image") switchMode("Image");
+              loadImageFromBlob(blob, "Urklipp inläst");
+            }
             return;
           }
         }
       }
     });
 
-    // Full-window Drag & Drop
+    // Full-window Drag & Drop (släpper direkt i Mallar Studio om man redigerar en mall, annars i Bild-fliken)
     let dragDepth = 0;
     window.addEventListener("dragenter", (e) => {
       e.preventDefault();
@@ -3511,8 +3586,12 @@
       el.dropOverlay.classList.add("hidden");
       const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
       if (file) {
-        switchMode("Image");
-        loadImageFromBlob(file, `Släppt fil: ${file.name}`);
+        if (isTemplateStudioActive()) {
+          insertImageIntoTemplate(file, file.name);
+        } else {
+          switchMode("Image");
+          loadImageFromBlob(file, `Släppt fil: ${file.name}`);
+        }
       }
     });
 
