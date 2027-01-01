@@ -1608,9 +1608,9 @@
 
         const q = (window.__iconPickerQuery || "").trim().toLowerCase();
         const filtered = allIcons.filter((ic) => {
-          if (window.__iconPickerCat !== "Alla" && ic.group !== window.__iconPickerCat) return false;
+          if (window.__iconPickerCat !== "Alla" && ic.group !== window.__iconPickerCat && ic.extraGroup !== window.__iconPickerCat) return false;
           if (!q) return true;
-          const hay = `${ic.label} ${ic.group} ${ic.tags || ""} ${ic.id}`.toLowerCase();
+          const hay = `${ic.label} ${ic.group} ${ic.extraGroup || ""} ${ic.tags || ""} ${ic.id}`.toLowerCase();
           return hay.includes(q);
         });
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = "d450bt-pwa-v30";
+const CACHE_NAME = "d450bt-pwa-v31";
 const SHARE_CACHE = "d450bt-share-v1";
 const ASSETS = [
   "./",
@@ -51,7 +51,22 @@ const ASSETS = [
   "./stickers/bday_twotier.png",
   "./stickers/bday_cake_balloon.png",
   "./stickers/bday_cake_hat.png",
-  "./stickers/bday_cupcake_candle.png"
+  "./stickers/bday_cupcake_candle.png",
+  "./stickers/ill_rosemary.png",
+  "./stickers/ill_chili.png",
+  "./stickers/ill_coffee.png",
+  "./stickers/ill_spicejar.png",
+  "./stickers/ill_honey.png",
+  "./stickers/ill_cat.png",
+  "./stickers/ill_dog.png",
+  "./stickers/ill_owl.png",
+  "./stickers/ill_bear.png",
+  "./stickers/ill_butterfly.png",
+  "./stickers/ill_rose.png",
+  "./stickers/ill_lavender.png",
+  "./stickers/ill_cactus.png",
+  "./stickers/ill_camera.png",
+  "./stickers/ill_guitar.png"
 ];
 
 self.addEventListener("install", (event) => {
