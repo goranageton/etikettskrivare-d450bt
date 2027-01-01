@@ -1704,10 +1704,38 @@
       el.tplInspector.appendChild(inp);
     } else if (sel.type === "image") {
       const algoSel = document.createElement("select");
-      algoSel.innerHTML = '<option value="Atkinson">Atkinson (Dithering)</option><option value="Floyd-Steinberg">Floyd-Steinberg</option><option value="Threshold">Skarp tröskel (Text/Logga)</option>';
+      algoSel.innerHTML =
+        '<option value="Atkinson">Atkinson (Dithering)</option>' +
+        '<option value="Floyd-Steinberg">Floyd-Steinberg</option>' +
+        '<option value="Bayer 4x4">Bayer 4×4 (Raster)</option>' +
+        '<option value="Bayer 8x8">Bayer 8×8 (Fint raster)</option>' +
+        '<option value="Threshold">Ingen (Skarp text/logga)</option>';
       algoSel.value = sel.algo || "Atkinson";
       algoSel.addEventListener("change", () => tplEditor.updateSelected({ algo: algoSel.value }, true));
       el.tplInspector.appendChild(algoSel);
+
+      const rotRow = document.createElement("div");
+      rotRow.className = "ed-fmt-row";
+      const curImgRot = ((Number(sel.rotation) || 0) % 360 + 360) % 360;
+      const mkImgAct = (lbl, title, active, fn) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `ed-toggle-btn${active ? " active" : ""}`;
+        b.textContent = lbl;
+        b.title = title;
+        b.addEventListener("click", fn);
+        return b;
+      };
+      rotRow.appendChild(mkImgAct("↺ -90°", "Rotera bild 90° moturs", false, () => {
+        tplEditor.updateSelected({ rotation: (curImgRot + 270) % 360 }, true);
+      }));
+      rotRow.appendChild(mkImgAct("↻ +90°", "Rotera bild 90° medurs", false, () => {
+        tplEditor.updateSelected({ rotation: (curImgRot + 90) % 360 }, true);
+      }));
+      rotRow.appendChild(mkImgAct("⇄ Spegelvänd", "Spegelvänd bilden horisontellt", !!sel.flipX, () => {
+        tplEditor.updateSelected({ flipX: !sel.flipX }, true);
+      }));
+      el.tplInspector.appendChild(rotRow);
 
       const mkSlider = (label, min, max, val, suffix, key) => {
         const wrap = document.createElement("div");
@@ -1727,8 +1755,21 @@
         wrap.appendChild(h); wrap.appendChild(r);
         return wrap;
       };
+      el.tplInspector.appendChild(mkSlider("Punktstorlek", 1, 4, sel.cellSize ?? 1, " px", "cellSize"));
       el.tplInspector.appendChild(mkSlider("Kontrast", 50, 200, sel.contrast ?? 100, "%", "contrast"));
       el.tplInspector.appendChild(mkSlider("Ljusstyrka", -100, 100, sel.brightness ?? 0, "", "brightness"));
+
+      const isBuiltInSticker = typeof sel.dataUrl === "string" && sel.dataUrl.startsWith("./stickers/");
+      const thermVal = sel.thermalComp !== undefined ? Boolean(sel.thermalComp) : !isBuiltInSticker;
+      const thermLbl = document.createElement("label");
+      thermLbl.className = "checkbox-row";
+      const thermChk = document.createElement("input");
+      thermChk.type = "checkbox";
+      thermChk.checked = thermVal;
+      thermChk.addEventListener("change", () => tplEditor.updateSelected({ thermalComp: thermChk.checked }, true));
+      const thermSp = document.createElement("span"); thermSp.textContent = "Kompensera termisk mörkning (D450BT)";
+      thermLbl.appendChild(thermChk); thermLbl.appendChild(thermSp);
+      el.tplInspector.appendChild(thermLbl);
 
       const invLbl = document.createElement("label");
       invLbl.className = "checkbox-row";
@@ -3130,7 +3171,7 @@
         el.fileTplImage.value = "";
         if (!file || !window.LabelEditor) return;
         try {
-          const { dataUrl, width, height } = await window.LabelEditor.compressImageToDataUrl(file, 800);
+          const { dataUrl, width, height } = await window.LabelEditor.compressImageToDataUrl(file, 1000);
           const ratio = Math.min((LABEL_W * 0.45) / width, (LABEL_H * 0.7) / height);
           const dw = Math.max(48, Math.round(width * ratio));
           const dh = Math.max(48, Math.round(height * ratio));
@@ -3143,9 +3184,13 @@
             h: dh,
             dataUrl,
             algo: "Atkinson",
+            cellSize: 1,
             contrast: 100,
             brightness: 0,
-            invert: false
+            invert: false,
+            thermalComp: true,
+            rotation: 0,
+            flipX: false
           });
           setStatus(`Lade till bild "${file.name}" på etiketten.`, "ok");
         } catch (err) {

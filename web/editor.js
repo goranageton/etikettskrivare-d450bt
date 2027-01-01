@@ -55,7 +55,7 @@
           d[i] = d[i + 1] = d[i + 2] = g;
         }
         ctx.putImageData(id, 0, 0);
-        resolve({ dataUrl: c.toDataURL("image/jpeg", 0.82), width: w, height: h });
+        resolve({ dataUrl: c.toDataURL("image/jpeg", 0.94), width: w, height: h });
       };
       img.onerror = () => {
         URL.revokeObjectURL(url);
@@ -65,55 +65,90 @@
     });
   }
 
-  function getDitheredImageCanvas(obj, img) {
+  const BAYER4 = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5]
+  ];
+  const BAYER8 = [
+    [0, 32, 8, 40, 2, 34, 10, 42],
+    [48, 16, 56, 24, 50, 18, 58, 26],
+    [12, 44, 4, 36, 14, 46, 6, 38],
+    [60, 28, 52, 20, 62, 30, 54, 22],
+    [3, 35, 11, 43, 1, 33, 9, 41],
+    [51, 19, 59, 27, 49, 17, 57, 25],
+    [15, 47, 7, 39, 13, 45, 5, 37],
+    [63, 31, 55, 23, 61, 29, 53, 21]
+  ];
+
+  function getDitheredImageCanvas(obj, img, forPrint = false) {
     const w = Math.max(8, Math.round(obj.w));
     const h = Math.max(8, Math.round(obj.h));
     const algo = obj.algo || "Atkinson";
+    const cellSize = clamp(Math.round(Number(obj.cellSize ?? 1)), 1, 4);
     const contrast = clamp(Number(obj.contrast ?? 100), 50, 200);
     const brightness = clamp(Number(obj.brightness ?? 0), -100, 100);
     const invert = Boolean(obj.invert);
-    const key = `${obj.dataUrl.length}:${obj.dataUrl.slice(-32)}|${w}x${h}|${algo}|${contrast}|${brightness}|${invert ? 1 : 0}`;
+    const isBuiltInSticker = typeof obj.dataUrl === "string" && obj.dataUrl.startsWith("./stickers/");
+    const useThermal = obj.thermalComp !== undefined ? Boolean(obj.thermalComp) : !isBuiltInSticker;
+    const thermalGamma = (forPrint && useThermal && algo !== "Threshold") ? 0.72 : 1.0;
+
+    const key = `${obj.dataUrl.length}:${obj.dataUrl.slice(-32)}|${w}x${h}|c${cellSize}|${algo}|${contrast}|${brightness}|${invert ? 1 : 0}|g${thermalGamma}`;
 
     if (ditherCache.has(key)) return ditherCache.get(key);
-    if (ditherCache.size > 40) ditherCache.clear();
+    if (ditherCache.size > 48) ditherCache.clear();
+
+    const gridW = Math.max(4, Math.floor(w / cellSize));
+    const gridH = Math.max(4, Math.floor(h / cellSize));
 
     const c = document.createElement("canvas");
-    c.width = w;
-    c.height = h;
+    c.width = gridW;
+    c.height = gridH;
     const ctx = c.getContext("2d", { willReadFrequently: true });
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillRect(0, 0, gridW, gridH);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(img, 0, 0, w, h);
+    ctx.drawImage(img, 0, 0, gridW, gridH);
 
-    const imgData = ctx.getImageData(0, 0, w, h);
+    const imgData = ctx.getImageData(0, 0, gridW, gridH);
     const rgba = imgData.data;
-    const gray = new Float32Array(w * h);
+    const gray = new Float32Array(gridW * gridH);
     const cFactor = contrast / 100.0;
 
-    for (let i = 0; i < w * h; i++) {
+    for (let i = 0; i < gridW * gridH; i++) {
       const p = i << 2;
       let luma = 0.299 * rgba[p] + 0.587 * rgba[p + 1] + 0.114 * rgba[p + 2];
       if (invert) luma = 255.0 - luma;
       let val = (luma - 128.0) * cFactor + 128.0 + brightness;
-      gray[i] = val < 0 ? 0 : val > 255 ? 255 : val;
+      if (val < 0) val = 0;
+      else if (val > 255) val = 255;
+      if (thermalGamma !== 1.0 && val > 0 && val < 255) {
+        val = 255.0 * Math.pow(val / 255.0, thermalGamma);
+      }
+      gray[i] = val;
     }
 
     const isAtkinson = algo === "Atkinson";
     const isFS = algo === "Floyd-Steinberg";
+    const isBayer4 = algo === "Bayer 4x4";
+    const isBayer8 = algo === "Bayer 8x8";
 
-    for (let y = 0; y < h; y++) {
-      const row = y * w;
+    for (let y = 0; y < gridH; y++) {
+      const row = y * gridW;
       const rev = (isAtkinson || isFS) && ((y & 1) === 1);
-      const start = rev ? w - 1 : 0;
-      const end = rev ? -1 : w;
+      const start = rev ? gridW - 1 : 0;
+      const end = rev ? -1 : gridW;
       const step = rev ? -1 : 1;
 
       for (let x = start; x !== end; x += step) {
         const idx = row + x;
         const oldVal = gray[idx];
-        const white = oldVal >= 128.0 ? 255 : 0;
+        let thresh = 128.0;
+        if (isBayer4) thresh = (BAYER4[y & 3][x & 3] + 0.5) * 16.0;
+        else if (isBayer8) thresh = (BAYER8[y & 7][x & 7] + 0.5) * 4.0;
+        const white = oldVal >= thresh ? 255 : 0;
         const err = oldVal - white;
         const p = idx << 2;
         rgba[p] = rgba[p + 1] = rgba[p + 2] = white;
@@ -122,23 +157,23 @@
         if (isAtkinson) {
           const e = err * 0.125;
           const x1 = x + step, x2 = x + step * 2;
-          if (x1 >= 0 && x1 < w) gray[idx + step] += e;
-          if (x2 >= 0 && x2 < w) gray[idx + step * 2] += e;
-          if (y + 1 < h) {
-            const r1 = idx + w, xm1 = x - step;
-            if (xm1 >= 0 && xm1 < w) gray[r1 - step] += e;
+          if (x1 >= 0 && x1 < gridW) gray[idx + step] += e;
+          if (x2 >= 0 && x2 < gridW) gray[idx + step * 2] += e;
+          if (y + 1 < gridH) {
+            const r1 = idx + gridW, xm1 = x - step;
+            if (xm1 >= 0 && xm1 < gridW) gray[r1 - step] += e;
             gray[r1] += e;
-            if (x1 >= 0 && x1 < w) gray[r1 + step] += e;
+            if (x1 >= 0 && x1 < gridW) gray[r1 + step] += e;
           }
-          if (y + 2 < h) gray[idx + w * 2] += e;
+          if (y + 2 < gridH) gray[idx + gridW * 2] += e;
         } else if (isFS) {
           const x1 = x + step;
-          if (x1 >= 0 && x1 < w) gray[idx + step] += err * 0.4375;
-          if (y + 1 < h) {
-            const r1 = idx + w, xm1 = x - step;
-            if (xm1 >= 0 && xm1 < w) gray[r1 - step] += err * 0.1875;
+          if (x1 >= 0 && x1 < gridW) gray[idx + step] += err * 0.4375;
+          if (y + 1 < gridH) {
+            const r1 = idx + gridW, xm1 = x - step;
+            if (xm1 >= 0 && xm1 < gridW) gray[r1 - step] += err * 0.1875;
             gray[r1] += err * 0.3125;
-            if (x1 >= 0 && x1 < w) gray[r1 + step] += err * 0.0625;
+            if (x1 >= 0 && x1 < gridW) gray[r1 + step] += err * 0.0625;
           }
         }
       }
@@ -272,7 +307,7 @@
     return lines.length > 0 ? lines : [{ text: "", start: 0, end: 0 }];
   }
 
-  function drawObject(ctx, obj, onAsyncImageLoad) {
+  function drawObject(ctx, obj, onAsyncImageLoad, forPrint = false) {
     ctx.save();
     const A = window.LabelArtwork;
 
@@ -336,9 +371,22 @@
     } else if (obj.type === "image") {
       const img = ensureImageLoaded(obj.dataUrl, onAsyncImageLoad);
       if (img) {
-        const dithered = getDitheredImageCanvas(obj, img);
+        const dithered = getDitheredImageCanvas(obj, img, forPrint);
+        const cx = obj.x + obj.w / 2;
+        const cy = obj.y + obj.h / 2;
+        const rot = ((Number(obj.rotation) || 0) % 360) * (Math.PI / 180);
+        const flipX = obj.flipX ? -1 : 1;
+        ctx.save();
         ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(dithered, Math.round(obj.x), Math.round(obj.y), Math.round(obj.w), Math.round(obj.h));
+        if (rot !== 0 || flipX !== 1) {
+          ctx.translate(cx, cy);
+          if (rot !== 0) ctx.rotate(rot);
+          if (flipX !== 1) ctx.scale(flipX, 1);
+          ctx.drawImage(dithered, Math.round(-obj.w / 2), Math.round(-obj.h / 2), Math.round(obj.w), Math.round(obj.h));
+        } else {
+          ctx.drawImage(dithered, Math.round(obj.x), Math.round(obj.y), Math.round(obj.w), Math.round(obj.h));
+        }
+        ctx.restore();
       }
     } else if (obj.type === "text") {
       const tRot = ((Number(obj.rotation) || 0) % 360) * (Math.PI / 180);
@@ -463,7 +511,7 @@
   }
 
   function renderSceneToCanvas(canvas, scene, opts = {}) {
-    const { showSelection = false, selectedId = null, snapX = false, snapY = false, onAsyncImageLoad = null } = opts;
+    const { showSelection = false, selectedId = null, snapX = false, snapY = false, onAsyncImageLoad = null, forPrint = false } = opts;
     const W = canvas.width;
     const H = canvas.height;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -479,7 +527,7 @@
     ctx.save();
     if (needScale) ctx.scale(sx, sy);
     for (const obj of scene.objects) {
-      drawObject(ctx, obj, onAsyncImageLoad);
+      drawObject(ctx, obj, onAsyncImageLoad, forPrint);
     }
     ctx.restore();
 
@@ -804,7 +852,7 @@
       },
       render,
       renderClean(outCanvas) {
-        renderSceneToCanvas(outCanvas, scene, { showSelection: false });
+        renderSceneToCanvas(outCanvas, scene, { showSelection: false, forPrint: true });
       },
       updateSelected(patch, recordUndo = false, silentInspector = false) {
         const sel = getSelected();
