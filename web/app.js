@@ -1218,13 +1218,18 @@
 
   function renderLayerChips(objects, selectedId) {
     if (!el.tplLayerChips || !tplEditor) return;
+    const countEl = document.getElementById("studioLayersCount");
+    if (countEl) countEl.textContent = String(objects.length);
     el.tplLayerChips.innerHTML = "";
     for (const o of objects) {
       const chip = document.createElement("button");
       chip.type = "button";
       chip.className = "tpl-layer-chip" + (o.id === selectedId ? " active" : "");
       chip.textContent = objChipLabel(o);
-      chip.addEventListener("click", () => tplEditor.selectById(o.id));
+      chip.addEventListener("click", () => {
+        tplEditor.selectById(o.id);
+        if (window.innerWidth <= 780) openMobileSheet("style");
+      });
       el.tplLayerChips.appendChild(chip);
     }
   }
@@ -1523,11 +1528,39 @@
       }
     } else if (sel.type === "icon" && window.LabelArtwork) {
       const A = window.LabelArtwork;
+      const curIc = A.ICONS.find((i) => i.id === sel.iconId) || { id: sel.iconId || "star", label: "Ikon", group: "" };
+      const cleanName = curIc.label.replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").trim() || curIc.label;
+
+      const card = document.createElement("div");
+      card.className = "icon-selected-card";
+      const thumbImg = document.createElement("img");
+      thumbImg.src = getIconThumbUrl(curIc);
+      thumbImg.alt = cleanName;
+      const meta = document.createElement("div");
+      meta.className = "icon-selected-meta";
+      const nm = document.createElement("div");
+      nm.className = "icon-selected-name";
+      nm.textContent = cleanName;
+      const sub = document.createElement("div");
+      sub.className = "icon-selected-sub";
+      sub.textContent = curIc.group || "Ikon / Illustration";
+      meta.appendChild(nm);
+      meta.appendChild(sub);
+      const chBtn = document.createElement("button");
+      chBtn.type = "button";
+      chBtn.className = "btn btn-sm btn-primary";
+      chBtn.textContent = "Byt ikon";
+      chBtn.addEventListener("click", () => openIconPicker("replace"));
+      card.appendChild(thumbImg);
+      card.appendChild(meta);
+      card.appendChild(chBtn);
+      el.tplInspector.appendChild(card);
+
       const ctrlRow = document.createElement("div");
       ctrlRow.className = "ed-fmt-row";
 
       const colSel = document.createElement("select");
-      colSel.style.flex = "1 1 130px";
+      colSel.style.flex = "1 1 120px";
       colSel.innerHTML = '<option value="#000000">Svart ikon</option><option value="#ffffff">Vit ikon (på svart)</option>';
       colSel.value = sel.color || "#000000";
       colSel.addEventListener("change", () => tplEditor.updateSelected({ color: colSel.value }, true));
@@ -1553,108 +1586,6 @@
         tplEditor.updateSelected({ flipX: !sel.flipX }, true);
       }));
       el.tplInspector.appendChild(ctrlRow);
-
-      // Visuellt ikon-galleri med sök + 8 kategorier
-      const allIcons = A.ICONS.filter((ic) => ic.id !== "none");
-      if (!window.__iconThumbCache) window.__iconThumbCache = new Map();
-      const thumbCache = window.__iconThumbCache;
-      const getThumbUrl = (iconObj) => {
-        if (iconObj.stickerSrc) return iconObj.stickerSrc;
-        const iconId = iconObj.id;
-        if (thumbCache.has(iconId)) return thumbCache.get(iconId);
-        const c = document.createElement("canvas");
-        c.width = 44; c.height = 44;
-        const cctx = c.getContext("2d");
-        cctx.fillStyle = "#ffffff";
-        cctx.fillRect(0, 0, 44, 44);
-        A.drawIcon(cctx, iconId, 4, 4, 36, "#000000");
-        const url = c.toDataURL("image/png");
-        thumbCache.set(iconId, url);
-        return url;
-      };
-
-      const searchInp = document.createElement("input");
-      searchInp.type = "search";
-      searchInp.className = "icon-gallery-search";
-      searchInp.placeholder = `Sök bland ${allIcons.length} ikoner (t.ex. jul, katt, pil, kaffe, wifi)...`;
-      searchInp.value = window.__iconPickerQuery || "";
-      el.tplInspector.appendChild(searchInp);
-
-      const catWrap = document.createElement("div");
-      catWrap.className = "icon-cat-pills";
-      const cats = ["Alla", ...(A.ICON_CATEGORIES || Array.from(new Set(allIcons.map((i) => i.group))))];
-      if (!window.__iconPickerCat || !cats.includes(window.__iconPickerCat)) {
-        window.__iconPickerCat = "Alla";
-      }
-      el.tplInspector.appendChild(catWrap);
-
-      const grid = document.createElement("div");
-      grid.className = "icon-grid";
-      el.tplInspector.appendChild(grid);
-
-      const renderIconGrid = () => {
-        catWrap.innerHTML = "";
-        for (const cat of cats) {
-          const p = document.createElement("button");
-          p.type = "button";
-          p.className = `icon-cat-pill${window.__iconPickerCat === cat ? " active" : ""}`;
-          p.textContent = cat;
-          p.addEventListener("click", () => {
-            window.__iconPickerCat = cat;
-            renderIconGrid();
-          });
-          catWrap.appendChild(p);
-        }
-
-        const q = (window.__iconPickerQuery || "").trim().toLowerCase();
-        const filtered = allIcons.filter((ic) => {
-          if (window.__iconPickerCat !== "Alla" && ic.group !== window.__iconPickerCat && ic.extraGroup !== window.__iconPickerCat) return false;
-          if (!q) return true;
-          const hay = `${ic.label} ${ic.group} ${ic.extraGroup || ""} ${ic.tags || ""} ${ic.id}`.toLowerCase();
-          return hay.includes(q);
-        });
-
-        grid.innerHTML = "";
-        if (filtered.length === 0) {
-          const empty = document.createElement("div");
-          empty.style.gridColumn = "1 / -1";
-          empty.style.padding = "12px";
-          empty.style.textAlign = "center";
-          empty.style.fontSize = "12px";
-          empty.style.color = "var(--text-muted)";
-          empty.textContent = "Inga ikoner matchade sökningen.";
-          grid.appendChild(empty);
-          return;
-        }
-
-        for (const ic of filtered) {
-          const cell = document.createElement("button");
-          cell.type = "button";
-          cell.className = `icon-cell${sel.iconId === ic.id ? " active" : ""}`;
-          const cleanName = ic.label.replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").trim() || ic.label;
-          cell.title = `${cleanName} (${ic.group})`;
-          const img = document.createElement("img");
-          img.src = getThumbUrl(ic);
-          img.loading = "lazy";
-          img.alt = cleanName;
-          const sp = document.createElement("span");
-          sp.textContent = cleanName;
-          cell.appendChild(img);
-          cell.appendChild(sp);
-          cell.addEventListener("click", () => {
-            tplEditor.updateSelected({ iconId: ic.id }, true);
-          });
-          grid.appendChild(cell);
-        }
-      };
-
-      searchInp.addEventListener("input", () => {
-        window.__iconPickerQuery = searchInp.value;
-        if (searchInp.value.trim()) window.__iconPickerCat = "Alla";
-        renderIconGrid();
-      });
-
-      renderIconGrid();
     } else if (sel.type === "frame" && window.LabelArtwork) {
       const A = window.LabelArtwork;
       if (!window.__frameThumbCache) window.__frameThumbCache = new Map();
@@ -2002,18 +1933,7 @@
         state.tplActiveId = item.key;
         renderTemplateGallery();
         loadActiveTemplateIntoEditor();
-        if (window.innerWidth <= 780) {
-          const panel = document.getElementById("panelTemplates");
-          const togBtn = document.getElementById("btnToggleTplGallery");
-          if (panel && !panel.classList.contains("gallery-collapsed")) {
-            panel.classList.add("gallery-collapsed");
-            if (togBtn) {
-              togBtn.setAttribute("aria-expanded", "false");
-              const count = window.LabelTemplates ? window.LabelTemplates.TEMPLATES.length : 106;
-              togBtn.textContent = `📂 Byt mall (${count})`;
-            }
-          }
-        }
+        setTemplatesView("studio");
       });
 
       el.tplGallery.appendChild(card);
@@ -2452,6 +2372,7 @@
     el.panelImage.classList.toggle("active", mode === "Image");
     if (el.panelTemplates) el.panelTemplates.classList.toggle("active", mode === "Templates");
     if (el.panelPortrait) el.panelPortrait.classList.toggle("active", mode === "Portrait");
+    syncStudioBodyClass();
 
     if (mode === "Address") {
       updateAddressPreview();
@@ -2732,6 +2653,269 @@
   // =========================================================================
   // EVENT WIRING
   // =========================================================================
+  // =========================================================================
+  // STUDIO VIEW SWITCHER, ICON PICKER MODAL & MOBILE BOTTOM SHEET
+  // =========================================================================
+  let activeMobileSheet = null;
+  let iconPickerMode = "add";
+
+  function getIconThumbUrl(iconObj) {
+    if (!iconObj) return "";
+    if (iconObj.stickerSrc) return iconObj.stickerSrc;
+    const A = window.LabelArtwork;
+    if (!window.__iconThumbCache) window.__iconThumbCache = new Map();
+    const cache = window.__iconThumbCache;
+    if (cache.has(iconObj.id)) return cache.get(iconObj.id);
+    const c = document.createElement("canvas");
+    c.width = 48; c.height = 48;
+    const cctx = c.getContext("2d");
+    cctx.fillStyle = "#ffffff";
+    cctx.fillRect(0, 0, 48, 48);
+    if (A) A.drawIcon(cctx, iconObj.id, 4, 4, 40, "#000000");
+    const url = c.toDataURL("image/png");
+    cache.set(iconObj.id, url);
+    return url;
+  }
+
+  function syncStudioBodyClass() {
+    const inStudio = state.mode === "Templates" && el.panelTemplates && el.panelTemplates.dataset.view === "studio";
+    document.body.classList.toggle("studio-active", Boolean(inStudio));
+  }
+
+  function closeMobileSheet() {
+    activeMobileSheet = null;
+    const sheet = document.getElementById("studioSheet");
+    const backdrop = document.getElementById("studioSheetBackdrop");
+    const body = document.getElementById("studioSheetBody");
+    const pane = document.getElementById("studioInspectorPane");
+    const drawer = document.getElementById("tplLayersDrawer");
+    if (el.tplInspector && pane && el.tplInspector.parentElement !== pane) {
+      pane.appendChild(el.tplInspector);
+    }
+    if (el.tplLayerChips && drawer && el.tplLayerChips.parentElement !== drawer) {
+      drawer.appendChild(el.tplLayerChips);
+    }
+    if (body) body.innerHTML = "";
+    if (sheet) sheet.classList.add("hidden");
+    if (backdrop) backdrop.classList.add("hidden");
+    ["btnMobAdd", "btnMobStyle", "btnMobLayers"].forEach((id) => {
+      const b = document.getElementById(id);
+      if (b) b.classList.remove("active");
+    });
+  }
+
+  function openMobileSheet(kind) {
+    if (activeMobileSheet === kind) {
+      closeMobileSheet();
+      return;
+    }
+    closeMobileSheet();
+    const sheet = document.getElementById("studioSheet");
+    const backdrop = document.getElementById("studioSheetBackdrop");
+    const titleEl = document.getElementById("studioSheetTitle");
+    const body = document.getElementById("studioSheetBody");
+    if (!sheet || !body) return;
+
+    activeMobileSheet = kind;
+    body.innerHTML = "";
+    if (kind === "style") {
+      if (titleEl) titleEl.textContent = "Stil & egenskaper";
+      if (el.tplInspector) body.appendChild(el.tplInspector);
+      const b = document.getElementById("btnMobStyle");
+      if (b) b.classList.add("active");
+    } else if (kind === "layers") {
+      if (titleEl) titleEl.textContent = "Objekt på etiketten (Lager)";
+      if (el.tplLayerChips) body.appendChild(el.tplLayerChips);
+      const b = document.getElementById("btnMobLayers");
+      if (b) b.classList.add("active");
+    } else if (kind === "add") {
+      if (titleEl) titleEl.textContent = "Lägg till objekt";
+      const grid = document.createElement("div");
+      grid.className = "mob-add-grid";
+      const tiles = [
+        ["T", "Text", () => { closeMobileSheet(); el.btnEdAddText && el.btnEdAddText.click(); openMobileSheet("style"); }],
+        ["★", "Ikon", () => { closeMobileSheet(); openIconPicker("add"); }],
+        ["🖼", "Bild", () => { closeMobileSheet(); el.btnEdAddImg && el.btnEdAddImg.click(); }],
+        ["▦", "QR-kod", () => { closeMobileSheet(); el.btnEdAddQr && el.btnEdAddQr.click(); openMobileSheet("style"); }],
+        ["▢", "Ram", () => { closeMobileSheet(); el.btnEdAddFrame && el.btnEdAddFrame.click(); openMobileSheet("style"); }]
+      ];
+      for (const [ic, lbl, fn] of tiles) {
+        const t = document.createElement("button");
+        t.type = "button";
+        t.className = "mob-add-tile";
+        t.innerHTML = `<span>${ic}</span><span>${lbl}</span>`;
+        t.addEventListener("click", fn);
+        grid.appendChild(t);
+      }
+      body.appendChild(grid);
+      const b = document.getElementById("btnMobAdd");
+      if (b) b.classList.add("active");
+    }
+    sheet.classList.remove("hidden");
+    if (backdrop) backdrop.classList.remove("hidden");
+  }
+
+  function setTemplatesView(view) {
+    if (!el.panelTemplates) return;
+    el.panelTemplates.dataset.view = view;
+    closeMobileSheet();
+    syncStudioBodyClass();
+    if (view === "studio") {
+      const ed = ensureTemplateEditor();
+      if (ed) ed.render();
+      if (window.innerWidth <= 780) window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      renderTemplateGallery();
+    }
+  }
+
+  function closeIconPicker() {
+    const modal = document.getElementById("iconPickerModal");
+    if (modal) modal.classList.add("hidden");
+  }
+
+  function openIconPicker(mode = "add") {
+    const A = window.LabelArtwork;
+    const modal = document.getElementById("iconPickerModal");
+    const searchInp = document.getElementById("iconPickerSearch");
+    const catWrap = document.getElementById("iconPickerCats");
+    const grid = document.getElementById("iconPickerGrid");
+    const titleEl = document.getElementById("iconPickerTitle");
+    if (!A || !modal || !grid) return;
+
+    iconPickerMode = mode;
+    const allIcons = A.ICONS.filter((ic) => ic.id !== "none");
+    if (titleEl) {
+      titleEl.textContent = mode === "replace"
+        ? `Byt ikon eller illustration (${allIcons.length})`
+        : `Lägg till ikon eller illustration (${allIcons.length})`;
+    }
+
+    const cats = ["Alla", ...(A.ICON_CATEGORIES || Array.from(new Set(allIcons.map((i) => i.group))))];
+    if (!window.__iconPickerCat || !cats.includes(window.__iconPickerCat)) {
+      window.__iconPickerCat = "Illustrationer";
+    }
+    if (searchInp) searchInp.value = window.__iconPickerQuery || "";
+
+    const curSel = tplEditor ? tplEditor.getSelected() : null;
+    const activeIconId = (mode === "replace" && curSel && curSel.type === "icon") ? curSel.iconId : null;
+
+    const renderGrid = () => {
+      if (catWrap) {
+        catWrap.innerHTML = "";
+        for (const cat of cats) {
+          const p = document.createElement("button");
+          p.type = "button";
+          p.className = `icon-cat-pill${window.__iconPickerCat === cat ? " active" : ""}`;
+          p.textContent = cat;
+          p.addEventListener("click", () => {
+            window.__iconPickerCat = cat;
+            renderGrid();
+          });
+          catWrap.appendChild(p);
+        }
+      }
+      const q = (window.__iconPickerQuery || "").trim().toLowerCase();
+      const filtered = allIcons.filter((ic) => {
+        if (window.__iconPickerCat !== "Alla" && ic.group !== window.__iconPickerCat && ic.extraGroup !== window.__iconPickerCat) return false;
+        if (!q) return true;
+        const hay = `${ic.label} ${ic.group} ${ic.extraGroup || ""} ${ic.tags || ""} ${ic.id}`.toLowerCase();
+        return hay.includes(q);
+      });
+      grid.innerHTML = "";
+      if (filtered.length === 0) {
+        const empty = document.createElement("div");
+        empty.style.gridColumn = "1 / -1";
+        empty.style.padding = "16px";
+        empty.style.textAlign = "center";
+        empty.style.fontSize = "13px";
+        empty.style.color = "var(--text-muted)";
+        empty.textContent = "Inga ikoner matchade sökningen.";
+        grid.appendChild(empty);
+        return;
+      }
+      for (const ic of filtered) {
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = `icon-cell${activeIconId === ic.id ? " active" : ""}`;
+        const cleanName = ic.label.replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").trim() || ic.label;
+        cell.title = `${cleanName} (${ic.extraGroup || ic.group})`;
+        const img = document.createElement("img");
+        img.src = getIconThumbUrl(ic);
+        img.loading = "lazy";
+        img.alt = cleanName;
+        const sp = document.createElement("span");
+        sp.textContent = cleanName;
+        cell.appendChild(img);
+        cell.appendChild(sp);
+        cell.addEventListener("click", () => {
+          const ed = ensureTemplateEditor();
+          if (ed) {
+            if (iconPickerMode === "replace" && ed.getSelected() && ed.getSelected().type === "icon") {
+              ed.updateSelected({ iconId: ic.id }, true);
+            } else {
+              const s = Math.round(Math.min(LABEL_W, LABEL_H) * 0.42);
+              ed.addObject({
+                type: "icon",
+                x: Math.round((LABEL_W - s) / 2),
+                y: Math.round((LABEL_H - s) / 2),
+                w: s,
+                h: s,
+                iconId: ic.id,
+                color: "#000000"
+              });
+            }
+          }
+          closeIconPicker();
+        });
+        grid.appendChild(cell);
+      }
+    };
+
+    if (searchInp) {
+      searchInp.oninput = () => {
+        window.__iconPickerQuery = searchInp.value;
+        if (searchInp.value.trim()) window.__iconPickerCat = "Alla";
+        renderGrid();
+      };
+    }
+
+    renderGrid();
+    modal.classList.remove("hidden");
+    if (searchInp && window.innerWidth > 780) searchInp.focus();
+  }
+
+  function openBlankLabelInStudio() {
+    const ed = ensureTemplateEditor();
+    if (!ed) return;
+    if (el.tplActiveName) el.tplActiveName.textContent = "Tom etikett";
+    ed.loadScene({
+      baseW: LABEL_W,
+      baseH: LABEL_H,
+      objects: [
+        {
+          id: `text_${Date.now()}`,
+          type: "text",
+          x: Math.round(LABEL_W * 0.15),
+          y: Math.round(LABEL_H * 0.34),
+          w: Math.round(LABEL_W * 0.70),
+          h: Math.round(LABEL_H * 0.32),
+          text: "Ny etikett",
+          font: "Montserrat",
+          fontSize: Math.max(28, Math.round(LABEL_H * 0.15)),
+          bold: true,
+          italic: false,
+          underline: false,
+          align: "center",
+          inverted: false,
+          color: "#000000"
+        }
+      ]
+    }, true);
+    tplEditorInitialized = true;
+    setTemplatesView("studio");
+  }
+
   function wireEvents() {
     const reqAddr = debounce(updateAddressPreview, 45);
     const reqFreetext = debounce(updateFreetextPreview, 40);
@@ -2756,7 +2940,7 @@
     el.btnSaveSettings.addEventListener("click", saveSettingsModal);
 
     // Label size bar
-    // Mobil-toggles (Mått & Mallgalleri)
+    // Mobil-toggle för Mått + Studio-navigering (Byt mall, Tom etikett, Skriv ut, Lager, Ikon-popup, Mobile Sheet)
     const btnToggleDims = document.getElementById("btnToggleDims");
     const sizeBar = document.getElementById("labelSizeBar");
     if (btnToggleDims && sizeBar) {
@@ -2765,16 +2949,49 @@
         btnToggleDims.setAttribute("aria-expanded", open ? "true" : "false");
       });
     }
-    const btnToggleTpl = document.getElementById("btnToggleTplGallery");
-    const tplPanel = document.getElementById("panelTemplates");
-    if (btnToggleTpl && tplPanel) {
-      btnToggleTpl.addEventListener("click", () => {
-        const collapsed = tplPanel.classList.toggle("gallery-collapsed");
-        btnToggleTpl.setAttribute("aria-expanded", collapsed ? "false" : "true");
-        const count = window.LabelTemplates ? window.LabelTemplates.TEMPLATES.length : 106;
-        btnToggleTpl.textContent = collapsed ? `📂 Byt mall (${count})` : `📂 Dölj mallar (${count})`;
+    const btnTplBlank = document.getElementById("btnTplBlank");
+    if (btnTplBlank) btnTplBlank.addEventListener("click", openBlankLabelInStudio);
+    const btnTplBack = document.getElementById("btnTplBackToGallery");
+    if (btnTplBack) btnTplBack.addEventListener("click", () => setTemplatesView("gallery"));
+    const btnStudioPrint = document.getElementById("btnStudioPrint");
+    if (btnStudioPrint) btnStudioPrint.addEventListener("click", handlePrint);
+
+    const btnStudioLayers = document.getElementById("btnStudioLayers");
+    const layersDrawer = document.getElementById("tplLayersDrawer");
+    const btnCloseLayers = document.getElementById("btnCloseLayersDrawer");
+    if (btnStudioLayers && layersDrawer) {
+      btnStudioLayers.addEventListener("click", () => {
+        const open = !layersDrawer.classList.toggle("hidden");
+        btnStudioLayers.classList.toggle("active", open);
       });
     }
+    if (btnCloseLayers && layersDrawer) {
+      btnCloseLayers.addEventListener("click", () => {
+        layersDrawer.classList.add("hidden");
+        if (btnStudioLayers) btnStudioLayers.classList.remove("active");
+      });
+    }
+
+    const iconModal = document.getElementById("iconPickerModal");
+    const btnCloseIconModal = document.getElementById("btnCloseIconPicker");
+    if (btnCloseIconModal) btnCloseIconModal.addEventListener("click", closeIconPicker);
+    if (iconModal) {
+      iconModal.addEventListener("click", (e) => { if (e.target === iconModal) closeIconPicker(); });
+    }
+
+    const btnMobAdd = document.getElementById("btnMobAdd");
+    const btnMobStyle = document.getElementById("btnMobStyle");
+    const btnMobLayers = document.getElementById("btnMobLayers");
+    const btnMobDelete = document.getElementById("btnMobDelete");
+    const btnCloseSheet = document.getElementById("btnCloseStudioSheet");
+    const sheetBackdrop = document.getElementById("studioSheetBackdrop");
+    if (btnMobAdd) btnMobAdd.addEventListener("click", () => openMobileSheet("add"));
+    if (btnMobStyle) btnMobStyle.addEventListener("click", () => openMobileSheet("style"));
+    if (btnMobLayers) btnMobLayers.addEventListener("click", () => openMobileSheet("layers"));
+    if (btnMobDelete) btnMobDelete.addEventListener("click", () => { if (tplEditor) tplEditor.deleteSelected(); });
+    if (btnCloseSheet) btnCloseSheet.addEventListener("click", closeMobileSheet);
+    if (sheetBackdrop) sheetBackdrop.addEventListener("click", closeMobileSheet);
+    window.addEventListener("resize", () => { if (window.innerWidth > 780 && activeMobileSheet) closeMobileSheet(); });
 
     el.cmbLabelSize.addEventListener("change", () => {
       const id = el.cmbLabelSize.value;
@@ -2868,20 +3085,7 @@
       });
     }
     if (el.btnEdAddIcon) {
-      el.btnEdAddIcon.addEventListener("click", () => {
-        const ed = ensureTemplateEditor();
-        if (!ed) return;
-        const s = Math.round(Math.min(LABEL_W, LABEL_H) * 0.32);
-        ed.addObject({
-          type: "icon",
-          x: Math.round((LABEL_W - s) / 2),
-          y: Math.round((LABEL_H - s) / 2),
-          w: s,
-          h: s,
-          iconId: "star",
-          color: "#000000"
-        });
-      });
+      el.btnEdAddIcon.addEventListener("click", () => openIconPicker("add"));
     }
     if (el.btnEdAddQr) {
       el.btnEdAddQr.addEventListener("click", () => {
