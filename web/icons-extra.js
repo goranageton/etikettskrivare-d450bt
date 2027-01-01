@@ -53,7 +53,58 @@
     { id: "stk_ill_lavender",     label: "Lavendel",              src: "./stickers/ill_lavender.png",     extraGroup: "Djur & Natur",    tags: "lavendel blomma doft ört natur gravyr" },
     { id: "stk_ill_cactus",       label: "Kaktus i kruka",        src: "./stickers/ill_cactus.png",       extraGroup: "Djur & Natur",    tags: "kaktus växt kruka blomma gravyr" },
     { id: "stk_ill_camera",       label: "Retro-kamera",          src: "./stickers/ill_camera.png",       extraGroup: "Hem & Verktyg",   tags: "kamera foto retro hobby gravyr" },
-    { id: "stk_ill_guitar",       label: "Akustisk Gitarr",       src: "./stickers/ill_guitar.png",       extraGroup: "Present & Fest",  tags: "gitarr musik instrument fest hobby gravyr" }
+    { id: "stk_ill_guitar",       label: "Akustisk Gitarr",       src: "./stickers/ill_guitar.png",       extraGroup: "Present & Fest",  tags: "gitarr musik instrument fest hobby gravyr" },
+    // 50 nya ComfyUI FLUX.2 Klein gravyr-illustrationer (Kryddor, Kök, Frys & Present)
+    { id: "stk_ill2_basil",       label: "Basilika",              src: "./stickers/ill2_basil.png",       extraGroup: "Kök & Mat",       tags: "basilika krydda ört kök gravyr" },
+    { id: "stk_ill2_oregano",     label: "Oregano",               src: "./stickers/ill2_oregano.png",     extraGroup: "Kök & Mat",       tags: "oregano krydda ört pizza kök gravyr" },
+    { id: "stk_ill2_thyme",       label: "Timjan",                src: "./stickers/ill2_thyme.png",       extraGroup: "Kök & Mat",       tags: "timjan krydda ört kök gravyr" },
+    { id: "stk_ill2_dill",        label: "Dill",                  src: "./stickers/ill2_dill.png",        extraGroup: "Kök & Mat",       tags: "dill krydda ört fisk kök gravyr" },
+    { id: "stk_ill2_parsley",     label: "Persilja",              src: "./stickers/ill2_parsley.png",     extraGroup: "Kök & Mat",       tags: "persilja krydda ört kök gravyr" },
+    { id: "stk_ill2_cinnamon",    label: "Kanelstänger",          src: "./stickers/ill2_cinnamon.png",    extraGroup: "Kök & Mat",       tags: "kanel kanelstång krydda bak jul gravyr" },
+    { id: "stk_ill2_staranise",   label: "Stjärnanis",            src: "./stickers/ill2_staranise.png",   extraGroup: "Kök & Mat",       tags: "stjärnanis anis krydda jul glögg gravyr" },
+    { id: "stk_ill2_cardamom",    label: "Kardemumma",            src: "./stickers/ill2_cardamom.png",    extraGroup: "Kök & Mat",       tags: "kardemumma krydda bak bullar gravyr" },
+    { id: "stk_ill2_peppercorn",  label: "Pepparkorn",            src: "./stickers/ill2_peppercorn.png",  extraGroup: "Kök & Mat",       tags: "peppar svartpeppar krydda kök gravyr" },
+    { id: "stk_ill2_garlic",      label: "Vitlök",                src: "./stickers/ill2_garlic.png",      extraGroup: "Kök & Mat",       tags: "vitlök krydda matlagning kök gravyr" },
+    { id: "stk_ill2_ginger",      label: "Ingefära",              src: "./stickers/ill2_ginger.png",      extraGroup: "Kök & Mat",       tags: "ingefära rot krydda te kök gravyr" },
+    { id: "stk_ill2_saffron",     label: "Saffran",               src: "./stickers/ill2_saffron.png",     extraGroup: "Kök & Mat",       tags: "saffran krokus krydda lussebullar jul gravyr" },
+    { id: "stk_ill2_bayleaf",     label: "Lagerblad",             src: "./stickers/ill2_bayleaf.png",     extraGroup: "Kök & Mat",       tags: "lagerblad blad krydda gryta kök gravyr" },
+    { id: "stk_ill2_paprika",     label: "Paprika",               src: "./stickers/ill2_paprika.png",     extraGroup: "Kök & Mat",       tags: "paprika grönsak krydda kök gravyr" },
+    { id: "stk_ill2_mill",        label: "Pepparkvarn",           src: "./stickers/ill2_mill.png",        extraGroup: "Kök & Mat",       tags: "pepparkvarn saltkvarn krydda kök gravyr" },
+    { id: "stk_ill2_masonjar",    label: "Konservburk",           src: "./stickers/ill2_masonjar.png",    extraGroup: "Kök & Mat",       tags: "glasburk burk skafferi inläggning kök gravyr" },
+    { id: "stk_ill2_sourdough",   label: "Surdegsbröd",           src: "./stickers/ill2_sourdough.png",   extraGroup: "Kök & Mat",       tags: "bröd surdeg limpa baka kök frys gravyr" },
+    { id: "stk_ill2_pasta",       label: "Pasta & Spaghetti",     src: "./stickers/ill2_pasta.png",       extraGroup: "Kök & Mat",       tags: "pasta spaghetti skafferi mat kök gravyr" },
+    { id: "stk_ill2_oliveoil",    label: "Olivolja",              src: "./stickers/ill2_oliveoil.png",    extraGroup: "Kök & Mat",       tags: "olivolja olja flaska kök gravyr" },
+    { id: "stk_ill2_baking",      label: "Kavel & Visp",          src: "./stickers/ill2_baking.png",      extraGroup: "Kök & Mat",       tags: "baka kavel visp bakning kök gravyr" },
+    { id: "stk_ill2_teapot",      label: "Tekanna",               src: "./stickers/ill2_teapot.png",      extraGroup: "Kök & Mat",       tags: "te tekanna fika dryck kök gravyr" },
+    { id: "stk_ill2_flourbag",    label: "Mjöl- / Sockerpåse",    src: "./stickers/ill2_flourbag.png",    extraGroup: "Kök & Mat",       tags: "mjöl socker skafferi bak kök gravyr" },
+    { id: "stk_ill2_jamjar",      label: "Syltburk",              src: "./stickers/ill2_jamjar.png",      extraGroup: "Kök & Mat",       tags: "sylt marmelad burk hemgjord kök gravyr" },
+    { id: "stk_ill2_apple",       label: "Äpple",                 src: "./stickers/ill2_apple.png",       extraGroup: "Kök & Mat",       tags: "äpple frukt must kök gravyr" },
+    { id: "stk_ill2_strawberry",  label: "Jordgubbar",            src: "./stickers/ill2_strawberry.png",  extraGroup: "Kök & Mat",       tags: "jordgubbe bär sylt sommar frys gravyr" },
+    { id: "stk_ill2_lemon",       label: "Citron",                src: "./stickers/ill2_lemon.png",       extraGroup: "Kök & Mat",       tags: "citron citrus frukt kök gravyr" },
+    { id: "stk_ill2_chanterelle", label: "Kantareller",           src: "./stickers/ill2_chanterelle.png", extraGroup: "Kök & Mat",       tags: "kantarell svamp skog frys kök gravyr" },
+    { id: "stk_ill2_cheese",      label: "Ostbit",                src: "./stickers/ill2_cheese.png",      extraGroup: "Kök & Mat",       tags: "ost mejeri kyl kök gravyr" },
+    { id: "stk_ill2_stewpot",     label: "Gryta / Hemlagat",      src: "./stickers/ill2_stewpot.png",     extraGroup: "Kök & Mat",       tags: "gryta matlåda frys hemlagat kök gravyr" },
+    { id: "stk_ill2_salmon",      label: "Fisk / Lax",            src: "./stickers/ill2_salmon.png",      extraGroup: "Kök & Mat",       tags: "fisk lax frys matlåda kök gravyr" },
+    { id: "stk_ill2_chicken",     label: "Kyckling / Höna",       src: "./stickers/ill2_chicken.png",     extraGroup: "Kök & Mat",       tags: "kyckling fågel frys matlåda kök gravyr" },
+    { id: "stk_ill2_soupbowl",    label: "Soppskål",              src: "./stickers/ill2_soupbowl.png",    extraGroup: "Kök & Mat",       tags: "soppa skål frys matlåda varmt kök gravyr" },
+    { id: "stk_ill2_berries",     label: "Hallon & Björnbär",     src: "./stickers/ill2_berries.png",     extraGroup: "Kök & Mat",       tags: "hallon björnbär bär frys sylt gravyr" },
+    { id: "stk_ill2_veggies",     label: "Morötter & Grönsaker",  src: "./stickers/ill2_veggies.png",     extraGroup: "Kök & Mat",       tags: "grönsaker morot ärtor frys kök gravyr" },
+    { id: "stk_ill2_pizza",       label: "Pizzabit",              src: "./stickers/ill2_pizza.png",       extraGroup: "Kök & Mat",       tags: "pizza mat frys kök gravyr" },
+    { id: "stk_ill2_cinnamonbun", label: "Kanelbulle",            src: "./stickers/ill2_cinnamonbun.png", extraGroup: "Kök & Mat",       tags: "kanelbulle bulle fika frys baka gravyr" },
+    { id: "stk_ill2_icecream",    label: "Glass",                 src: "./stickers/ill2_icecream.png",    extraGroup: "Kök & Mat",       tags: "glass frys efterrätt sommar gravyr" },
+    { id: "stk_ill2_snowflake",   label: "Iskristall / Frys",     src: "./stickers/ill2_snowflake.png",   extraGroup: "Kök & Mat",       tags: "iskristall snöflinga frys kallt vinter gravyr" },
+    { id: "stk_ill2_giftbox",     label: "Presentpaket (Gravyr)", src: "./stickers/ill2_giftbox.png",     extraGroup: "Present & Fest",  tags: "present paket rosett gåva fest gravyr" },
+    { id: "stk_ill2_champagne",   label: "Champagneglas",         src: "./stickers/ill2_champagne.png",   extraGroup: "Present & Fest",  tags: "champagne skål nyår bröllop fest gravyr" },
+    { id: "stk_ill2_heartwreath", label: "Hjärtkrans",            src: "./stickers/ill2_heartwreath.png", extraGroup: "Present & Fest",  tags: "hjärta krans kärlek bröllop present gravyr" },
+    { id: "stk_ill2_crown",       label: "Kungakrona",            src: "./stickers/ill2_crown.png",       extraGroup: "Present & Fest",  tags: "krona vip kung drottning present fest gravyr" },
+    { id: "stk_ill2_balloons",    label: "Festballonger",         src: "./stickers/ill2_balloons.png",    extraGroup: "Present & Fest",  tags: "ballonger kalas födelsedag fest gravyr" },
+    { id: "stk_ill2_loveletter",  label: "Kärleksbrev & Sigill",  src: "./stickers/ill2_loveletter.png",  extraGroup: "Present & Fest",  tags: "brev kuvert sigill hjärta present gravyr" },
+    { id: "stk_ill2_fireworks",   label: "Fyrverkeri",            src: "./stickers/ill2_fireworks.png",   extraGroup: "Present & Fest",  tags: "fyrverkeri nyår fest kalas gravyr" },
+    { id: "stk_ill2_partycake",   label: "Festtårta",             src: "./stickers/ill2_partycake.png",   extraGroup: "Present & Fest",  tags: "tårta födelsedag kalas fest gravyr" },
+    { id: "stk_ill2_rings",       label: "Bröllopsringar",        src: "./stickers/ill2_rings.png",       extraGroup: "Present & Fest",  tags: "ringar bröllop kärlek förlovning present gravyr" },
+    { id: "stk_ill2_bouquet",     label: "Blomsterbukett",        src: "./stickers/ill2_bouquet.png",     extraGroup: "Present & Fest",  tags: "bukett blommor rosor present grattis gravyr" },
+    { id: "stk_ill2_ribbon",      label: "Sidenrosett",           src: "./stickers/ill2_ribbon.png",      extraGroup: "Present & Fest",  tags: "rosett band present dekor fest gravyr" },
+    { id: "stk_ill2_stars",       label: "Stjärnregn",            src: "./stickers/ill2_stars.png",       extraGroup: "Present & Fest",  tags: "stjärnor gnista fest present jul gravyr" }
   ];
 
   // Mappa om befintliga 39 handritade ikoner till de 8 nya kategorierna + sökord
@@ -395,8 +446,55 @@
     STICKER_MAP.set(st.id, st.src);
   }
 
+  // Uppgradera befintliga vektorikon-ID:n som redan har motsvarande högupplöst gravyr!
+  const ICON_UPGRADE_MAP = {
+    santa:        "./stickers/xmas_santa.png",
+    reindeer:     "./stickers/xmas_reindeer.png",
+    xmastree:     "./stickers/xmas_tree.png",
+    gingerbread:  "./stickers/xmas_gingerbread.png",
+    stocking:     "./stickers/xmas_mod_stocking.png",
+    wreath:       "./stickers/xmas_mod_wreath.png",
+    snowflake:    "./stickers/ill2_snowflake.png",
+    gift:         "./stickers/ill2_giftbox.png",
+    cake:         "./stickers/bday_twotier.png",
+    balloons:     "./stickers/ill2_balloons.png",
+    champagne:    "./stickers/ill2_champagne.png",
+    crown:        "./stickers/ill2_crown.png",
+    envelope:     "./stickers/ill2_loveletter.png",
+    flower:       "./stickers/ill_rose.png",
+    coffee:       "./stickers/ill_coffee.png",
+    jar:          "./stickers/ill_spicejar.png",
+    leaf:         "./stickers/ill_rosemary.png",
+    x_bauble:     "./stickers/xmas_bauble.png",
+    x_star_big:   "./stickers/xmas_star.png",
+    x_ribbon:     "./stickers/ill2_ribbon.png",
+    x_firework:   "./stickers/ill2_fireworks.png",
+    x_guitar:     "./stickers/ill_guitar.png",
+    x_camera:     "./stickers/ill_camera.png",
+    x_cat:        "./stickers/ill_cat.png",
+    x_dog:        "./stickers/ill_dog.png",
+    x_owl:        "./stickers/ill_owl.png",
+    x_bear:       "./stickers/ill_bear.png",
+    x_butterfly:  "./stickers/ill_butterfly.png",
+    x_cactus:     "./stickers/ill_cactus.png",
+    x_chili:      "./stickers/ill_chili.png",
+    x_apple:      "./stickers/ill2_apple.png",
+    x_cheese:     "./stickers/ill2_cheese.png",
+    x_bread:      "./stickers/ill2_sourdough.png",
+    x_pizza:      "./stickers/ill2_pizza.png",
+    x_fish:       "./stickers/ill2_salmon.png",
+    x_tea:        "./stickers/ill2_teapot.png",
+    x_pot:        "./stickers/ill2_stewpot.png",
+    x_cupcake:    "./stickers/bday_cupcake.png",
+    x_freezer:    "./stickers/ill2_snowflake.png"
+  };
+
+  for (const [id, src] of Object.entries(ICON_UPGRADE_MAP)) {
+    STICKER_MAP.set(id, src);
+  }
+
   const EXTRA_MAP = new Map();
-  // Infoga de nya ikonerna + 20 högupplösta illustrationerna före "none"
+  // Infoga de nya ikonerna + 85 högupplösta illustrationerna före "none"
   const noneIdx = A.ICONS.findIndex((i) => i.id === "none");
   let insertAt = noneIdx >= 0 ? noneIdx : A.ICONS.length;
   for (const st of STICKER_ICONS) {
@@ -412,12 +510,20 @@
   for (let i = 0; i < EXTRA_ICONS.length; i++) {
     const ic = EXTRA_ICONS[i];
     EXTRA_MAP.set(ic.id, ic);
+    const upg = ICON_UPGRADE_MAP[ic.id];
     A.ICONS.splice(insertAt++, 0, {
       id: ic.id,
       label: ic.label,
       group: ic.group,
-      tags: ic.tags || ""
+      tags: ic.tags || "",
+      ...(upg ? { stickerSrc: upg } : {})
     });
+  }
+  // Märk även befintliga artwork.js-ikoner med stickerSrc så galleriet visar gravyren
+  for (const ic of A.ICONS) {
+    if (!ic.stickerSrc && ICON_UPGRADE_MAP[ic.id]) {
+      ic.stickerSrc = ICON_UPGRADE_MAP[ic.id];
+    }
   }
 
   const origDrawIcon = A.drawIcon;

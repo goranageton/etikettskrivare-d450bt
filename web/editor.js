@@ -299,7 +299,7 @@
         const cy = obj.y + obj.h / 2;
         const rot = ((Number(obj.rotation) || 0) % 360) * (Math.PI / 180);
         const flipX = obj.flipX ? -1 : 1;
-        const stickerSrc = A.STICKER_MAP ? A.STICKER_MAP.get(obj.iconId) : null;
+        const stickerSrc = (A.STICKER_MAP && (obj.color !== "#ffffff" || String(obj.iconId).startsWith("stk_"))) ? A.STICKER_MAP.get(obj.iconId) : null;
         if (stickerSrc) {
           const img = ensureImageLoaded(stickerSrc, onAsyncImageLoad);
           if (img) {
