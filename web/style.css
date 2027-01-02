@@ -219,8 +219,8 @@ html, body {
 /* MODE TABS */
 .mode-tabs {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
   background: var(--bg-surface);
   padding: 5px;
   border-radius: var(--radius);
@@ -232,11 +232,14 @@ html, body {
   background: transparent;
   color: var(--text-muted);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
-  padding: 9px 14px;
+  padding: 9px 8px;
   border-radius: 7px;
   cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: background 0.15s, color 0.15s;
 }
 
