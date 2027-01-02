@@ -104,6 +104,7 @@
       <button class="tab-btn" data-mode="Freetext" role="tab" aria-selected="false" type="button">Fritext</button>
       <button class="tab-btn" data-mode="Image" role="tab" aria-selected="false" type="button">Bild</button>
       <button class="tab-btn" data-mode="Templates" role="tab" aria-selected="false" type="button">Mallar</button>
+      <button class="tab-btn" data-mode="LongLabel" role="tab" aria-selected="false" type="button">Lång etikett (105×220)</button>
       <button class="tab-btn" data-mode="Portrait" role="tab" aria-selected="false" type="button">Porträtt</button>
     </nav>
 
@@ -376,6 +377,11 @@
               <div class="studio-title-wrap">
                 <div id="tplActiveName" class="tpl-active-name">God Jul – Glad Tomte</div>
               </div>
+              <label id="longGapWrap" class="long-gap-pill hidden" title="Etikettgap i mm (gäller bara Lång etikett 105×220 mm)">
+                <span>105×220 · Gap</span>
+                <input id="numLongGap" type="number" min="0" max="20" step="0.5" value="3">
+                <span>mm</span>
+              </label>
             </div>
             <div class="studio-topbar-right">
               <button id="btnEdUndo" class="btn btn-sm btn-secondary" type="button" disabled title="Ångra (Ctrl+Z)">↶ <span class="hide-xs">Ångra</span></button>
@@ -403,6 +409,10 @@
                 <span class="rail-ic">📋</span>
                 <span>Klistra in</span>
               </button>
+              <button id="btnEdAddPdf" class="rail-btn long-only" type="button" title="Importera sida från PDF-fil">
+                <span class="rail-ic">📄</span>
+                <span>PDF</span>
+              </button>
               <button id="btnEdAddQr" class="rail-btn" type="button" title="Lägg till QR-kod">
                 <span class="rail-ic">▦</span>
                 <span>QR</span>
@@ -417,14 +427,21 @@
                 <span>Lager <em id="studioLayersCount" class="rail-badge">0</em></span>
               </button>
               <input id="fileTplImage" type="file" accept="image/*" class="hidden">
+              <input id="fileTplPdf" type="file" accept="application/pdf,.pdf" class="hidden">
             </aside>
 
             <!-- MITT: STOR CENTRERAD ETIKETT (STICKY PÅ MOBIL) -->
             <div class="studio-stage">
               <div class="studio-stage-head">
-                <span class="preview-size-label">Förhandsvisning (104 × 54 mm)</span>
+                <span id="studioPreviewSizeLabel" class="preview-size-label">Förhandsvisning (104 × 54 mm)</span>
                 <div class="tpl-preview-right">
-                  <span class="preview-res">800 × 400 px</span>
+                  <div id="studioZoomBar" class="studio-zoom-bar hidden" role="group" aria-label="Zoom">
+                    <button id="btnStudioZoomFit" class="zoom-chip-btn active" type="button" title="Anpassa hela etiketten till skärmen">Fit</button>
+                    <button id="btnStudioZoomOut" class="zoom-chip-btn" type="button" title="Zooma ut">−</button>
+                    <span id="lblStudioZoomPct" class="zoom-pct-lbl">Fit</span>
+                    <button id="btnStudioZoomIn" class="zoom-chip-btn" type="button" title="Zooma in">+</button>
+                  </div>
+                  <span id="studioPreviewResLabel" class="preview-res">800 × 400 px</span>
                   <button id="btnTplZoom" class="btn-link-zoom" type="button" title="Visa exakt 1:1 utskrift">🔍 1:1</button>
                 </div>
               </div>
@@ -578,6 +595,33 @@
     </footer>
   </div>
 
+  <!-- PDF PAGE PICKER MODAL -->
+  <div id="pdfPickerModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pdfPickerTitle">
+    <div class="modal-card pdf-modal-card">
+      <div class="modal-header">
+        <h2 id="pdfPickerTitle">Importera PDF-sida</h2>
+        <button id="btnClosePdfPicker" class="icon-btn" type="button" aria-label="Stäng">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="pdf-page-nav">
+          <button id="btnPdfPrev" class="btn btn-sm btn-secondary" type="button">← Föregående</button>
+          <span id="lblPdfPageInfo" class="pdf-page-info">Sida 1 av 1</span>
+          <button id="btnPdfNext" class="btn btn-sm btn-secondary" type="button">Nästa →</button>
+        </div>
+        <div class="pdf-preview-wrap">
+          <canvas id="canvasPdfPreview" width="320" height="450"></canvas>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span class="preview-hint">Läggs in som skalbar svartvit bild på etiketten.</span>
+        <div class="modal-footer-right">
+          <button id="btnCancelPdfPicker" class="btn btn-secondary" type="button">Avbryt</button>
+          <button id="btnConfirmPdfImport" class="btn btn-primary" type="button">Lägg in sida</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ICON PICKER MODAL (270 IKONER & ILLUSTRATIONER) -->
   <div id="iconPickerModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="iconPickerTitle">
     <div class="icon-modal-card">
@@ -641,6 +685,7 @@
   <script src="./artwork.js"></script>
   <script src="./icons-extra.js"></script>
   <script src="./templates.js"></script>
+  <script src="./long-templates.js"></script>
   <script src="./editor.js"></script>
   <script src="./portrait.js"></script>
   <script src="./tspl.js"></script>

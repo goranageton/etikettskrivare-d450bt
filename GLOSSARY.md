@@ -21,8 +21,12 @@ Den utskriftsbara pixelarean på etiketten vid 203 DPI (8 punkter per millimeter
 _Avoid_: Canvas, duk, bildruta
 
 **Utskriftsläge**:
-En av applikationens fem etikettvyer: **Adress**, **Fritext**, **Bild**, **Mallar** eller **Porträtt**.
+En av applikationens sex etikettvyer: **Adress**, **Fritext**, **Bild**, **Mallar**, **Lång etikett (105×220)** eller **Porträtt**.
 _Avoid_: Flik, modul, vy
+
+**Lång etikett**:
+Utskriftsläge låst till stående `105 × 220 mm` termoetiketter (`840 × 1760 px` vid 203 DPI) som delar **Fri etikettredigerare** med **Mallar**, har eget etikettgap (standard 3 mm), zoombar stående förhandsvisning, PDF-sidimport och separata sparade mallar utan att påverka standardprofilen (`104 × 54 mm`).
+_Avoid_: Stor etikett, A5-etikett, separat editor
 
 **AI-porträtt**:
 Ett foto som stiliseras till svartvit högkontrastgrafik via Google Gemini API (Pocket Portrait-flödet) och förbereds med kontraststräckning och rastrering för termisk etikettutskrift.
