@@ -363,6 +363,7 @@
         <div id="tplGalleryView" class="tpl-gallery-view">
           <div class="tpl-gallery-top">
             <input id="txtTplSearch" class="tpl-search" type="search" placeholder="Sök bland 106 mallar (t.ex. nordisk, kalas, skandi, krydda, jul, WiFi)..." autocomplete="off">
+            <button id="btnTplImportPdf" class="btn btn-secondary tpl-blank-btn long-only" type="button" title="Importera en PDF direkt till 105 × 220 mm (auto-beskär & auto-roterar)">📄 Importera PDF</button>
             <button id="btnTplBlank" class="btn btn-primary tpl-blank-btn" type="button">+ Tom etikett</button>
           </div>
           <div id="tplCategoryPills" class="tpl-cats" role="group" aria-label="Mallkategorier"></div>
@@ -610,6 +611,16 @@
         </div>
         <div class="pdf-preview-wrap">
           <canvas id="canvasPdfPreview" width="320" height="450"></canvas>
+        </div>
+        <div class="pdf-opts-row">
+          <label class="checkbox-row">
+            <input id="chkPdfAutoTrim" type="checkbox" checked>
+            <span>Beskär vita kanter automatiskt</span>
+          </label>
+          <label class="checkbox-row">
+            <input id="chkPdfAutoRotate" type="checkbox" checked>
+            <span>Auto-rotera 90° för bästa passform</span>
+          </label>
         </div>
       </div>
       <div class="modal-footer">

@@ -3599,13 +3599,23 @@
     const insertImageIntoTemplate = async (blobOrFile, sourceLabel = "Urklipp", opts = {}) => {
       if (!blobOrFile || !window.LabelEditor) return;
       try {
-        const maxDim = isLongStudio() ? 1600 : 1000;
+        const maxDim = opts.maxDim || (isLongStudio() ? 1800 : 1000);
         const { dataUrl, width, height } = await window.LabelEditor.compressImageToDataUrl(blobOrFile, maxDim);
         const ed = ensureTemplateEditor();
         if (!ed) return;
         const sw = getStudioW();
         const sh = getStudioH();
-        const sel = opts.forceNew ? null : ed.getSelected();
+        if (opts.replaceWholeLabel) {
+          const cleanName = String(sourceLabel || "PDF-etikett").replace(/\.pdf$/i, "");
+          if (isLongStudio()) longActiveTitle = cleanName;
+          else standardActiveTitle = cleanName;
+          if (el.tplActiveName) el.tplActiveName.textContent = cleanName;
+          ed.loadScene({ baseW: sw, baseH: sh, objects: [] }, true);
+          if (isLongStudio()) longEditorInitialized = true;
+          else tplEditorInitialized = true;
+          setTemplatesView("studio");
+        }
+        const sel = (opts.forceNew || opts.replaceWholeLabel) ? null : ed.getSelected();
         if (sel && (sel.type === "image" || sel.type === "icon")) {
           const boxW = Math.max(48, sel.w);
           const boxH = Math.max(48, sel.h);
@@ -3707,9 +3717,78 @@
       await page.render({ canvasContext: ctx, viewport: vp }).promise;
     };
 
+    const autoTrimCanvas = (srcCanvas) => {
+      const w = srcCanvas.width;
+      const h = srcCanvas.height;
+      const ctx = srcCanvas.getContext("2d", { willReadFrequently: true });
+      const data = ctx.getImageData(0, 0, w, h).data;
+      let minX = w, minY = h, maxX = -1, maxY = -1;
+      for (let y = 0; y < h; y++) {
+        const rowOff = y * w * 4;
+        for (let x = 0; x < w; x++) {
+          const p = rowOff + (x << 2);
+          const luma = 0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2];
+          if (luma < 245) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX <= minX || maxY <= minY) return srcCanvas;
+      const cw = maxX - minX + 1;
+      const ch = maxY - minY + 1;
+      const pad = Math.max(8, Math.round(Math.max(cw, ch) * 0.015));
+      const sx = Math.max(0, minX - pad);
+      const sy = Math.max(0, minY - pad);
+      const ex = Math.min(w, maxX + 1 + pad);
+      const ey = Math.min(h, maxY + 1 + pad);
+      const tw = Math.max(1, ex - sx);
+      const th = Math.max(1, ey - sy);
+      const out = document.createElement("canvas");
+      out.width = tw;
+      out.height = th;
+      const octx = out.getContext("2d");
+      octx.fillStyle = "#ffffff";
+      octx.fillRect(0, 0, tw, th);
+      octx.drawImage(srcCanvas, sx, sy, tw, th, 0, 0, tw, th);
+      return out;
+    };
+
+    const rotateCanvas90CW = (srcCanvas) => {
+      const out = document.createElement("canvas");
+      out.width = srcCanvas.height;
+      out.height = srcCanvas.width;
+      const ctx = out.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, out.width, out.height);
+      ctx.translate(out.width / 2, out.height / 2);
+      ctx.rotate(Math.PI / 2);
+      ctx.drawImage(srcCanvas, -srcCanvas.width / 2, -srcCanvas.height / 2);
+      return out;
+    };
+
+    const preparePdfCanvasForLabel = (rawCanvas, { autoTrim = true, autoRotate = true } = {}) => {
+      let c = autoTrim ? autoTrimCanvas(rawCanvas) : rawCanvas;
+      let rotated = false;
+      if (autoRotate) {
+        const sw = getStudioW();
+        const sh = getStudioH();
+        const scale0 = Math.min(sw / Math.max(1, c.width), sh / Math.max(1, c.height));
+        const scale90 = Math.min(sw / Math.max(1, c.height), sh / Math.max(1, c.width));
+        if (scale90 > scale0 * 1.05) {
+          c = rotateCanvas90CW(c);
+          rotated = true;
+        }
+      }
+      return { canvas: c, rotated };
+    };
+
     let activePdfDoc = null;
     let activePdfName = "";
     let activePdfPage = 1;
+    let pdfReplaceWholeLabel = false;
     const pdfModal = document.getElementById("pdfPickerModal");
     const pdfPreviewCanvas = document.getElementById("canvasPdfPreview");
     const lblPdfPageInfo = document.getElementById("lblPdfPageInfo");
@@ -3718,6 +3797,8 @@
     const btnClosePdfPicker = document.getElementById("btnClosePdfPicker");
     const btnCancelPdfPicker = document.getElementById("btnCancelPdfPicker");
     const btnConfirmPdfImport = document.getElementById("btnConfirmPdfImport");
+    const chkPdfAutoTrim = document.getElementById("chkPdfAutoTrim");
+    const chkPdfAutoRotate = document.getElementById("chkPdfAutoRotate");
 
     const closePdfModal = () => {
       if (pdfModal) pdfModal.classList.add("hidden");
@@ -3729,22 +3810,45 @@
       if (lblPdfPageInfo) lblPdfPageInfo.textContent = `Sida ${activePdfPage} av ${activePdfDoc.numPages}`;
       if (btnPdfPrev) btnPdfPrev.disabled = activePdfPage <= 1;
       if (btnPdfNext) btnPdfNext.disabled = activePdfPage >= activePdfDoc.numPages;
-      await renderPdfPageToCanvas(activePdfDoc, activePdfPage, pdfPreviewCanvas, 520);
+      const raw = document.createElement("canvas");
+      await renderPdfPageToCanvas(activePdfDoc, activePdfPage, raw, 720);
+      const { canvas: fitted } = preparePdfCanvasForLabel(raw, {
+        autoTrim: chkPdfAutoTrim ? chkPdfAutoTrim.checked : true,
+        autoRotate: chkPdfAutoRotate ? chkPdfAutoRotate.checked : true
+      });
+      pdfPreviewCanvas.width = fitted.width;
+      pdfPreviewCanvas.height = fitted.height;
+      const pctx = pdfPreviewCanvas.getContext("2d");
+      pctx.fillStyle = "#ffffff";
+      pctx.fillRect(0, 0, fitted.width, fitted.height);
+      pctx.drawImage(fitted, 0, 0);
     };
 
-    const importPdfPage = async (pdfDoc, pageNum, fileName) => {
-      setStatus(`Renderar PDF-sida ${pageNum}...`, "warn");
-      const off = document.createElement("canvas");
-      await renderPdfPageToCanvas(pdfDoc, pageNum, off, 1650);
-      const blob = await new Promise((res) => off.toBlob(res, "image/png"));
+    const importPdfPage = async (pdfDoc, pageNum, fileName, replaceWhole = false) => {
+      setStatus(`Anpassar PDF-sida ${pageNum} till etiketten...`, "warn");
+      const raw = document.createElement("canvas");
+      // Hög grundupplösning (2200 px) så även en liten fraktsedel på A4 blir knivskarp efter auto-beskärning
+      await renderPdfPageToCanvas(pdfDoc, pageNum, raw, 2200);
+      const autoTrim = chkPdfAutoTrim ? chkPdfAutoTrim.checked : true;
+      const autoRotate = chkPdfAutoRotate ? chkPdfAutoRotate.checked : true;
+      const { canvas: fitted, rotated } = preparePdfCanvasForLabel(raw, { autoTrim, autoRotate });
+      const blob = await new Promise((res) => fitted.toBlob(res, "image/png"));
       if (!blob) throw new Error("Kunde inte konvertera PDF-sidan till bild.");
       await insertImageIntoTemplate(blob, `${fileName} (sida ${pageNum})`, {
         forceNew: true,
-        fillFactor: 0.94,
+        replaceWholeLabel: replaceWhole,
+        fillFactor: 0.98,
+        maxDim: 1800,
         algo: "Threshold"
       });
+      const notes = [];
+      if (autoTrim) notes.push("beskuren");
+      if (rotated) notes.push("roterad 90°");
+      setStatus(`PDF-sida ${pageNum} importerad (${notes.length ? notes.join(", ") + ", " : ""}anpassad till 105 × 220 mm).`, "ok");
     };
 
+    if (chkPdfAutoTrim) chkPdfAutoTrim.addEventListener("change", () => updatePdfModalPreview());
+    if (chkPdfAutoRotate) chkPdfAutoRotate.addEventListener("change", () => updatePdfModalPreview());
     if (btnClosePdfPicker) btnClosePdfPicker.addEventListener("click", closePdfModal);
     if (btnCancelPdfPicker) btnCancelPdfPicker.addEventListener("click", closePdfModal);
     if (pdfModal) pdfModal.addEventListener("click", (e) => { if (e.target === pdfModal) closePdfModal(); });
@@ -3764,17 +3868,28 @@
         const doc = activePdfDoc;
         const pg = activePdfPage;
         const name = activePdfName;
+        const replaceWhole = pdfReplaceWholeLabel;
         closePdfModal();
         try {
-          await importPdfPage(doc, pg, name);
+          await importPdfPage(doc, pg, name, replaceWhole);
         } catch (err) {
           setStatus(`PDF-fel: ${err.message}`, "error");
         }
       });
     }
 
+    const btnTplImportPdf = document.getElementById("btnTplImportPdf");
+    if (btnTplImportPdf && el.fileTplPdf) {
+      btnTplImportPdf.addEventListener("click", () => {
+        pdfReplaceWholeLabel = true;
+        el.fileTplPdf.click();
+      });
+    }
     if (el.btnEdAddPdf && el.fileTplPdf) {
-      el.btnEdAddPdf.addEventListener("click", () => el.fileTplPdf.click());
+      el.btnEdAddPdf.addEventListener("click", () => {
+        pdfReplaceWholeLabel = false;
+        el.fileTplPdf.click();
+      });
       el.fileTplPdf.addEventListener("change", async () => {
         const file = el.fileTplPdf.files && el.fileTplPdf.files[0];
         el.fileTplPdf.value = "";
@@ -3785,7 +3900,7 @@
           const buf = await file.arrayBuffer();
           const pdfDoc = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
           if (pdfDoc.numPages <= 1) {
-            await importPdfPage(pdfDoc, 1, file.name);
+            await importPdfPage(pdfDoc, 1, file.name, pdfReplaceWholeLabel);
           } else {
             activePdfDoc = pdfDoc;
             activePdfName = file.name;

@@ -2394,6 +2394,13 @@ body.long-mode #labelSizeBar {
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
 }
 
+.pdf-opts-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding-top: 2px;
+}
+
 @media (max-width: 780px) {
   #panelTemplates[data-context="long"] .studio-stage {
     position: sticky;
